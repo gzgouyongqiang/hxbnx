@@ -122,7 +122,7 @@ sub,sup{font-size:.72em}
 <div class="btn-row2" id="doneZone" style="display:none"><button class="btn-save" id="btnSave">保存成绩卡图片</button><button class="btn-close" id="btnClose">继续做题</button></div>
 </div>
 <div id="qlist"></div>
-<div class="cheer-float" id="cheerFloat"><img id="cfImg" src="../assets/xiaoyu/xiaoyu_idle.webp?v=20261203" alt="小玉"><div class="cf-txt" id="cfTxt"></div></div>
+<div class="cheer-float" id="cheerFloat"><img id="cfImg" src="../assets/xiaoyu/xiaoyu_idle.webp?v=20261203b" alt="小玉"><div class="cf-txt" id="cfTxt"></div></div>
 <div class="lesson-nav"><a href="10.html">‹ 考点10</a><a href="index.html">训练目录</a><a href="12.html">考点12 ›</a></div>
 <footer>化学不难学 · 高考选择题训练 · 每题 2 分 · 满分 40 分<br>题源：《学习与评价》2027版 + 历年高考原卷</footer>
 </div>
@@ -136,18 +136,15 @@ function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s){st.a=s.a||
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function fmt(s){s=Math.floor(s);return ('0'+Math.floor(s/60)).slice(-2)+':'+('0'+(s%60)).slice(-2)}
 /* ===== 小玉/小岩 立绘与语音（素材与模式复用自 walk 模块） ===== */
-var FACE_VER='?v=20261203';
-/* ===== 换装系统（v5.0）：按季节/节日自动换装 ===== */
-/* 套装: ''(春秋日常) summer(5~10月) winter(12~2月) autumn暂缺→3~4月/11月用日常装 cny(春节窗口) gaokao(6月7~9日) */
+var FACE_VER='?v=20261203b';
+/* ===== 换装系统（v5.2，2026-12-03 强哥定调）：纯四季换装，小玉小岩同规则 ===== */
+/* 3~5月春装(默认卫衣) 6~8月夏装 9~11月秋装 12~2月冬装；cny/gaokao 套装保留在库不再自动触发 */
 var SKIN=(function(){
-  var d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,day=d.getDate();
-  var today=y+'-'+('0'+m).slice(-2)+'-'+('0'+day).slice(-2);
-  var CNY=[['2026-02-10','2026-02-24'],['2027-02-01','2027-02-15'],['2028-01-22','2028-02-05']];
-  for(var i=0;i<CNY.length;i++){if(today>=CNY[i][0]&&today<=CNY[i][1])return 'cny'}
-  if(m===6&&day>=7&&day<=9)return 'gaokao';
-  if(m>=5&&m<=10)return 'summer';
-  if(m===12||m<=2)return 'winter';
-  return '';
+  var m=new Date().getMonth()+1;
+  if(m>=3&&m<=5)return '';
+  if(m>=6&&m<=8)return 'summer';
+  if(m>=9&&m<=11)return 'autumn';
+  return 'winter';
 })();
 function skinPath(who){return (SKIN&&('|idle|wave|cheer|think|'.indexOf('|'+who+'|')>=0))?SKIN+'/':''}
 function yuB(name){return '../assets/xiaoyu/'+skinPath(name)+'xiaoyu_'}
