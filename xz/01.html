@@ -27,6 +27,11 @@ header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px s
 .stat b{font-size:16px;font-weight:500}
 .stat.s-score b{color:var(--score)}.stat.s-ok b{color:var(--ok)}
 .cardbar{width:100%;background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:14px}
+/* v5.1 庆祝浮层：连击/里程碑时右下角弹出小玉小岩 */
+.cheer-float{position:fixed;right:16px;bottom:16px;z-index:98;display:none;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:320px;animation:cfpop .38s ease}
+.cheer-float img{width:76px;height:76px;object-fit:contain;flex-shrink:0}
+.cheer-float .cf-txt{font-size:13px;font-weight:600;color:var(--text);line-height:1.5}
+@keyframes cfpop{0%{transform:scale(.5) translateY(12px);opacity:0}65%{transform:scale(1.05) translateY(0);opacity:1}100%{transform:scale(1);opacity:1}}
 .qcard{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;border:1px solid var(--border)}
 .qcard.skipped-card{opacity:.55}
 .qmeta{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
@@ -117,6 +122,7 @@ sub,sup{font-size:.72em}
 <div class="btn-row2" id="doneZone" style="display:none"><button class="btn-save" id="btnSave">保存成绩卡图片</button><button class="btn-close" id="btnClose">继续做题</button></div>
 </div>
 <div id="qlist"></div>
+<div class="cheer-float" id="cheerFloat"><img id="cfImg" src="../assets/xiaoyu/xiaoyu_idle.webp?v=20261203" alt="小玉"><div class="cf-txt" id="cfTxt"></div></div>
 <div class="lesson-nav"><span>已是第一讲</span><a href="index.html">训练目录</a><a href="02.html">考点2 ›</a></div>
 <footer>化学不难学 · 高考选择题训练 · 每题 2 分 · 满分 40 分<br>题源：《学习与评价》2027版 + 历年高考原卷</footer>
 </div>
@@ -161,6 +167,16 @@ function playVoice(src){
     a.onerror=function(){if(curAudio===a)curAudio=null};
     a.play().catch(function(){});
   }catch(e){}
+}
+/* ===== v5.1 庆祝浮层：连击/里程碑/通关时右下角弹出小玉小岩 ===== */
+var cfT=null;
+function cheerShow(who,name,txt,hold){
+  var fx=$('cheerFloat');if(!fx)return;
+  $('cfImg').src=(who==='yu'?yuB(name):yanB(name))+name+'.webp'+FACE_VER;
+  $('cfTxt').textContent=txt;
+  fx.style.display='flex';
+  if(cfT)clearTimeout(cfT);
+  cfT=setTimeout(function(){fx.style.display='none'},hold||2800);
 }
 /* ===== 自动折叠（v4.8）：小玉说完即收、小岩30秒倒计时收 ===== */
 var ROCK_MS=30000, jadeTimers={}, rockTimers={};
@@ -303,6 +319,20 @@ function build(){
       }else{
         setFace('rf'+q.id,yanB(ok?'thumbup':'sweat'),ok?'thumbup':'sweat',2800);
       }
+      /* v5.1 连击与里程碑庆祝浮层 */
+      var cfin=calc();
+      if(cfin.done===N){
+        if(cfin.ok===N){cheerShow('yu','heart','满分通关！小玉比心❤',3400)}
+        else if(cfin.ok>=N-4){cheerShow('yu','jump','完成训练！成绩优异🎉',2800);setTimeout(function(){cheerShow('yan','thumbup','小岩为你点赞👍',2800)},2900)}
+        else{cheerShow('yu','wave','完成训练！继续查漏补缺💪',2800);setTimeout(function(){cheerShow('yan','clap','小岩为你鼓掌👏',2800)},2900)}
+      }else if(!rock&&ok){
+        var streak=0;
+        for(var j=i;j>=0;j--){var qq=QS[j];if(st.a[qq.id]===qq.ans&&st.help[qq.id]!=='rock')streak++;else break}
+        if(streak===3){cheerShow('yu','jump','连对3题！小玉跳起来了🥳',2800)}
+        else if(streak===5){cheerShow('yu','cheer','连对5题！火力全开🔥',2800)}
+        else if(streak>=10&&streak%5===0){cheerShow('yu','jump','连对'+streak+'题！学霸附体✨',2800)}
+        else if(cfin.done===Math.ceil(N/2)&&cfin.ok===cfin.done){cheerShow('yu','clap','过半全对！稳👏',2600)}
+      }
       renderStats();save();
     };
     if($('jd'+q.id)){$('jd'+q.id).onclick=function(){
@@ -323,8 +353,9 @@ function build(){
         playVoice('../assets/xz/audio/xiaoyan_hi.mp3');
         renderStats();
       }
-      setFace('rf'+q.id,yanB('write'),'write',2400);
-      setTimeout(function(){if(st.help[q.id]==='rock')setFace('rf'+q.id,yanB('think'),'think',2600)},2700);
+      setFace('rf'+q.id,yanB('wave'),'wave',1400);
+      setTimeout(function(){if(st.help[q.id]==='rock')setFace('rf'+q.id,yanB('write'),'write',2400)},1500);
+      setTimeout(function(){if(st.help[q.id]==='rock')setFace('rf'+q.id,yanB('think'),'think',2600)},4100);
       openRock(q.id);
       save();
     };
@@ -442,6 +473,8 @@ $('themeBtn').onclick=function(){
 };
 applyTheme((function(){try{return localStorage.getItem(TKEY)||'dark'}catch(e){return 'dark'}})());
 load();build();renderStats();
+/* v5.1 首次进入：小玉 wave 欢迎语 */
+if(calc().done===0&&!st.started){setTimeout(function(){cheerShow('yu','wave','我是小玉，开始挑战吧！💪',2800)},900)}
 </script>
 </body>
 </html>
