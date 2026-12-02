@@ -130,8 +130,22 @@ function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s){st.a=s.a||
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 function fmt(s){s=Math.floor(s);return ('0'+Math.floor(s/60)).slice(-2)+':'+('0'+(s%60)).slice(-2)}
 /* ===== 小玉/小岩 立绘与语音（素材与模式复用自 walk 模块） ===== */
-var FACE_VER='?v=20261117';
-var YU_BASE='../assets/xiaoyu/xiaoyu_', YAN_BASE='../assets/xiaoyan/xiaoyan_';
+var FACE_VER='?v=20261203';
+/* ===== 换装系统（v5.0）：按季节/节日自动换装 ===== */
+/* 套装: ''(春秋日常) summer(5~10月) winter(12~2月) autumn暂缺→3~4月/11月用日常装 cny(春节窗口) gaokao(6月7~9日) */
+var SKIN=(function(){
+  var d=new Date(),y=d.getFullYear(),m=d.getMonth()+1,day=d.getDate();
+  var today=y+'-'+('0'+m).slice(-2)+'-'+('0'+day).slice(-2);
+  var CNY=[['2026-02-10','2026-02-24'],['2027-02-01','2027-02-15'],['2028-01-22','2028-02-05']];
+  for(var i=0;i<CNY.length;i++){if(today>=CNY[i][0]&&today<=CNY[i][1])return 'cny'}
+  if(m===6&&day>=7&&day<=9)return 'gaokao';
+  if(m>=5&&m<=10)return 'summer';
+  if(m===12||m<=2)return 'winter';
+  return '';
+})();
+function skinPath(who){return (SKIN&&('|idle|wave|cheer|think|'.indexOf('|'+who+'|')>=0))?SKIN+'/':''}
+function yuB(name){return '../assets/xiaoyu/'+skinPath(name)+'xiaoyu_'}
+function yanB(name){return '../assets/xiaoyan/'+skinPath(name)+'xiaoyan_'}
 var curAudio=null, faceTimers={};
 function setFace(fid,base,name,hold){
   var img=$(fid);if(!img)return;
@@ -158,7 +172,7 @@ function openJade(id,hint){
   var foldIt=function(){
     bx.style.display='none';
     if(jadeTimers[id]){clearTimeout(jadeTimers[id]);jadeTimers[id]=null}
-    setFace('jf'+id,YU_BASE,'idle');
+    setFace('jf'+id,yuB('idle'));
   };
   jadeTimers[id]=setTimeout(foldIt,Math.min(14000,3500+(hint||'').replace(/<[^>]+>/g,'').length*260));
   try{
@@ -181,7 +195,7 @@ function openRock(id){
     if(left<=0){
       if(rockTimers[id]){clearInterval(rockTimers[id]);rockTimers[id]=null}
       bx.style.display='none';
-      setFace('rf'+id,YAN_BASE,'idle');
+      setFace('rf'+id,yanB('idle'));
     }else if(cd){cd.textContent=left+'s 后自动收起'}
   },1000);
 }
@@ -216,8 +230,8 @@ function build(){
     h+='<div class="helprow" id="hl'+q.id+'">';
     if(q.hint){h+='<button class="jade" id="jd'+q.id+'">🙋 求助小玉 · 思路点拨</button>';}
     h+='<button class="rock" id="rk'+q.id+'">📖 求助小岩 · 看详解本题计0分</button></div>';
-    h+='<div class="helpbox jadebox" id="jbx'+q.id+'"><div class="hb-face"><img id="jf'+q.id+'" src="../assets/xiaoyu/xiaoyu_idle.webp'+FACE_VER+'" alt="小玉"><div class="hn">小玉</div></div><div class="hb-main"><div class="ht"><span>🙋 小玉点拨 · 不扣分，自己接着想</span></div><p>'+(q.hint||'')+'</p></div></div>';
-    h+='<div class="helpbox rockbox" id="rbx'+q.id+'"><div class="hb-face"><img id="rf'+q.id+'" src="../assets/xiaoyan/xiaoyan_idle.webp'+FACE_VER+'" alt="小岩"><div class="hn">小岩</div></div><div class="hb-main"><div class="ht"><span>📖 小岩详解 · 本题已计 0 分</span><span class="rct" id="rct'+q.id+'"></span></div><p>'+q.exp+'</p></div></div>';
+    h+='<div class="helpbox jadebox" id="jbx'+q.id+'"><div class="hb-face"><img id="jf'+q.id+'" src="'+yuB('idle')+'idle.webp'+FACE_VER+'" alt="小玉"><div class="hn">小玉</div></div><div class="hb-main"><div class="ht"><span>🙋 小玉点拨 · 不扣分，自己接着想</span></div><p>'+(q.hint||'')+'</p></div></div>';
+    h+='<div class="helpbox rockbox" id="rbx'+q.id+'"><div class="hb-face"><img id="rf'+q.id+'" src="'+yanB('idle')+'idle.webp'+FACE_VER+'" alt="小岩"><div class="hn">小岩</div></div><div class="hb-main"><div class="ht"><span>📖 小岩详解 · 本题已计 0 分</span><span class="rct" id="rct'+q.id+'"></span></div><p>'+q.exp+'</p></div></div>';
     h+='<div class="skipped-tip" id="skd'+q.id+'">已跳过（不计入统计）<button class="undoskip" id="us'+q.id+'">撤销跳过</button></div>';
     h+='<div class="verdict" id="vd'+q.id+'"></div>';
     h+='<div class="exp" id="ex'+q.id+'"><div class="et">答案 '+q.ans+' · 题析</div><p>'+q.exp+'</p></div>';
@@ -275,14 +289,28 @@ function build(){
       else{$('ex'+q.id).style.display='block';$('hl'+q.id).style.display='none';}
       $('act'+q.id).style.display='none';
       Array.prototype.forEach.call(ob.children,function(b){b.disabled=true});
+      /* v5.0 答题表情反馈：答对小玉随机庆祝，答错小玉鼓励，求助小岩后提交小岩点赞 */
+      if(!rock){
+        if(ok){
+          var CELE=['cheer','clap','thumbup'];
+          var emo=CELE[Math.floor(Math.random()*CELE.length)];
+          setFace('jf'+q.id,yuB(emo),emo,2800);
+          if(i===N-1&&calc().ok===N)setTimeout(function(){setFace('jf'+q.id,yuB('heart'),'heart',3200)},3000);
+        }else{
+          setFace('jf'+q.id,yuB('encourage'),'encourage',2800);
+          setTimeout(function(){setFace('rf'+q.id,yanB('sweat'),'sweat',2800)},600);
+        }
+      }else{
+        setFace('rf'+q.id,yanB(ok?'thumbup':'sweat'),ok?'thumbup':'sweat',2800);
+      }
       renderStats();save();
     };
     if($('jd'+q.id)){$('jd'+q.id).onclick=function(){
       if(done||skipped)return;
       st.help[q.id]='jade';
       $('jd'+q.id).style.opacity=.5;
-      setFace('jf'+q.id,YU_BASE,'think',2400);
-      setTimeout(function(){if(st.help[q.id]==='jade')setFace('jf'+q.id,YU_BASE,'encourage',2600)},2700);
+      setFace('jf'+q.id,yuB('think'),'think',2400);
+      setTimeout(function(){if(st.help[q.id]==='jade')setFace('jf'+q.id,yuB('encourage'),'encourage',2600)},2700);
       openJade(q.id,q.hint||'');
       save();
     };}
@@ -295,8 +323,8 @@ function build(){
         playVoice('../assets/xz/audio/xiaoyan_hi.mp3');
         renderStats();
       }
-      setFace('rf'+q.id,YAN_BASE,'write',2400);
-      setTimeout(function(){if(st.help[q.id]==='rock')setFace('rf'+q.id,YAN_BASE,'think',2600)},2700);
+      setFace('rf'+q.id,yanB('write'),'write',2400);
+      setTimeout(function(){if(st.help[q.id]==='rock')setFace('rf'+q.id,yanB('think'),'think',2600)},2700);
       openRock(q.id);
       save();
     };
