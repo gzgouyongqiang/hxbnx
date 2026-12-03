@@ -23,6 +23,10 @@
     padding:12px 18px;margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
   .ctrl .grp{display:flex;align-items:center;gap:8px;}
   .lbl{color:var(--dim);font-size:15px;}
+  @media (max-width:760px){          /* 小屏：滑块可压缩，消除横向溢出 */
+    .ctrl #tSlider{min-width:0;}
+    .ctrl #tRead{min-width:auto;font-size:17px;}
+  }
   button{background:var(--panel3);color:var(--text);border:1px solid #5a6d5f;
     border-radius:8px;padding:7px 16px;font-size:16.5px;cursor:pointer;font-family:inherit;transition:all .15s;}
   button:hover{background:#4e5e54;}
@@ -43,7 +47,19 @@
     padding:10px 16px;margin:10px 0;font-size:17.5px;min-height:88px;}
   .live .t{color:var(--gold);font-weight:700;}
   .live{display:flex;gap:12px;align-items:flex-start;}
-  .xyav{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);flex:0 0 auto;background:#2a342c;object-fit:cover;}
+  /* 小玉立绘：全身像 + 呼吸 + 说话光晕 + 换动作弹跳 */
+  .xyfig{position:relative;flex:0 0 auto;align-self:flex-end;display:flex;align-items:flex-end;justify-content:center;}
+  .live .xybox{align-self:center;}
+  .xyfig img{height:168px;width:auto;display:block;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));
+    animation:xybreathe 3.4s ease-in-out infinite;}
+  @keyframes xybreathe{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-3px) scale(1.012);}}
+  .xyfig img.speaking{animation:xybreathe 3.4s ease-in-out infinite, xytalk 1.05s ease-in-out infinite;}
+  @keyframes xytalk{0%,100%{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45)) drop-shadow(0 0 4px rgba(232,212,143,.5));}
+                    50%{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(232,212,143,.95));}}
+  .xyfig.pop{animation:xypop .28s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes xypop{0%{transform:scale(.88) translateY(8px);}60%{transform:scale(1.045) translateY(-3px);}100%{transform:scale(1) translateY(0);}}
+  @media (max-width:760px){.xyfig img{height:112px;}}
   .xybox{flex:1;min-width:0;}
   .xyname{display:inline-block;font-size:13px;font-weight:700;color:#22301f;background:var(--gold);
     border-radius:10px;padding:1px 10px;margin-bottom:4px;}
@@ -52,8 +68,7 @@
     font-size:15px;border:1px solid #46564c;border-radius:999px;padding:4px 14px;margin-bottom:10px;}
   .backbar:hover{color:#e8d48f;border-color:#e8d48f;}
   /* ---- 小玉配音：说话光晕 + 开关 ---- */
-  .xyav.speaking{animation:xypulse 1.15s ease-in-out infinite;}
-  @keyframes xypulse{0%,100%{box-shadow:0 0 0 0 rgba(232,212,143,.6);}50%{box-shadow:0 0 0 8px rgba(232,212,143,0);}}
+
   .xybtn{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;border-radius:50%;
     background:var(--gold);color:#22301f;border:none;font-size:15px;cursor:pointer;padding:0;margin-left:6px;
     line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);position:relative;top:-2px;
@@ -162,7 +177,7 @@
       <span><i style="background:var(--c-selmeoh);opacity:.45;height:2px;"></i>平衡选择性（虚线，极限）</span>
       <span style="color:var(--gold)">★ 实际之和恒 100%；低温由速率比决定（动力学），高温才趋近平衡虚线</span>
     </div>
-    <div class="live" id="live"><img class="xyav" id="xyAv" src="../assets/xiaoyu/avatar.png" alt="小玉">
+    <div class="live" id="live"><div class="xyfig"><img id="xyFig" src="../assets/xiaoyu/xiaoyu_idle.webp" alt="小玉"></div>
       <div class="xybox"><span class="xyname">小玉</span><button class="xybtn" id="xyBtn" title="小玉配音 开 / 关">🔊</button><div class="xytxt" id="liveText">⏵ 点「播放」或拖动温度滑块。注意看：<b>虚线（平衡）走出驼峰谷，实线（实际）从下面追上来。</b></div></div></div>
     <div class="evtlog" id="evtlog"></div>
   </div>
@@ -363,7 +378,9 @@ function render(){
     msg+='　<span style="color:#b39ddb">［甲醇选择性 '+selMeOH(T).toFixed(0)+'% / CO '+selCO(T).toFixed(0)+'%］</span>';
   }
   document.getElementById('liveText').innerHTML='<span class="t">（'+T.toFixed(0)+'℃）：</span>'+msg;
-  XYVoice.play(seg);
+  /* 档位 → 动作：低温思考、换主角星星眼、追上平衡欢呼、定型写字 */
+  const XY_ACT={h0:'think',h1:'alert',h2:'star',h3:'idle',h4:'think',h5:'encourage',h6:'cheer',h7:'write'};
+  XYVoice.play(seg, XY_ACT[seg]);
   EVENTS.forEach((e,i)=>{ if(T>=e.t && i>lastEventIdx){
     lastEventIdx=i;
     const log=document.getElementById('evtlog');
@@ -393,8 +410,19 @@ function renderExamMode(){
 const XYVoice={
   dir:'../assets/walk/audio/anim-hump-swap/',
   on:(localStorage.getItem('xyvoice')!=='off'),
-  cur:null, lastKey:null, timer:null, gate:false, armed:false,
-  play(key,delay=280){
+  cur:null, lastKey:null, timer:null, gate:false, armed:false, fig:null, lastActAt:Date.now(),
+  /* 换动作：库里 8 张立绘，按解说档位切 */
+  act(name){
+    if(!name) return;
+    const img=document.getElementById('xyFig');
+    if(!img || img.dataset.act===name) return;
+    img.dataset.act=name;
+    img.src='../assets/xiaoyu/xiaoyu_'+name+'.webp';
+    const box=img.parentNode;
+    box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+  },
+  play(key,act,delay=280){
+    this.act(act); this.lastActAt=Date.now();
     if(!key) return;
     clearTimeout(this.timer);
     this.timer=setTimeout(()=>{
@@ -406,14 +434,15 @@ const XYVoice={
   _go(key){
     this.stop();
     const a=new Audio(this.dir+key+'.mp3'); this.cur=a;
-    const av=document.getElementById('xyAv');
-    const done=()=>{ if(av)av.classList.remove('speaking'); this.gate=false; };
+    const av=document.getElementById('xyFig');
+    const done=()=>{ if(av)av.classList.remove('speaking'); this.gate=false; if(this.cur===a)this.cur=null; };
     a.addEventListener('ended',done); a.addEventListener('error',done);
     if(av)av.classList.add('speaking');
     a.play().catch(done);
   },
   stop(){ if(this.cur){ try{this.cur.pause();this.cur.currentTime=0;}catch(e){} this.cur=null; } },
-  speakOpen(){                       // 点「播放」＝上课铃，先说完开场白
+  speakOpen(){                       // 点「播放」＝上课铃，先挥手再说开场白
+    this.act('wave');
     if(!this.on) return;
     clearTimeout(this.timer); this.lastKey=null; this.gate=true; this._go('open');
   },
@@ -422,7 +451,7 @@ const XYVoice={
     localStorage.setItem('xyvoice',this.on?'on':'off');
     const b=document.getElementById('xyBtn');
     b.textContent=this.on?'🔊':'🔇'; b.classList.toggle('off',!this.on);
-    if(!this.on){ this.stop(); document.getElementById('xyAv').classList.remove('speaking'); }
+    if(!this.on){ this.stop(); document.getElementById('xyFig').classList.remove('speaking'); }
   }
 };
 document.getElementById('xyBtn').onclick=e=>{e.stopPropagation();XYVoice.toggle();};
@@ -430,6 +459,21 @@ if(!XYVoice.on){const b=document.getElementById('xyBtn');b.textContent='🔇';b.
 /* 用户第一次碰页面之后才允许发声——避免一进页面小玉突然开口 */
 ['pointerdown','input','keydown'].forEach(ev=>
   document.addEventListener(ev,()=>{XYVoice.armed=true;},{once:true,capture:true}));
+/* 预加载 8 张立绘，换动作不闪白 */
+['idle','wave','think','write','alert','cheer','encourage','star'].forEach(n=>{
+  const im=new Image(); im.src='../assets/xiaoyu/xiaoyu_'+n+'.webp';
+});
+/* 空闲小动作：5 秒没人理，小玉自己换姿势——静态立绘也能"活"起来 */
+const XY_IDLE_SEQ=['idle','think','wave','write','star','encourage','cheer'];
+setInterval(()=>{
+  if(!XYVoice.armed || XYVoice.cur) return;                 // 没交互过 / 正在说话 → 不动
+  if(Date.now()-XYVoice.lastActAt < 5200) return;          // 刚操作过 → 保持当前档位动作
+  XYVoice.act(XY_IDLE_SEQ[Math.floor(Math.random()*XY_IDLE_SEQ.length)]);
+}, 4200);
+/* 戳一下立绘有反应（小彩蛋） */
+document.getElementById('xyFig').addEventListener('click',()=>{
+  XYVoice.act(XY_IDLE_SEQ[Math.floor(Math.random()*XY_IDLE_SEQ.length)]);
+});
 
 let raf=null,lastTick=null;
 function loop(ts){
