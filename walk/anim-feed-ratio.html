@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投料比图 · 配比杠杆 —— m=n(H₂)/n(CO₂) 怎么撬动转化率</title>
+<style>
+  :root{
+    --bg:#2a342c;--panel:#333f36;--panel2:#3a4840;--panel3:#425148;
+    --text:#ffffff;--dim:#9fb09d;--accent:#9ccb8c;--gold:#e8d48f;
+    --red:#ff5252;--blue:#a8d0e8;--border:#46564c;
+    --m1:#a8d0e8; --m2:#4fc3f7; --m3:#e8d48f; --m5:#ff8a65;
+    --c-co2:#7fd4ff; --c-h2:#ffb48a; --cap:#b39ddb;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    font-size:18px;line-height:1.6;padding:22px 34px 60px;}
+  header h1{font-size:32px;color:var(--accent);letter-spacing:2px;text-align:center;
+    margin-bottom:6px;border-bottom:2px solid var(--border);padding-bottom:14px;}
+  header .sub{text-align:center;color:var(--dim);font-size:16px;margin-bottom:20px;}
+  header .sub b{color:var(--gold);}
+  .ctrl{background:var(--panel2);border:1px solid var(--border);border-radius:12px;
+    padding:12px 18px;margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+  .ctrl .grp{display:flex;align-items:center;gap:8px;}
+  .lbl{color:var(--dim);font-size:15px;}
+  button{background:var(--panel3);color:var(--text);border:1px solid #5a6d5f;
+    border-radius:8px;padding:7px 16px;font-size:16.5px;cursor:pointer;font-family:inherit;transition:all .15s;}
+  button:hover{background:#4e5e54;}
+  button:active{transform:scale(.96);}
+  button:disabled{opacity:.35;cursor:not-allowed;}
+  button.primary{background:var(--accent);color:#22301f;font-weight:700;border-color:var(--accent);}
+  button.gold{background:#3a4433;color:var(--gold);border:2px dashed var(--gold);font-weight:700;}
+  button.on{background:var(--gold);color:#22301f;border-color:var(--gold);font-weight:700;}
+  input[type=range]{accent-color:var(--accent);cursor:pointer;}
+  #tSlider{flex:1;min-width:200px;height:26px;}
+  #mSlider{width:200px;height:26px;}
+  #tRead,#mRead{font-size:20px;font-weight:700;color:var(--gold);min-width:96px;text-align:center;
+    background:var(--panel3);border-radius:8px;padding:4px 10px;}
+  #mRead{color:#7fd4ff;}
+  .stage{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:12px 0;}
+  @media (max-width:1000px){.stage{grid-template-columns:1fr;}}
+  .figcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;}
+  .figcard h3{font-size:18px;color:var(--accent);margin-bottom:6px;}
+  svg{display:block;width:100%;height:auto;border-radius:8px;}
+  .live{background:#3a4433;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;
+    padding:10px 16px;margin:10px 0;font-size:17.5px;min-height:100px;}
+  .live .t{color:var(--gold);font-weight:700;}
+  .live{display:flex;gap:12px;align-items:flex-start;}
+  .xyav{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);flex:0 0 auto;background:#2a342c;object-fit:cover;}
+  .xybox{flex:1;min-width:0;}
+  .xyname{display:inline-block;font-size:13px;font-weight:700;color:#22301f;background:var(--gold);
+    border-radius:10px;padding:1px 10px;margin-bottom:4px;}
+  .xytxt{font-size:17.5px;line-height:1.65;min-height:44px;}
+  .backbar{display:inline-flex;align-items:center;gap:6px;color:#9fb09d;text-decoration:none;
+    font-size:15px;border:1px solid #46564c;border-radius:999px;padding:4px 14px;margin-bottom:10px;}
+  .backbar:hover{color:#e8d48f;border-color:#e8d48f;}
+  /* ---- 小玉配音：说话光晕 + 开关 ---- */
+  .xyav.speaking{animation:xypulse 1.15s ease-in-out infinite;}
+  @keyframes xypulse{0%,100%{box-shadow:0 0 0 0 rgba(232,212,143,.6);}50%{box-shadow:0 0 0 8px rgba(232,212,143,0);}}
+  .xybtn{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;border-radius:50%;
+    background:var(--gold);color:#22301f;border:none;font-size:15px;cursor:pointer;padding:0;margin-left:6px;
+    line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);position:relative;top:-2px;
+    transition:background .15s,color .15s,transform .12s;}
+  .xybtn:hover{transform:scale(1.12);}
+  .xybtn.off{background:#5a6d5f;color:#c8d3c5;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:15px;color:var(--dim);margin-top:8px;}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .legend i{width:22px;height:4px;border-radius:2px;display:inline-block;}
+  .exam{background:#f5f2e8;color:#2a342c;border-radius:12px;padding:16px 22px;margin:12px 0;
+    border:2px solid var(--gold);display:none;}
+  .exam.show{display:block;animation:pop .4s;}
+  @keyframes pop{from{transform:scale(.96);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .exam h3{color:#5a4a1f;font-size:20px;margin-bottom:8px;}
+  .exam .shotnote{color:#8a7a4f;font-size:15px;margin-bottom:10px;}
+  .exam ol{margin-left:22px;}
+  .exam li{margin:8px 0;}
+  .exam details{background:#fff;border:1px solid #d8cfa8;border-radius:8px;margin:8px 0;}
+  .exam details summary{cursor:pointer;color:#7a6420;font-weight:700;padding:7px 14px;list-style:none;font-size:16px;}
+  .exam details summary::before{content:"▸ ";}
+  .exam details[open] summary::before{content:"▾ ";}
+  .exam .ans{border-top:1px dashed #d8cfa8;padding:9px 14px;font-size:16px;line-height:1.8;}
+  .exam .ans b{color:#a05a00;}
+  .koujue{background:#3a4433;border:2px dashed var(--gold);border-radius:12px;padding:12px 20px;margin:14px 0;}
+  .koujue .t{color:var(--gold);font-weight:700;font-size:17px;margin-bottom:4px;}
+  .koujue p{font-size:17.5px;}
+  .evtlog{font-size:15px;color:var(--dim);margin-top:8px;max-height:110px;overflow-y:auto;}
+  .evtlog div{padding:2px 0;border-bottom:1px dashed var(--border);}
+  .evtlog .hit{color:var(--gold);}
+  .mixbar{height:30px;border-radius:15px;overflow:hidden;position:relative;display:flex;margin:8px 0;}
+  .mixbar div{display:flex;align-items:center;justify-content:center;font-size:13px;white-space:nowrap;overflow:hidden;}
+  .mix-co2{background:#5a7fa8;color:#eef4fa;}
+  .mix-h2{background:#2f7fb8;color:#eef4fa;}
+  .mix-m{background:#c9a53a;color:#2a2410;}
+  .mix-w{background:#7fb8a8;color:#10241e;}
+  .readout{background:var(--panel3);border-radius:10px;padding:10px 14px;margin:10px 0;font-size:16.5px;}
+  .readout .big{font-size:24px;font-weight:700;color:#7fd4ff;}
+  .readout .big2{font-size:24px;font-weight:700;color:#ffb48a;}
+  .tip{background:#423b2a;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;
+    padding:9px 16px;margin:10px 0;font-size:16px;color:#e8dcb0;}
+</style>
+</head>
+<body>
+<a class="backbar" href="../walk.html?board=xiaoyu">← 返回 小玉讲难题</a>
+
+
+<header>
+  <h1>🎬 投料比图 · 配比杠杆 —— 配比怎么撬动转化率</h1>
+  <p class="sub">体系：CO₂(g)＋3H₂(g) ⇌ CH₃OH(g)＋H₂O(g)（<b>ΔH＝−50 kJ/mol，放热</b>），<b>恒压</b> 5000 kPa<br>
+  起始投料比 <b>m＝n(H₂)/n(CO₂)</b>。与刷题页第 4 题同一体系。<b>主图＝横轴投料比（双转化率相交）；可切到温度扫描（族=投料比）。</b></p>
+</header>
+
+<div class="ctrl">
+  <div class="grp">
+    <button id="btnPlay" class="primary">⏵ 播放</button>
+    <span class="lbl">速度</span>
+    <select id="selSpeed">
+      <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+    </select>
+  </div>
+  <div class="grp" style="flex:1;">
+    <span class="lbl">温度</span>
+    <input type="range" id="tSlider" min="350" max="600" step="1" value="350">
+    <span id="tRead">350 K</span>
+  </div>
+  <div class="grp">
+    <button id="btnT0">350K 起点</button>
+    <button id="btnMid">475K 中点</button>
+    <button id="btnEnd">600K 终点</button>
+    <button id="btnFreeze" class="gold">📸 定格出题</button>
+  </div>
+</div>
+<div class="ctrl">
+  <div class="grp" style="flex:1;">
+    <span class="lbl">投料比 m＝n(H₂)/n(CO₂)</span>
+    <input type="range" id="mSlider" min="1" max="5" step="0.1" value="3">
+    <span id="mRead">m = 3.0</span>
+    <button id="btnM1">m=1（H₂不足）</button>
+    <button id="btnM3" class="on">m=3（恰计量比）</button>
+    <button id="btnM5">m=5（H₂过量）</button>
+  </div>
+</div>
+<div class="ctrl">
+  <div class="grp">
+    <span class="lbl">图型：</span>
+    <button id="cvRatio" class="on">⚖️ 投料比图（横轴 m·双线相交）</button>
+    <button id="cvTemp">🌡 温度图（横轴温度·族=投料比）</button>
+  </div>
+  <div class="grp" id="viewGrp">
+    <span class="lbl">视角：</span>
+    <button id="mdCO2" disabled>🫧 仅 CO₂</button>
+    <button id="mdH2" disabled>💨 仅 H₂</button>
+    <button id="mdBoth" disabled>🔗 双线同屏</button>
+  </div>
+  <div class="grp">
+    <span class="lbl">图层：</span>
+    <button id="tgFam" disabled>背景曲线族</button>
+    <button id="tgCap" class="on">封顶线（理论极限）</button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="figcard">
+    <h3 id="figTitle">⚖️ 转化率–投料比图 <span style="color:var(--dim);font-size:14px;">（同一温度下两条转化率曲线，交于 m=3）</span></h3>
+    <svg id="chartA" viewBox="0 0 660 430" style="display:none"></svg>
+    <svg id="chartB" viewBox="0 0 660 430"></svg>
+    <div class="legend" id="legendA" style="display:none;">
+      <span><i style="background:var(--m1)"></i>m=1</span>
+      <span><i style="background:var(--m2)"></i>m=2</span>
+      <span><i style="background:var(--m3)"></i>m=3（恰计量比）</span>
+      <span><i style="background:var(--m5)"></i>m=5</span>
+      <span><i style="background:#fff;height:5px;"></i>白线＝当前 m（可任意调）</span>
+      <span><i style="background:var(--cap);height:2px;"></i>封顶线＝理论极限</span>
+    </div>
+    <div class="legend" id="legendBoth" style="display:none;">
+      <span><i style="background:var(--c-co2);height:5px;"></i>CO₂ 转化率（蓝）</span>
+      <span><i style="background:var(--c-h2);height:5px;"></i>H₂ 转化率（橙）</span>
+      <span><i style="background:var(--cap);height:2px;"></i>各自的封顶线（理论极限）</span>
+      <span style="color:var(--gold)">★ m=3 时两线完全重合（计量比投料，两种转化率恒等）</span>
+    </div>
+    <div class="legend" id="legendB">
+      <span><i style="background:var(--c-co2)"></i>CO₂ 转化率（m↑ 而升）</span>
+      <span><i style="background:var(--c-h2)"></i>H₂ 转化率（m↑ 而降）</span>
+      <span><i style="background:var(--gold);height:8px;width:8px;border-radius:50%;"></i>交点＝m=3（恰计量比）</span>
+      <span><i style="background:var(--cap);height:2px;"></i>封顶线（限量反应物决定）</span>
+    </div>
+    <div class="live" id="live"><img class="xyav" id="xyAv" src="../assets/xiaoyu/avatar.png" alt="小玉">
+      <div class="xybox"><span class="xyname">小玉</span><button class="xybtn" id="xyBtn" title="小玉配音 开 / 关">🔊</button><div class="xytxt" id="liveText">⏵ 点「播放」或拖温度。先记住一句话：<b>加大 H₂ 投料，CO₂ 转化率升、H₂ 自己转化率降——两条线必在 m=3（计量比）相交。</b></div></div></div>
+    <div class="evtlog" id="evtlog"></div>
+  </div>
+
+  <div class="figcard">
+    <h3>⚗️ 此刻的平衡混合物（以 1 mol CO₂ 投料为基准）</h3>
+    <div class="mixbar" id="mixbar">
+      <div class="mix-co2" id="segCO2">CO₂</div>
+      <div class="mix-h2" id="segH2">H₂</div>
+      <div class="mix-m" id="segM">CH₃OH</div>
+      <div class="mix-w" id="segW">H₂O</div>
+    </div>
+    <div class="readout" id="readout"></div>
+    <p style="font-size:15.5px;color:var(--dim);margin-top:6px;">
+      四段条＝平衡时各物质的量。拖 m 看：<b>H₂ 一多，CO₂ 段就缩、CH₃OH 段就涨</b>——这就是"增加一种反应物浓度，提高另一种反应物转化率"的宏观长相。同时留意 H₂ 段：过量越多，<b>浪费</b>也越多。
+    </p>
+    <h3 style="margin-top:16px;">📐 同一个平衡，两把读数</h3>
+    <p style="font-size:15.5px;color:var(--dim);">
+      化学计量数 n(H₂):n(CO₂)＝3:1 决定了换算关系：<br>
+      <b style="color:#7fd4ff;">y(H₂) ＝ 3 × y(CO₂) ÷ m</b>　（m 是分母！）<br>
+      m＝3 时两条转化率曲线<b style="color:var(--gold)">恰好相交</b>——这是计量比在图上留下的"身份证"。考题最爱：<br>① 判交点横坐标　② 问两条线为何反向　③ 问封顶线为何在 m=3 处交换高低。
+    </p>
+    <div class="tip">💡 <b>恒压情境</b>：本动画改 m 是"纯配比效应"。若题目是<b>恒容</b>且写"充入 H₂"，则同时叠加总压变化（Δn＝−2，加压有利）——两个效应别混为一谈。</div>
+  </div>
+</div>
+
+<div class="exam" id="exam">
+  <h3>📸 定格成功！这就是考卷上的投料比图</h3>
+  <p class="shotnote">动画压缩成一张静态图。考试只给你这张图 + "该反应放热"，你能读出多少剧本？</p>
+  <ol>
+    <li>【温度图】图中四条曲线对应 n(H₂)/n(CO₂)＝1、2、3、5，但不给标注——怎么归属？写出答话。
+      <details><summary>对答案</summary><div class="ans"><b>最上面是 m=5，往下依次 3、2、1。</b>标准答话：<b>n(H₂)/n(CO₂) 越大，c(H₂) 越大，平衡正向移动，CO₂ 的转化率越大</b>。两个得分点：① 点名"浓度增大（或等效于加压/增大 n(H₂)）" ② "平衡正向移动→另一种反应物转化率提高"。只写"m 越大转化率越高"不给满——要说清<b>因果链</b>。</div></details>
+    </li>
+    <li>【温度图】m=1 的曲线为什么永远到不了 33.3% 以上，只能无限逼近？
+      <details><summary>对答案</summary><div class="ans">n(H₂):n(CO₂)＝1:1＜3:1，<b>H₂ 是限量反应物</b>：即使 CO₂ 全部转化也需要 3 份 H₂，现在只有 1 份，按 3:1 计最多消耗 CO₂ 1/3，即理论极限 33.3%。<b>可逆反应不能进行到底（K 有限）</b>，所以实际转化率只能无限逼近、永远达不到封顶线——低温段贴近 33% 恰好说明"低温接近完全反应"。</div></details>
+    </li>
+    <li>【投料比图】两条转化率曲线为什么一升一降？交点为什么一定在 m=3？封顶线为什么也在 m=3 交换高低？
+      <details><summary>对答案</summary><div class="ans"><b>反向</b>：增大 n(H₂)/n(CO₂) 等于增大 H₂ 的"基数"，CO₂ 被推着多转（↑），而 H₂ 自身消耗的增幅追不上基数增幅（↓）——"提高别人，牺牲自己"。<br><b>交点</b>：化学计量数 3:1 决定 y(H₂)＝3y(CO₂)/m，当 m＝3 时 y(H₂)＝y(CO₂)，两线必交于 m=3，与温度无关（升温两线都降，交点仍钉在 m=3）。<br><b>封顶</b>：m＜3 时 H₂ 不足 → CO₂ 封顶 min(1,m/3)；m＞3 时 CO₂ 不足 → H₂ 封顶 300/m%。两条封顶线在 m=3 处同时达到 100%，此后交换高低——<b>这就是"谁限量谁封顶"的完整图景</b>。</div></details>
+    </li>
+    <li>某温度下 m=2 时 CO₂ 转化率为 40%，同温度下 H₂ 的转化率是多少？
+      <details><summary>对答案</summary><div class="ans">按计量数之比换算：<b>y(H₂)＝3 × y(CO₂) ÷ m＝3 × 40% ÷ 2＝60%</b>。推导：每转化 1 份 CO₂ 同时消耗 3 份 H₂，故 n(H₂)消耗＝3 × n(CO₂)消耗；再除以起始 n(H₂)＝2（以 1 mol CO₂ 为基准）。<b>m 在分母上</b>——这就是 H₂ 视角下曲线族翻转的数学根源。</div></details>
+    </li>
+    <li>四条曲线（温度图）都随温度升高而下降——由此判断该反应 ΔH 与 0 的大小关系，并写判断依据。
+      <details><summary>对答案</summary><div class="ans"><b>ΔH＜0（放热）。</b>依据：其他条件不变时，升高温度平衡向吸热方向移动；图中升温转化率下降，说明平衡逆向移动，逆方向是吸热方向，正反应即放热。<b>注意反着用也成立：图像上"升温转化率降"⇒放热，"升温转化率升"⇒吸热。</b></div></details>
+    </li>
+  </ol>
+</div>
+
+<div class="koujue">
+  <div class="t">🔑 金钥匙：投料比图的四把尺</div>
+  <p>① <b>排序尺</b>：讨论谁的转化率，过量的那种是"杠杆"——H₂ 越过量 CO₂ 转化率越高（m 大在上）；换 H₂ 视角则翻转（m 在分母）。</p>
+  <p>② <b>封顶尺</b>：先算理论极限 min(1, m/3)×100%——限量反应物决定天花板；<b>两条封顶线在 m=3 交换高低</b>。</p>
+  <p>③ <b>换算尺</b>：y(H₂)＝3 × y(CO₂) ÷ m——同一平衡两种视角。</p>
+  <p>④ <b>交点尺</b>：横轴投料比、双转化率同屏时，<b>交点横坐标永远＝化学计量比</b>，与温度、压强无关——升温只会把两条线一起压低。</p>
+</div>
+
+<script>
+/* ================= 模型：CO2+3H2 <=> CH3OH+H2O, dH=-50 kJ/mol, 恒压 =================
+   K(T)=K0*exp(-dH/R*(1/T-1/T0))，K0=2000（无量纲 y 形式标定）
+   以 1 mol CO2 + m mol H2 投料，x=CO2 转化率，二分求根 */
+const T0K=300, K0=2000, RGAS=8.314, dH=-50000;
+const TA=350, TB=600;
+function Kp(T){ return K0*Math.exp(-dH/RGAS*(1/T-1/T0K)); }
+function convX(m,T){                       // 返回 CO2 转化率 x∈[0,1]
+  const K=Kp(T), xmax=Math.min(1,m/3)-1e-9;
+  let lo=1e-9, hi=xmax;
+  for(let i=0;i<60;i++){
+    const x=(lo+hi)/2, nC=1-x, nH=m-3*x, tot=nC+nH+2*x;
+    const Q=(x*x*tot*tot)/(nC*Math.pow(nH,3));
+    if(Q<K) lo=x; else hi=x;
+  }
+  return (lo+hi)/2;
+}
+const yCO2 = (m,T)=>convX(m,T)*100;        // CO2 转化率 %
+const yH2  = (m,T)=>3*convX(m,T)/m*100;    // H2 转化率 %
+const capCO2 = m=>Math.min(1,m/3)*100;     // CO2 视角封顶线
+const capH2  = m=>Math.min(1,3/m)*100;     // H2 视角封顶线
+
+const S = { t:TA, m:3, playing:false, speed:1, frozen:false, view:'co2', chart:'ratio', showFam:true, showCap:true };
+let lastEventIdx=-1;
+
+const EVENTS = [
+  {t:350.1, txt:'🎬 开机 350K（低温，K 大）：m=5 几乎贴着极限（98%）——H₂ 足量，CO₂ 反应殆尽；m=3 到 81%；m=1 被封顶线死死压在 33% 下方。'},
+  {t:450,  txt:'🌡 450K：放热反应逆移，整族曲线下滑。白线（当前 m）贴着封顶线下方走——封顶线是天花板，永远过不去。'},
+  {t:525,  txt:'🔥 525K 过后：族整体压低，但「m 大在上」的排序纹丝不动——投料比这根杠杆在任何温度都有效。'},
+  {t:599,  txt:'🏁 600K 终点：曲线族定型。考试卷就是把这幅图"咔嚓"截下来，再问归属、封顶、换算、ΔH。'},
+];
+const EVENTS_R = [
+  {t:350.1, txt:'🎬 350K：一升一降两条线，交点钉在 m=3——这是化学计量比的"身份证"。'},
+  {t:450,  txt:'🌡 450K：两线整体下移（放热逆移），交点仍死钉在 m=3——温度改不了计量比。'},
+  {t:599,  txt:'🏁 600K：两线又低又平。考题就截这张：问交点横坐标、问两线为何反向、问封顶线为何在此交换高低。'},
+];
+
+const NS='http://www.w3.org/2000/svg';
+const W=660,H=430,L=64,R=30,T_=30,B=52;
+const X = T => L+(W-L-R)*(T-TA)/(TB-TA);          // 温度图横轴
+const Y = v => H-B-(H-T_-B)*v/100;                // 转化率 0~100%
+const MBA=1, MBB=5;
+const XB = m => L+(W-L-R)*(m-MBA)/(MBB-MBA);      // 投料比图横轴
+function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+
+/* ---------- 图A：温度图（族=投料比） ---------- */
+function buildChartA(){
+  const svg=document.getElementById('chartA'); svg.innerHTML='';
+  svg.appendChild(el('rect',{x:0,y:0,width:W,height:H,id:'bgRectA',fill:getComputedStyle(document.documentElement).getPropertyValue('--panel2')}));
+  const grid=el('g',{id:'gridA'});
+  for(let v=0;v<=100;v+=10){
+    grid.appendChild(el('line',{x1:L,y1:Y(v),x2:W-R,y2:Y(v),stroke:v%50?'#3d4c42':'#46564c','stroke-width':1}));
+    const tx=el('text',{x:L-8,y:Y(v)+5,fill:'#9fb09d','font-size':13,'text-anchor':'end'});tx.textContent=v+'%';grid.appendChild(tx);
+  }
+  for(let T=350;T<=600;T+=50){
+    grid.appendChild(el('line',{x1:X(T),y1:T_,x2:X(T),y2:H-B,stroke:'#3d4c42','stroke-width':1}));
+    const tx=el('text',{x:X(T),y:H-B+20,fill:'#9fb09d','font-size':13,'text-anchor':'middle'});tx.textContent=T+'K';grid.appendChild(tx);
+  }
+  const yl=el('text',{id:'yLabelA',x:14,y:18,fill:'#a8d0e8','font-size':15});yl.textContent='CO₂ 转化率 / %';grid.appendChild(yl);
+  const xl=el('text',{x:W-R,y:H-B+38,fill:'#a8d0e8','font-size':15,'text-anchor':'end'});xl.textContent='温度 / K';grid.appendChild(xl);
+  svg.appendChild(grid);
+  const fam=el('g',{id:'fam'});
+  [[1,'--m1'],[2,'--m2'],[3,'--m3'],[5,'--m5']].forEach(([mm,col])=>{
+    fam.appendChild(el('path',{id:'fam'+mm,fill:'none',stroke:'var('+col+')','stroke-width':2,'opacity':.5,'stroke-linecap':'round'}));
+  });
+  svg.appendChild(fam);
+  const capG=el('g',{id:'capG'});
+  capG.appendChild(el('line',{id:'capLine',stroke:'var(--cap)','stroke-width':2,'stroke-dasharray':'7 5'}));
+  const capT=el('text',{id:'capTxt',fill:'#b39ddb','font-size':13.5,'font-weight':'700',stroke:'#3a4840','stroke-width':4,'paint-order':'stroke','stroke-linejoin':'round'});
+  capG.appendChild(capT);
+  // 双线同屏用的第二条封顶线（H₂ 极限）
+  const capGH=el('g',{id:'capGH',style:'display:none;'});
+  capGH.appendChild(el('line',{id:'capLineH',stroke:'#ffb48a','stroke-width':2,'stroke-dasharray':'7 5','opacity':.8}));
+  capGH.appendChild(el('text',{id:'capTxtH',fill:'#ffb48a','font-size':13.5,'font-weight':'700',stroke:'#3a4840','stroke-width':4,'paint-order':'stroke','stroke-linejoin':'round'}));
+  svg.appendChild(el('path',{id:'fWhite',fill:'none',stroke:'#fff','stroke-width':4.5,'stroke-linecap':'round'}));
+  svg.appendChild(el('path',{id:'hWhite',fill:'none',stroke:'var(--c-h2)','stroke-width':4.5,'stroke-linecap':'round',style:'display:none;'}));
+  const cut=el('g',{id:'cut'});
+  cut.appendChild(el('line',{id:'cutLine',stroke:'#ffffff','stroke-width':1.2,'stroke-dasharray':'3 4',opacity:.55}));
+  svg.appendChild(cut);
+  svg.appendChild(el('circle',{id:'dot',r:6.5,fill:'#fff',stroke:'#22301f','stroke-width':2}));
+  svg.appendChild(el('circle',{id:'dotH2',r:6.5,fill:'#ffb48a',stroke:'#22301f','stroke-width':2,style:'display:none;'}));
+  // 封顶线图层置于曲线之上（文字不被曲线压住）
+  svg.appendChild(capG);svg.appendChild(capGH);
+  const exam=el('g',{id:'examMarksA',style:'display:none;'});
+  const q=el('text',{x:W-R-8,y:T_+46,fill:'#a05a00','font-size':17,'font-weight':'700','text-anchor':'end'});q.textContent='？四条线怎么归属？封顶线为何过不去？';
+  exam.appendChild(q);svg.appendChild(exam);
+}
+
+/* ---------- 图B：投料比图（双转化率同屏，交于计量比） ---------- */
+function buildChartB(){
+  const svg=document.getElementById('chartB'); svg.innerHTML='';
+  svg.appendChild(el('rect',{x:0,y:0,width:W,height:H,id:'bgRectB',fill:getComputedStyle(document.documentElement).getPropertyValue('--panel2')}));
+  const grid=el('g',{id:'gridB'});
+  for(let v=0;v<=100;v+=10){
+    grid.appendChild(el('line',{x1:L,y1:Y(v),x2:W-R,y2:Y(v),stroke:v%50?'#3d4c42':'#46564c','stroke-width':1}));
+    const tx=el('text',{x:L-8,y:Y(v)+5,fill:'#9fb09d','font-size':13,'text-anchor':'end'});tx.textContent=v+'%';grid.appendChild(tx);
+  }
+  for(let m=1;m<=5;m++){
+    grid.appendChild(el('line',{x1:XB(m),y1:T_,x2:XB(m),y2:H-B,stroke:m===3?'#5a4a2a':'#3d4c42','stroke-width':1}));
+    const tx=el('text',{x:XB(m),y:H-B+20,fill:m===3?'#e8d48f':'#9fb09d','font-size':13,'text-anchor':'middle'});tx.textContent=m+':1';grid.appendChild(tx);
+  }
+  const yl=el('text',{id:'yLabelB',x:14,y:24,fill:'#a8d0e8','font-size':15});yl.textContent='转化率 / %';grid.appendChild(yl);
+  const xl=el('text',{x:W-R,y:H-B+38,fill:'#a8d0e8','font-size':15,'text-anchor':'end'});xl.textContent='投料比 m＝n(H₂)/n(CO₂)';grid.appendChild(xl);
+  svg.appendChild(grid);
+  const capG=el('g',{id:'capGB'});
+  capG.appendChild(el('path',{id:'capCB',fill:'none',stroke:'var(--cap)','stroke-width':1.8,'stroke-dasharray':'6 5','opacity':.85}));
+  capG.appendChild(el('path',{id:'capHB',fill:'none',stroke:'var(--cap)','stroke-width':1.8,'stroke-dasharray':'2 4','opacity':.85}));
+  const t1=el('text',{x:XB(1)+8,y:0,fill:'#b39ddb','font-size':12.5,stroke:'#3a4840','stroke-width':4,'paint-order':'stroke','stroke-linejoin':'round'});t1.textContent='CO₂ 封顶 min(1,m/3)';
+  const t2=el('text',{x:XB(3.02),y:0,fill:'#b39ddb','font-size':12.5,stroke:'#3a4840','stroke-width':4,'paint-order':'stroke','stroke-linejoin':'round'});t2.textContent='H₂ 封顶 min(1,3/m)';
+  capG.appendChild(t1);capG.appendChild(t2);
+  svg.appendChild(capG);
+  svg.appendChild(el('path',{id:'lineC',fill:'none',stroke:'var(--c-co2)','stroke-width':4,'stroke-linecap':'round'}));
+  svg.appendChild(el('path',{id:'lineH',fill:'none',stroke:'var(--c-h2)','stroke-width':4,'stroke-linecap':'round'}));
+  svg.appendChild(el('line',{id:'cutLineB',stroke:'#ffffff','stroke-width':1.2,'stroke-dasharray':'3 4',opacity:.5}));
+  svg.appendChild(el('circle',{id:'dotC',r:6,fill:'#7fd4ff',stroke:'#22301f','stroke-width':2}));
+  svg.appendChild(el('circle',{id:'dotH',r:6,fill:'#ffb48a',stroke:'#22301f','stroke-width':2}));
+  const cg=el('g',{id:'crossG'});
+  cg.appendChild(el('circle',{id:'crossDot',r:9,fill:'none',stroke:'var(--gold)','stroke-width':3}));
+  const ct=el('text',{id:'crossTxt',fill:'#e8d48f','font-size':14,'font-weight':'700'});cg.appendChild(ct);
+  svg.appendChild(cg);
+  svg.appendChild(el('text',{id:'tTagB',x:W-R-8,y:H-B-12,fill:'#e8d48f','font-size':14,'font-weight':'700','text-anchor':'end'}));
+  const exam=el('g',{id:'examMarksB',style:'display:none;'});
+  const q=el('text',{x:W-R-8,y:T_+46,fill:'#a05a00','font-size':17,'font-weight':'700','text-anchor':'end'});q.textContent='？交点为何钉在 m=3？两线为何一升一降？';
+  exam.appendChild(q);svg.appendChild(exam);
+}
+
+/* ---------- 渲染 ---------- */
+function pathA(f,t){
+  let d='';const n=Math.max(2,Math.round((t-TA)*0.9));
+  for(let i=0;i<=n;i++){const tt=TA+(t-TA)*i/n;d+=(i?'L':'M')+X(tt).toFixed(1)+' '+Y(f(tt)).toFixed(1)+' ';}
+  return d;
+}
+function pathB(f,T){
+  let d='';const n=140;
+  for(let i=0;i<=n;i++){const mm=MBA+(MBB-MBA)*i/n;d+=(i?'L':'M')+XB(mm).toFixed(1)+' '+Y(f(mm,T)).toFixed(1)+' ';}
+  return d;
+}
+function renderA(){
+  const T=S.t, m=S.m;
+  const both=(S.view==='both'), isCO2=(S.view==='co2');
+  const yC=yCO2(m,T), yH=yH2(m,T);
+  const capC=capCO2(m), capH=capH2(m);
+  const yCur = both? yC : (isCO2?yC:yH);
+  const cap  = both? capC : (isCO2?capC:capH);
+  document.getElementById('fam').style.display=(S.showFam&&!both)?'':'none';
+  if(!both){
+    [1,2,3,5].forEach(mm=>{
+      const f = isCO2?(t=>yCO2(mm,t)):(t=>yH2(mm,t));
+      document.getElementById('fam'+mm).setAttribute('d',pathA(f,TB));
+    });
+  }
+  const ex=S.frozen;
+  const fw=document.getElementById('fWhite');
+  fw.setAttribute('stroke', both?(ex?'#1f6fa8':'var(--c-co2)'):(ex?'#4a3a00':'#fff'));
+  fw.setAttribute('d', pathA(both?(t=>yCO2(m,t)):(isCO2?(t=>yCO2(m,t)):(t=>yH2(m,t))), both?TB:T));
+  const hw=document.getElementById('hWhite');
+  hw.style.display=both?'':'none';
+  if(both){ hw.setAttribute('stroke', ex?'#a04a1a':'var(--c-h2)'); hw.setAttribute('d',pathA(t=>yH2(m,t),TB));
+    // m=3 两线严格重合：H₂ 线改虚线，让学生看出"两条线叠在一起"而不是"蓝线消失"
+    if(Math.abs(m-3)<0.05) hw.setAttribute('stroke-dasharray','9 7'); else hw.removeAttribute('stroke-dasharray'); }
+  document.getElementById('capG').style.display=S.showCap?'':'none';
+  const cl=document.getElementById('capLine');
+  cl.setAttribute('stroke', both?(ex?'#1f6fa8':'var(--c-co2)'):(ex?'#7a5aa0':'var(--cap)'));
+  cl.setAttribute('x1',L);cl.setAttribute('x2',W-R);cl.setAttribute('y1',Y(cap));cl.setAttribute('y2',Y(cap));
+  const ct=document.getElementById('capTxt');
+  ct.setAttribute('fill', both?(ex?'#1f6fa8':'#7fd4ff'):(ex?'#7a5aa0':'#b39ddb'));
+  ct.setAttribute('stroke', ex?'#f5f2e8':'#3a4840');
+  ct.setAttribute('x',W-R-6);ct.setAttribute('y',Y(cap)-6);ct.setAttribute('text-anchor','end');
+  ct.textContent=(both?'CO₂ 极限 ':'理论极限 ')+cap.toFixed(1)+'%（'+(cap<99.5?'限量反应物封顶':'可完全反应')+'）';
+  const capGH=document.getElementById('capGH');
+  capGH.style.display=(both&&S.showCap)?'':'none';
+  if(both){
+    const clh=document.getElementById('capLineH');
+    clh.setAttribute('x1',L);clh.setAttribute('x2',W-R);clh.setAttribute('y1',Y(capH));clh.setAttribute('y2',Y(capH));
+    const cth=document.getElementById('capTxtH');
+    cth.setAttribute('x',W-R-6);cth.setAttribute('y',Y(capH)+16);cth.setAttribute('text-anchor','end');
+    cth.setAttribute('fill', ex?'#a04a1a':'#ffb48a');
+    cth.setAttribute('stroke', ex?'#f5f2e8':'#3a4840');
+    cth.textContent='H₂ 极限 '+capH.toFixed(1)+'%';
+  }
+  const cut=document.getElementById('cutLine');
+  cut.setAttribute('x1',X(T));cut.setAttribute('x2',X(T));
+  cut.setAttribute('y1',T_);cut.setAttribute('y2',H-B);
+  document.getElementById('yLabelA').textContent= both?'转化率 / %' : (isCO2?'CO₂ 转化率 / %':'H₂ 转化率 / %');
+  const dot=document.getElementById('dot');
+  dot.setAttribute('cx',X(T));dot.setAttribute('cy',Y(yCur));
+  dot.setAttribute('fill', both?(ex?'#1f6fa8':'#7fd4ff'):(ex?'#a05a00':'#fff'));
+  const d2=document.getElementById('dotH2');
+  d2.style.display=both?'':'none';
+  if(both){ d2.setAttribute('cx',X(T)); d2.setAttribute('cy',Y(yH)); d2.setAttribute('fill', ex?'#a04a1a':'#ffb48a'); }
+  const live=document.getElementById('live');
+  let msg;
+  if(both){
+    const gap=Math.abs(yC-yH).toFixed(1);
+    if(Math.abs(m-3)<0.05) msg='<b>m=3（恰计量比）：两条线完全重合！</b>此刻 y(CO₂)=y(H₂)='+yC.toFixed(1)+'%——两种反应物按计量比投料，转化率必然相等。<b>这就是投料比图上"交点"换到温度图里的长相。</b>';
+    else if(T<410) msg='同一 m='+m.toFixed(1)+' 下：<b>两条转化率都随温度下降</b>，当前 y(CO₂)='+yC.toFixed(1)+'%、y(H₂)='+yH.toFixed(1)+'%（间距 '+gap+' 个百分点）。'+(m<3?'m＜3 时 <b>橙线在上</b>——H₂ 是限量组分，转化得更充分。':'m＞3 时 <b>蓝线在上</b>——CO₂ 成了限量组分。')+'把 m 拖到 3，两线就完全重合。';
+    else if(T<510) msg='升温中：两线一起下滑，<b>间距基本不变</b>——谁在上由 m 决定，温度改不了；m=3 时则永远重合。';
+    else msg='高温区：两线压得更低、也更靠近——K 变小，正反应的推进程度都低了。';
+    msg+='　<span style="color:#7fd4ff">［y(CO₂)='+yC.toFixed(1)+'%］</span><span style="color:#ffb48a">［y(H₂)='+yH.toFixed(1)+'%］</span>';
+  }else if(isCO2){
+    if(T<410) msg='低温区（K 大）：<b>m=5 几乎贴极限（98%），m=3 到 81%</b>——H₂ 足量时 CO₂ 转化得更多；<b>m=1 被封顶线压在 33.3% 下方</b>——H₂ 不足，CO₂ 最多只能转 1/3。';
+    else if(T<510) msg='升温中：放热反应逆移，<b>整族曲线下滑</b>。盯住 m=1 那条——它贴着 33.3% 封顶线下方走，永远过不去（限量反应物 + K 有限）。';
+    else msg='高温区：族整体压低，但<b>「m 大在上」的排序纹丝不动</b>——投料比这根杠杆在任何温度都有效。';
+    msg+='　<span style="color:#7fd4ff">［当前 m='+m.toFixed(1)+'：y(CO₂)='+yCO2(m,T).toFixed(1)+'%，y(H₂)='+yH2(m,T).toFixed(1)+'%］</span>';
+  }else{
+    if(T<410) msg='换主角了！纵轴变 H₂ 转化率＝3×y(CO₂)÷m：<b>曲线族上下翻转</b>。低温区 m=1/2/3 挤在顶部（三者极限都是 100%——各自的"少量组分"耗尽）；<b>m=5 被 60% 封顶线压住（59%）</b>——H₂ 是 CO₂ 的 5 倍，就算 CO₂ 全转化，H₂ 也只能转 3/5。';
+    else if(T<510) msg='升温：族整体下行。记住封顶高度＝min(100%, 300/m)%：m=1/2/3 封 100%，m=5 封 60%。';
+    else msg='高温区：H₂ 视角下族内差距缩小——高温时 y(CO₂) 本身低了，乘上 3/m 后彼此接近。';
+    msg+='　<span style="color:#ffb48a">［当前 m='+m.toFixed(1)+'：y(H₂)='+yH2(m,T).toFixed(1)+'%，y(CO₂)='+yCO2(m,T).toFixed(1)+'%］</span>';
+  }
+  document.getElementById('liveText').innerHTML='<span class="t">（'+T.toFixed(0)+'K · m='+m.toFixed(1)+'）：</span>'+msg;
+  /* 配音档位：与上面 msg 分支严格一一对应（both 里 m≈3 优先判） */
+  XYVoice.play( both ? (Math.abs(m-3)<0.05?'a_b_same':(T<410?'a_b_low':(T<510?'a_b_mid':'a_b_high')))
+                  : isCO2 ? (T<410?'a_c_low':(T<510?'a_c_mid':'a_c_high'))
+                  : (T<410?'a_h_low':(T<510?'a_h_mid':'a_h_high')) );
+}
+function renderB(){
+  const T=S.t, m=S.m;
+  const yc=yCO2(m,T), yh=yH2(m,T);
+  document.getElementById('lineC').setAttribute('d',pathB((mm)=>yCO2(mm,T),T));
+  document.getElementById('lineH').setAttribute('d',pathB((mm)=>yH2(mm,T),T));
+  document.getElementById('capGB').style.display=S.showCap?'':'none';
+  document.getElementById('capCB').setAttribute('d',pathB((mm)=>capCO2(mm),T));
+  document.getElementById('capHB').setAttribute('d',pathB((mm)=>capH2(mm),T));
+  const caps=document.getElementById('capGB').querySelectorAll('text');
+  if(caps.length===2){
+    caps[0].setAttribute('x',XB(1)+8);caps[0].setAttribute('y',Y(capCO2(1))-6);
+    caps[1].setAttribute('x',XB(3.02));caps[1].setAttribute('y',Y(capH2(5))-6);
+  }
+  const cut=document.getElementById('cutLineB');
+  cut.setAttribute('x1',XB(m));cut.setAttribute('x2',XB(m));
+  cut.setAttribute('y1',T_);cut.setAttribute('y2',H-B);
+  document.getElementById('dotC').setAttribute('cx',XB(m));document.getElementById('dotC').setAttribute('cy',Y(yc));
+  document.getElementById('dotH').setAttribute('cx',XB(m));document.getElementById('dotH').setAttribute('cy',Y(yh));
+  const yx=yCO2(3,T);
+  document.getElementById('crossDot').setAttribute('cx',XB(3));document.getElementById('crossDot').setAttribute('cy',Y(yx));
+  const ctxt=document.getElementById('crossTxt');
+  ctxt.setAttribute('x',XB(3)+14);ctxt.setAttribute('y',Y(yx)+5);
+  ctxt.textContent='交点 m=3：y(CO₂)=y(H₂)='+yx.toFixed(1)+'%';
+  document.getElementById('tTagB').textContent=T.toFixed(0)+' K 下（此温度的平衡剖面）';
+  const live=document.getElementById('live');
+  let msg;
+  if(T<410) msg='同一温度（低温，K 大）：m 从 1 加到 5，<b>CO₂ 转化率一路上升、H₂ 转化率一路下降</b>——两条线必在 <b>m=3（恰计量比）相交</b>，此刻两线都等于 '+yx.toFixed(1)+'%。m＜3 时 CO₂ 被 H₂ 限量（封顶线低），m＞3 时反过来 H₂ 被限量。';
+  else if(T<510) msg='升温中：两条线整体下移（放热逆移），但<b>交点死钉在 m=3</b>——计量比是反应本身的常数，温度改不了它。';
+  else msg='高温区：两线压得更低更平——高温 K 小，平衡本来就偏左，转化率对配比也不敏感了。';
+  document.getElementById('liveText').innerHTML='<span class="t">（'+T.toFixed(0)+'K · 投料比图）：</span>'+msg;
+  XYVoice.play(T<410?'b_low':(T<510?'b_mid':'b_high'));
+}
+function updateCommon(){
+  const T=S.t, m=S.m;
+  document.getElementById('tRead').textContent=T.toFixed(0)+' K';
+  document.getElementById('tSlider').value=T;
+  document.getElementById('mRead').textContent='m = '+m.toFixed(1);
+  document.getElementById('mSlider').value=m;
+  const x=convX(m,T), nCO2=1-x, nH2=m-3*x, nM=x, nW=x, tot=nCO2+nH2+nM+nW;
+  [['segCO2',nCO2],['segH2',nH2],['segM',nM],['segW',nW]].forEach(([id,v])=>{
+    const e2=document.getElementById(id);
+    e2.style.flex=Math.max(v,0.0001);
+    e2.style.opacity=v<0.02?0.25:1;
+    e2.textContent=v/tot>0.07?(id==='segCO2'?'CO₂ ':id==='segH2'?'H₂ ':id==='segM'?'CH₃OH ':'H₂O ')+v.toFixed(2):'';
+  });
+  const isBoth=(S.chart==='temp' && S.view==='both');
+  let note;
+  if(S.chart==='ratio') note='两线差 '+(yCO2(m,T)-yH2(m,T)).toFixed(1)+' 个百分点（m=3 时为 0）';
+  else if(isBoth) note='两线间距 '+Math.abs(yCO2(m,T)-yH2(m,T)).toFixed(1)+' 个百分点（m=3 时重合为 0）';
+  else {
+    const capNow = S.view==='co2'?capCO2(m):capH2(m);
+    const curNow = S.view==='co2'?yCO2(m,T):yH2(m,T);
+    note='当前视角距封顶线还差 '+(capNow-curNow).toFixed(1)+' 个百分点；K 有限，只能逼近';
+  }
+  document.getElementById('readout').innerHTML=
+    'y(CO₂)＝<span class="big">'+yCO2(m,T).toFixed(1)+'%</span>　'+
+    'y(H₂)＝<span class="big2">'+yH2(m,T).toFixed(1)+'%</span><br>'+
+    '<span style="color:var(--dim);font-size:14.5px;">'+note+'</span>';
+  const evs = S.chart==='temp'?EVENTS:EVENTS_R;
+  evs.forEach((e,i)=>{ if(T>=e.t && i>lastEventIdx){
+    lastEventIdx=i;
+    const log=document.getElementById('evtlog');
+    const d=document.createElement('div');d.className='hit';d.textContent='['+e.t+'K] '+e.txt;
+    log.appendChild(d);log.scrollTop=log.scrollHeight;
+  }});
+}
+function render(){
+  if(S.chart==='temp'){ renderA(); } else { renderB(); }
+  updateCommon();
+}
+function renderExamMode(){
+  [['chartA','gridA','bgRectA'],['chartB','gridB','bgRectB']].forEach(([sid,gid,bid])=>{
+    const s=document.getElementById(sid); if(!s) return;
+    const g=document.getElementById(gid);
+    if(g){
+      g.querySelectorAll('line').forEach(l=>{if(S.frozen){if(!l.dataset.orig)l.dataset.orig=l.getAttribute('stroke');l.setAttribute('stroke','#c8c2b0');}else if(l.dataset.orig){l.setAttribute('stroke',l.dataset.orig);}});
+      g.querySelectorAll('text').forEach(tx=>tx.setAttribute('fill',S.frozen?'#6a5a30':'#9fb09d'));
+    }
+    const bg=document.getElementById(bid);
+    if(bg) bg.setAttribute('fill',S.frozen?'#f5f2e8':getComputedStyle(document.documentElement).getPropertyValue('--panel2'));
+  });
+  const paint=(id,examCol,cssVar)=>{
+    const e2=document.getElementById(id); if(!e2) return;
+    e2.setAttribute('stroke',S.frozen?examCol:'var('+cssVar+')');
+  };
+  paint('fam1','#8fb6d4','--m1'); paint('fam2','#2f7fb8','--m2');
+  paint('fam3','#a08020','--m3'); paint('fam5','#c25533','--m5');
+  paint('capLine','#7a5aa0','--cap');
+  paint('capCB','#7a5aa0','--cap'); paint('capHB','#7a5aa0','--cap');
+  paint('lineC','#1f6fa8','--c-co2'); paint('lineH','#a04a1a','--c-h2');
+  const fw=document.getElementById('fWhite'); if(fw) fw.setAttribute('stroke',S.frozen?'#4a3a00':'#fff');
+  const dot=document.getElementById('dot'); if(dot) dot.setAttribute('fill',S.frozen?'#a05a00':'#fff');
+  const dc=document.getElementById('dotC'); if(dc) dc.setAttribute('fill',S.frozen?'#1f6fa8':'#7fd4ff');
+  const dh=document.getElementById('dotH'); if(dh) dh.setAttribute('fill',S.frozen?'#a04a1a':'#ffb48a');
+  paint('crossDot','#8a6a10','--gold');
+  const ct=document.getElementById('crossTxt'); if(ct) ct.setAttribute('fill',S.frozen?'#8a6a10':'#e8d48f');
+  const ttg=document.getElementById('tTagB'); if(ttg) ttg.setAttribute('fill',S.frozen?'#8a6a10':'#e8d48f');
+  const yla=document.getElementById('yLabelA'); if(yla) yla.textContent=(S.view==='both')?'转化率 / %':(S.view==='co2'?'CO₂ 转化率 / %':'H₂ 转化率 / %');
+  document.getElementById('examMarksA').style.display=(S.frozen&&S.chart==='temp')?'':'none';
+  document.getElementById('examMarksB').style.display=(S.frozen&&S.chart==='ratio')?'':'none';
+  document.getElementById('exam').classList.toggle('show',S.frozen);
+  document.getElementById('btnFreeze').classList.toggle('on',S.frozen);
+  render();
+}
+/* ================= 小玉配音 ================= */
+/* 音色：edge-tts zh-CN-XiaoyiNeural（伊伊）+ rate +8% + pitch +15Hz
+   ——与旧「小玉讲难题」完全同款：年轻活泼女声，贴近中学生
+   音频为预生成 mp3，离线可播，不依赖各电脑互不相同的浏览器自带 TTS */
+const XYVoice={
+  dir:'../assets/walk/audio/anim-feed-ratio/',
+  on:(localStorage.getItem('xyvoice')!=='off'),
+  cur:null, lastKey:null, timer:null, gate:false, armed:false,
+  play(key,delay=280){
+    if(!key) return;
+    clearTimeout(this.timer);
+    this.timer=setTimeout(()=>{
+      if(!this.on||!this.armed||this.gate||key===this.lastKey) return;
+      this.lastKey=key;
+      this._go(key);
+    },delay);
+  },
+  _go(key){
+    this.stop();
+    const a=new Audio(this.dir+key+'.mp3'); this.cur=a;
+    const av=document.getElementById('xyAv');
+    const done=()=>{ if(av)av.classList.remove('speaking'); this.gate=false; };
+    a.addEventListener('ended',done); a.addEventListener('error',done);
+    if(av)av.classList.add('speaking');
+    a.play().catch(done);
+  },
+  stop(){ if(this.cur){ try{this.cur.pause();this.cur.currentTime=0;}catch(e){} this.cur=null; } },
+  speakOpen(){                       // 点「播放」＝上课铃，先说完开场白
+    if(!this.on) return;
+    clearTimeout(this.timer); this.lastKey=null; this.gate=true; this._go('open');
+  },
+  toggle(){
+    this.on=!this.on;
+    localStorage.setItem('xyvoice',this.on?'on':'off');
+    const b=document.getElementById('xyBtn');
+    b.textContent=this.on?'🔊':'🔇'; b.classList.toggle('off',!this.on);
+    if(!this.on){ this.stop(); document.getElementById('xyAv').classList.remove('speaking'); }
+  }
+};
+document.getElementById('xyBtn').onclick=e=>{e.stopPropagation();XYVoice.toggle();};
+if(!XYVoice.on){const b=document.getElementById('xyBtn');b.textContent='🔇';b.classList.add('off');}
+/* 用户第一次碰页面之后才允许发声——避免一进页面小玉突然开口 */
+['pointerdown','input','keydown'].forEach(ev=>
+  document.addEventListener(ev,()=>{XYVoice.armed=true;},{once:true,capture:true}));
+
+let raf=null,lastTick=null;
+function loop(ts){
+  if(!S.playing){raf=null;return;}
+  if(lastTick!=null){
+    S.t=Math.min(TB,S.t+(ts-lastTick)/1000*S.speed*30);
+    if(S.t>=TB){S.t=TB;togglePlay();}
+    render();
+  }
+  lastTick=ts;raf=requestAnimationFrame(loop);
+}
+function togglePlay(){
+  S.playing=!S.playing;
+  document.getElementById('btnPlay').textContent=S.playing?'⏸ 暂停':'⏵ 播放';
+  if(S.playing){lastTick=null;raf=requestAnimationFrame(loop);XYVoice.speakOpen();}
+}
+function setT(v){S.t=Math.max(TA,Math.min(TB,v));lastEventIdx=-1;
+  document.getElementById('evtlog').innerHTML='';
+  const evs=S.chart==='temp'?EVENTS:EVENTS_R;
+  evs.forEach((e,i)=>{if(S.t>=e.t)lastEventIdx=i;});
+  render();}
+document.getElementById('btnPlay').onclick=togglePlay;
+document.getElementById('selSpeed').onchange=e=>S.speed=parseFloat(e.target.value);
+document.getElementById('tSlider').oninput=e=>{S.playing=false;document.getElementById('btnPlay').textContent='⏵ 播放';setT(parseFloat(e.target.value));};
+document.getElementById('mSlider').oninput=e=>{S.m=parseFloat(e.target.value);syncMBtns();render();};
+document.getElementById('btnT0').onclick=()=>setT(TA);
+document.getElementById('btnMid').onclick=()=>setT(475);
+document.getElementById('btnEnd').onclick=()=>setT(TB);
+function setM(v){S.m=v;syncMBtns();render();}
+function syncMBtns(){
+  document.getElementById('btnM1').classList.toggle('on',Math.abs(S.m-1)<0.05);
+  document.getElementById('btnM3').classList.toggle('on',Math.abs(S.m-3)<0.05);
+  document.getElementById('btnM5').classList.toggle('on',Math.abs(S.m-5)<0.05);
+}
+document.getElementById('btnM1').onclick=()=>setM(1);
+document.getElementById('btnM3').onclick=()=>setM(3);
+document.getElementById('btnM5').onclick=()=>setM(5);
+document.getElementById('btnFreeze').onclick=()=>{S.frozen=!S.frozen;renderExamMode();
+  document.getElementById('exam').scrollIntoView({behavior:'smooth',block:'nearest'});};
+document.getElementById('tgFam').onclick=e=>{S.showFam=!S.showFam;e.target.classList.toggle('on',S.showFam);render();};
+document.getElementById('tgCap').onclick=e=>{S.showCap=!S.showCap;e.target.classList.toggle('on',S.showCap);render();};
+function applyLegends(){
+  const t=(S.chart==='temp');
+  document.getElementById('legendA').style.display=(t && S.view!=='both')?'':'none';
+  document.getElementById('legendBoth').style.display=(t && S.view==='both')?'':'none';
+  document.getElementById('legendB').style.display=(S.chart==='ratio')?'':'none';
+}
+function setView(v){
+  S.view=v;
+  document.getElementById('mdCO2').classList.toggle('on',v==='co2');
+  document.getElementById('mdH2').classList.toggle('on',v==='h2');
+  document.getElementById('mdBoth').classList.toggle('on',v==='both');
+  document.getElementById('tgFam').disabled = (S.chart==='ratio' || v==='both');
+  applyLegends();
+  render();
+}
+document.getElementById('mdCO2').onclick=()=>setView('co2');
+document.getElementById('mdH2').onclick=()=>setView('h2');
+document.getElementById('mdBoth').onclick=()=>setView('both');
+function setChart(v){
+  S.chart=v;
+  document.getElementById('chartA').style.display=v==='temp'?'':'none';
+  document.getElementById('chartB').style.display=v==='ratio'?'':'none';
+  document.getElementById('cvTemp').classList.toggle('on',v==='temp');
+  document.getElementById('cvRatio').classList.toggle('on',v==='ratio');
+  document.getElementById('figTitle').innerHTML = v==='temp'
+    ? '📈 转化率–温度图 <span style="color:var(--dim);font-size:14px;">（白线＝当前 m，随播放"长出来"；可切「🔗 双线同屏」）</span>'
+    : '⚖️ 转化率–投料比图 <span style="color:var(--dim);font-size:14px;">（同一温度下两条转化率曲线，交于 m=3）</span>';
+  document.getElementById('mdCO2').disabled = (v==='ratio');
+  document.getElementById('mdH2').disabled = (v==='ratio');
+  document.getElementById('mdBoth').disabled = (v==='ratio');
+  document.getElementById('tgFam').disabled = (v==='ratio' || S.view==='both');
+  document.getElementById('mdCO2').classList.toggle('on', v==='temp' && S.view==='co2');
+  document.getElementById('mdH2').classList.toggle('on', v==='temp' && S.view==='h2');
+  document.getElementById('mdBoth').classList.toggle('on', v==='temp' && S.view==='both');
+  document.getElementById('tgFam').classList.toggle('on', v==='temp' && S.showFam);
+  applyLegends();
+  lastEventIdx=-1; document.getElementById('evtlog').innerHTML='';
+  if(S.frozen) renderExamMode();
+  render();
+}
+document.getElementById('cvTemp').onclick=()=>setChart('temp');
+document.getElementById('cvRatio').onclick=()=>setChart('ratio');
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(e.key===' '){e.preventDefault();togglePlay();}
+  else if(e.key==='ArrowLeft'){e.preventDefault();setT(S.t-5);}
+  else if(e.key==='ArrowRight'){e.preventDefault();setT(S.t+5);}
+  else if(e.key==='ArrowUp'){e.preventDefault();setM(Math.min(5,Math.round((S.m+0.5)*2)/2));}
+  else if(e.key==='ArrowDown'){e.preventDefault();setM(Math.max(1,Math.round((S.m-0.5)*2)/2));}
+  else if(e.key==='Enter'){e.preventDefault();document.getElementById('btnFreeze').click();}
+});
+buildChartA();buildChartB();syncMBtns();setChart('ratio');
+</script>
+</body>
+</html>

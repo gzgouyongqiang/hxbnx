@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>曲线的凝固 · 从投料到平衡的动态图像</title>
+<style>
+  :root{
+    --bg:#2a342c;--panel:#333f36;--panel2:#3a4840;--panel3:#425148;
+    --text:#ffffff;--dim:#9fb09d;--accent:#9ccb8c;--gold:#e8d48f;
+    --red:#ff5252;--blue:#a8d0e8;--border:#46564c;
+    --c-co2:#ff8a65; --c-h2:#4fc3f7; --c-meoh:#9ccb8c; --c-h2o:#e8d48f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    font-size:18px;line-height:1.6;padding:22px 34px 60px;
+  }
+  header h1{
+    font-size:32px;color:var(--accent);letter-spacing:2px;text-align:center;
+    margin-bottom:6px;border-bottom:2px solid var(--border);padding-bottom:14px;
+  }
+  header .sub{text-align:center;color:var(--dim);font-size:16px;margin-bottom:20px;}
+  header .sub b{color:var(--gold);}
+  /* ---- 控制面板 ---- */
+  .ctrl{
+    background:var(--panel2);border:1px solid var(--border);border-radius:12px;
+    padding:12px 18px;margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  }
+  .ctrl .grp{display:flex;align-items:center;gap:8px;}
+  .lbl{color:var(--dim);font-size:15px;}
+  button{
+    background:var(--panel3);color:var(--text);border:1px solid #5a6d5f;
+    border-radius:8px;padding:7px 16px;font-size:16.5px;cursor:pointer;font-family:inherit;
+    transition:all .15s;
+  }
+  button:hover{background:#4e5e54;}
+  button:active{transform:scale(.96);}
+  button.primary{background:var(--accent);color:#22301f;font-weight:700;border-color:var(--accent);}
+  button.gold{background:#3a4433;color:var(--gold);border:2px dashed var(--gold);font-weight:700;}
+  button.on{background:var(--gold);color:#22301f;border-color:var(--gold);font-weight:700;}
+  input[type=range]{accent-color:var(--accent);cursor:pointer;}
+  #tSlider{flex:1;min-width:220px;height:26px;}
+  #tRead{font-size:20px;font-weight:700;color:var(--gold);min-width:110px;text-align:center;
+         background:var(--panel3);border-radius:8px;padding:4px 10px;}
+  select{background:var(--panel3);color:var(--text);border:1px solid #5a6d5f;border-radius:8px;
+         padding:6px 10px;font-size:16px;font-family:inherit;}
+  /* ---- 主区 ---- */
+  .stage{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:12px 0;}
+  @media (max-width:1000px){.stage{grid-template-columns:1fr;}}
+  .figcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;}
+  .figcard h3{font-size:18px;color:var(--accent);margin-bottom:6px;}
+  svg{display:block;width:100%;height:auto;border-radius:8px;}
+  /* 实时解说 */
+  .live{
+    background:#3a4433;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;
+    padding:10px 16px;margin:10px 0;font-size:17.5px;min-height:64px;
+  }
+  .live .t{color:var(--gold);font-weight:700;}
+  .live{display:flex;gap:12px;align-items:flex-start;}
+  .xyav{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);flex:0 0 auto;background:#2a342c;object-fit:cover;}
+  .xybox{flex:1;min-width:0;}
+  .xyname{display:inline-block;font-size:13px;font-weight:700;color:#22301f;background:var(--gold);
+    border-radius:10px;padding:1px 10px;margin-bottom:4px;}
+  .xytxt{font-size:17.5px;line-height:1.65;min-height:44px;}
+  .backbar{display:inline-flex;align-items:center;gap:6px;color:#9fb09d;text-decoration:none;
+    font-size:15px;border:1px solid #46564c;border-radius:999px;padding:4px 14px;margin-bottom:10px;}
+  .backbar:hover{color:#e8d48f;border-color:#e8d48f;}
+  /* ---- 小玉配音：说话光晕 + 开关 ---- */
+  .xyav.speaking{animation:xypulse 1.15s ease-in-out infinite;}
+  @keyframes xypulse{0%,100%{box-shadow:0 0 0 0 rgba(232,212,143,.6);}50%{box-shadow:0 0 0 8px rgba(232,212,143,0);}}
+  .xybtn{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;border-radius:50%;
+    background:var(--gold);color:#22301f;border:none;font-size:15px;cursor:pointer;padding:0;margin-left:6px;
+    line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);position:relative;top:-2px;
+    transition:background .15s,color .15s,transform .12s;}
+  .xybtn:hover{transform:scale(1.12);}
+  .xybtn.off{background:#5a6d5f;color:#c8d3c5;}
+
+  /* 速率条 */
+  .vrow{margin:10px 0;}
+  .vrow .vt{font-size:15.5px;color:var(--dim);margin-bottom:3px;display:flex;justify-content:space-between;}
+  .vbar{height:22px;background:var(--panel3);border-radius:11px;overflow:hidden;position:relative;}
+  .vbar .fill{height:100%;border-radius:11px;transition:width .08s linear;}
+  .vbar .mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--gold);left:30%;}
+  .vf .fill{background:linear-gradient(90deg,#ff8a65,#ff5252);}
+  .vr .fill{background:linear-gradient(90deg,#4fc3f7,#7c9cff);}
+  /* 浓度条 */
+  .crow{margin:8px 0;}
+  .crow .ct{font-size:15px;color:var(--dim);display:flex;justify-content:space-between;}
+  .cbar{height:18px;background:var(--panel3);border-radius:9px;overflow:hidden;}
+  .cbar .fill{height:100%;border-radius:9px;}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:15px;color:var(--dim);margin-top:8px;}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .legend i{width:22px;height:4px;border-radius:2px;display:inline-block;}
+  /* 出题区 */
+  .exam{background:#f5f2e8;color:#2a342c;border-radius:12px;padding:16px 22px;margin:12px 0;
+        border:2px solid var(--gold);display:none;}
+  .exam.show{display:block;animation:pop .4s;}
+  @keyframes pop{from{transform:scale(.96);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .exam h3{color:#5a4a1f;font-size:20px;margin-bottom:8px;}
+  .exam .shotnote{color:#8a7a4f;font-size:15px;margin-bottom:10px;}
+  .exam ol{margin-left:22px;}
+  .exam li{margin:8px 0;}
+  .exam details{background:#fff;border:1px solid #d8cfa8;border-radius:8px;margin:8px 0;}
+  .exam details summary{cursor:pointer;color:#7a6420;font-weight:700;padding:7px 14px;list-style:none;font-size:16px;}
+  .exam details summary::before{content:"▸ ";}
+  .exam details[open] summary::before{content:"▾ ";}
+  .exam .ans{border-top:1px dashed #d8cfa8;padding:9px 14px;font-size:16px;line-height:1.8;}
+  .exam .ans b{color:#a05a00;}
+  .koujue{background:#3a4433;border:2px dashed var(--gold);border-radius:12px;padding:12px 20px;margin:14px 0;}
+  .koujue .t{color:var(--gold);font-weight:700;font-size:17px;margin-bottom:4px;}
+  .koujue p{font-size:17.5px;}
+  .evtlog{font-size:15px;color:var(--dim);margin-top:8px;max-height:110px;overflow-y:auto;}
+  .evtlog div{padding:2px 0;border-bottom:1px dashed var(--border);}
+  .evtlog .hit{color:var(--gold);}
+</style>
+</head>
+<body>
+<a class="backbar" href="../walk.html?board=xiaoyu">← 返回 小玉讲难题</a>
+
+
+<header>
+  <h1>🎬 曲线的凝固 —— 图像是动态的定格</h1>
+  <p class="sub">体系：2 L 恒容容器，2 mol CO₂ ＋ 3 mol H₂　→　CO₂(g)＋3H₂(g) ⇌ CH₃OH(g)＋H₂O(g)（与刷题页同数据）<br>
+  <b>考卷上的曲线，就是这部电影的一张剧照。</b>先看它怎么长出来，再学会读剧照。</p>
+</header>
+
+<!-- ============ 控制面板 ============ -->
+<div class="ctrl">
+  <div class="grp">
+    <button id="btnPlay" class="primary">⏵ 播放</button>
+    <span class="lbl">速度</span>
+    <select id="selSpeed">
+      <option value="0.25">0.25×</option>
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+      <option value="4">4×</option>
+    </select>
+  </div>
+  <div class="grp" style="flex:1;">
+    <span class="lbl">时间</span>
+    <input type="range" id="tSlider" min="0" max="70" step="0.1" value="0">
+    <span id="tRead">t = 0.0 min</span>
+  </div>
+  <div class="grp">
+    <button id="btnBack">⟵ 步退1min</button>
+    <button id="btnFwd">步进1min ⟶</button>
+  </div>
+</div>
+<div class="ctrl">
+  <div class="grp">
+    <span class="lbl">跳转：</span>
+    <button id="btnT0">起点 0</button>
+    <button id="btnCross">交叉时刻 ≈20min</button>
+    <button id="btnEq">平衡 ≈50min</button>
+  </div>
+  <div class="grp">
+    <button id="btnFreeze" class="gold">📸 定格出题</button>
+  </div>
+  <div class="grp">
+    <span class="lbl">图层：</span>
+    <button id="tgV" class="on">v正/v逆箭头</button>
+    <button id="tgH2O">H₂O 线</button>
+    <button id="tgGrid" class="on">读图辅助</button>
+  </div>
+</div>
+
+<!-- ============ 主舞台 ============ -->
+<div class="stage">
+  <div class="figcard">
+    <h3>📈 c–t 曲线生长图 <span style="color:var(--dim);font-size:14px;">（拖时间滑块可任意回放）</span></h3>
+    <svg id="chart" viewBox="0 0 660 430"></svg>
+    <div class="legend">
+      <span><i style="background:var(--c-co2)"></i>c(CO₂) 起始1.0 → 平衡0.7</span>
+      <span><i style="background:var(--c-h2)"></i>c(H₂) 起始1.5 → 平衡0.6</span>
+      <span><i style="background:var(--c-meoh)"></i>c(CH₃OH) 0 → 0.3</span>
+      <span><i style="background:var(--c-h2o)"></i>c(H₂O) 0 → 0.3</span>
+    </div>
+    <div class="live" id="live"><img class="xyav" id="xyAv" src="../assets/xiaoyu/avatar.png" alt="小玉">
+      <div class="xybox"><span class="xyname">小玉</span><button class="xybtn" id="xyBtn" title="小玉配音 开 / 关">🔊</button><div class="xytxt" id="liveText">⏵ 点「播放」，或直接拖动时间滑块。曲线会随时间<b>一帧一帧长出来</b>。</div></div></div>
+    <div class="evtlog" id="evtlog"></div>
+  </div>
+
+  <div class="figcard">
+    <h3>⚡ 此刻的正逆反应速率（为什么曲线变缓）</h3>
+    <div id="vPanel">
+      <div class="vrow vf">
+        <div class="vt"><span>v正（CO₂＋3H₂ →）</span><span id="vFRead"></span></div>
+        <div class="vbar"><div class="fill" id="vFBar"></div><div class="mark" id="vMark"></div></div>
+      </div>
+      <div class="vrow vr">
+        <div class="vt"><span>v逆（← CH₃OH＋H₂O）</span><span id="vRRead"></span></div>
+        <div class="vbar"><div class="fill" id="vRBar"></div></div>
+      </div>
+      <p style="font-size:15.5px;color:var(--dim);margin-top:8px;">
+        金色竖线 = 平衡时的速率（30%）。<b style="color:var(--accent)">v正 条逐步缩短、v逆 条逐步变长，两者碰到金线并等长 → 平衡</b>；此刻两速率条长度的差 = 曲线的斜率。
+      </p>
+    </div>
+    <h3 style="margin-top:16px;">🧪 容器浓度条（此刻各分子多少）</h3>
+    <div class="crow"><div class="ct"><span>CO₂</span><span id="nCO2"></span></div><div class="cbar"><div class="fill" id="bCO2" style="background:var(--c-co2);"></div></div></div>
+    <div class="crow"><div class="ct"><span>H₂</span><span id="nH2"></span></div><div class="cbar"><div class="fill" id="bH2" style="background:var(--c-h2);"></div></div></div>
+    <div class="crow"><div class="ct"><span>CH₃OH</span><span id="nMeOH"></span></div><div class="cbar"><div class="fill" id="bMeOH" style="background:var(--c-meoh);"></div></div></div>
+    <div class="crow"><div class="ct"><span>H₂O</span><span id="nH2O"></span></div><div class="cbar"><div class="fill" id="bH2O" style="background:var(--c-h2o);"></div></div></div>
+    <p style="font-size:15.5px;color:var(--dim);margin-top:8px;">总量（物质的量）按 2 L 折算浓度。H₂O 与 CH₃OH 按 1:1 同步生成 —— <b>它们的曲线永远重合</b>（点「H₂O 线」开关验证）。</p>
+  </div>
+</div>
+
+<!-- ============ 定格出题 ============ -->
+<div class="exam" id="exam">
+  <h3>📸 定格成功！这就是"考卷上的剧照"</h3>
+  <p class="shotnote">刚才的一切被压缩成一张静态图 —— 现在考你：只看这张图（不播动画），你能读出多少"剧本"？</p>
+  <ol>
+    <li>0 ~ t₁ 段，c(CO₂) 曲线为什么越来越缓？<b>用"两个速率"的语言回答。</b>
+      <details><summary>对答案</summary><div class="ans"><b>随反应进行，c(CO₂)、c(H₂) 不断减小，v正 不断减小；同时 c(CH₃OH)、c(H₂O) 增大，v逆 不断增大；两者差距越来越小 → 净转化越来越慢 → 曲线斜率越来越小（变缓）。</b>一句话：<b>曲线变缓 = 正逆速率之差在缩小</b>。</div></details>
+    </li>
+    <li>t₁ ≈ 20 min 时 c(H₂) 与 c(CO₂) 两线相交——此刻体系达到平衡了吗？为什么？
+      <details><summary>对答案</summary><div class="ans"><b>没有。</b>交叉只是 c(H₂)=c(CO₂) 数值相等；此时 v正 仍大于 v逆，CO₂ 还在净减少。判断平衡的依据是"两速率相等 / 各浓度不再变化"，<b>不是"两条曲线相交"</b>。判断依据要"变量不变"，交叉不是"不变"。</div></details>
+    </li>
+    <li>平衡（≈50 min 后）时，容器中 n(CO₂) 还剩多少 mol？写出三段式。
+      <details><summary>对答案</summary><div class="ans">c(CO₂)平 = 0.7 mol/L（读平台）→ n = 0.7×2 = <b>1.4 mol</b>（转化 0.6 mol，转化率 30%）。三段式（mol）：CO₂ 2→1.4（−0.6）、H₂ 3→1.2（−1.8）、CH₃OH 0→0.6、H₂O 0→0.6，1:3:1:1 计量吻合 ✓。<b>这就是刷题页第 4 题 v(H₂)=0.018 的数据来源——剧照的"幕后剧本"。</b></div></details>
+    </li>
+  </ol>
+</div>
+
+<div class="koujue">
+  <div class="t">🔑 金钥匙：读图 = 还原剧本</div>
+  <p>① 起点 = 投料（c 从几开始？）② 斜率 = 此刻的净速率（陡 → v差大；缓 → v差小）</p>
+  <p>③ 交叉 ≠ 平衡（数值相等而已）④ 走平 = 平衡（v正 = v逆）⑤ 平台高度 = 平衡浓度 → 三段式的终点</p>
+</div>
+
+<script>
+/* ================= 动力学模型（与刷题页同数据） ================= */
+const K = 0.092;                 // 速率常数：50min 时变化<1%，视为平衡
+const TMAX = 70;
+const cCO2  = t => 0.7 + 0.3*Math.exp(-K*t);   // 起始1.0 → 平衡0.7
+const cH2   = t => 0.6 + 0.9*Math.exp(-K*t);   // 起始1.5 → 平衡0.6
+const cMeOH = t => 0.3*(1-Math.exp(-K*t));     // 0 → 0.3
+const vF    = t => { const e=Math.exp(-K*t); return 1.0*e + 0.30*(1-e); }; // v正 100%→30%
+const vR    = t => 0.30*(1-Math.exp(-K*t));    // v逆 0→30%
+const T_CROSS = Math.log(6)/K;                 // c(H2)=c(CO2) 交叉 ≈19.6min
+const T_EQ    = 50;
+
+const S = { t:0, playing:false, speed:1, frozen:false, showV:true, showH2O:false, showGrid:true };
+let lastEventIdx = -1;
+
+const EVENTS = [
+  {t:0.01,  txt:'🎬 开机：投料完成。c(CO₂)=1.0、c(H₂)=1.5、产物为 0。此刻 v正 最大、v逆=0 → CO₂ 曲线最陡。'},
+  {t:T_CROSS, txt:'⚡ 交叉时刻！c(H₂) 与 c(CO₂) 相交——只是数值相等，看右栏：v正 仍 > v逆，反应远未停止。交叉 ≠ 平衡！'},
+  {t:30,   txt:'🐢 曲线明显变缓：正逆速率差距在缩小。反应还在正向净进行。'},
+  {t:T_EQ, txt:'🎯 平衡！v正 = v逆（两条速率条一样长），四条浓度线全部走平。此后曲线是水平线——时间再走，图不变。'},
+];
+
+/* ================= SVG 图 ================= */
+const svg = document.getElementById('chart');
+const NS='http://www.w3.org/2000/svg';
+const W=660,H=430,L=64,R=24,T_=30,B=52;
+const X = t => L + (W-L-R)*t/TMAX;
+const Y = c => H-B-(H-T_-B)*c/1.7;
+function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+function buildChart(){
+  svg.innerHTML='';
+  svg.appendChild(el('rect',{x:0,y:0,width:W,height:H,id:'bgRect',fill:getComputedStyle(document.documentElement).getPropertyValue('--panel2')}));
+  const grid=el('g',{id:'grid'});svg.appendChild(grid);
+  // 网格与坐标
+  for(let c=0;c<=1.6;c+=0.4){
+    grid.appendChild(el('line',{x1:L,y1:Y(c),x2:W-R,y2:Y(c),stroke:'#46564c','stroke-width':1}));
+    const tx=el('text',{x:L-8,y:Y(c)+5,fill:'#9fb09d','font-size':13,'text-anchor':'end'});tx.textContent=c.toFixed(1);grid.appendChild(tx);
+  }
+  for(let t=0;t<=70;t+=10){
+    grid.appendChild(el('line',{x1:X(t),y1:T_,x2:X(t),y2:H-B,stroke:'#3d4c42','stroke-width':1}));
+    const tx=el('text',{x:X(t),y:H-B+20,fill:'#9fb09d','font-size':13,'text-anchor':'middle'});tx.textContent=t;grid.appendChild(tx);
+  }
+  const yl=el('text',{x:16,y:24,fill:'#a8d0e8','font-size':15});yl.textContent='c / mol·L⁻¹';grid.appendChild(yl);
+  const xl=el('text',{x:W-R,y:H-B+38,fill:'#a8d0e8','font-size':15,'text-anchor':'end'});xl.textContent='t / min';grid.appendChild(xl);
+  // 平衡平台虚线
+  const dash=el('g',{id:'dash'});
+  [[0.7,'--c-co2'],[0.6,'--c-h2'],[0.3,'--c-meoh']].forEach(([c,col])=>{
+    dash.appendChild(el('line',{x1:L,y1:Y(c),x2:W-R,y2:Y(c),stroke:'var('+col+')','stroke-width':1,'stroke-dasharray':'4 5',opacity:.45}));
+  });
+  svg.appendChild(dash);
+  // 曲线（到当前 t 为止）
+  const series=[
+    {id:'pCO2', f:cCO2, col:'--c-co2', w:3.5},
+    {id:'pH2',  f:cH2,  col:'--c-h2',  w:3.5},
+    {id:'pMeOH',f:cMeOH,col:'--c-meoh',w:3.5},
+    {id:'pH2O', f:cMeOH,col:'--c-h2o', w:2.5, dash:'7 5', opt:'h2o'},
+  ];
+  series.forEach(s=>{
+    const p=el('path',{id:s.id,fill:'none',stroke:'var('+s.col+')','stroke-width':s.w,'stroke-linecap':'round'});
+    if(s.dash)p.setAttribute('stroke-dasharray',s.dash);
+    if(s.opt)p.style.display='none';
+    svg.appendChild(p);
+  });
+  // 端点圆点
+  const dot=el('circle',{id:'dot',r:6,fill:'#e8d48f',stroke:'#22301f','stroke-width':2});
+  svg.appendChild(dot);
+  // 考题标注层（定格时显示）
+  const exam=el('g',{id:'examMarks',style:'display:none;'});
+  const c1=el('line',{id:'mkT1',x1:X(T_CROSS),y1:T_,x2:X(T_CROSS),y2:H-B,stroke:'#a05a00','stroke-width':2,'stroke-dasharray':'6 4'});
+  const c2=el('line',{id:'mkT2',x1:X(T_EQ),y1:T_,x2:X(T_EQ),y2:H-B,stroke:'#a05a00','stroke-width':2,'stroke-dasharray':'6 4'});
+  const t1=el('text',{id:'lbT1',x:X(T_CROSS)+5,y:T_+16,fill:'#a05a00','font-size':15,'font-weight':'700'});t1.textContent='t₁≈20';
+  const t2=el('text',{id:'lbT2',x:X(T_EQ)+5,y:T_+16,fill:'#a05a00','font-size':15,'font-weight':'700'});t2.textContent='t₂≈50(平衡)';
+  const q=el('text',{id:'lbQ',x:W-R-8,y:T_+44,fill:'#a05a00','font-size':17,'font-weight':'700','text-anchor':'end'});q.textContent='？此图你能读出什么？';
+  exam.appendChild(c1);exam.appendChild(c2);exam.appendChild(t1);exam.appendChild(t2);exam.appendChild(q);
+  svg.appendChild(exam);
+}
+function pathTo(f,t){
+  let d='';const n=Math.max(2,Math.round(t*6));
+  for(let i=0;i<=n;i++){const tt=t*i/n;d+=(i?'L':'M')+X(tt).toFixed(1)+' '+Y(f(tt)).toFixed(1)+' ';}
+  return d;
+}
+
+/* ================= 渲染 ================= */
+function render(){
+  const t=S.t;
+  // 曲线
+  document.getElementById('pCO2').setAttribute('d',pathTo(cCO2,t));
+  document.getElementById('pH2').setAttribute('d',pathTo(cH2,t));
+  document.getElementById('pMeOH').setAttribute('d',pathTo(cMeOH,t));
+  document.getElementById('pH2O').setAttribute('d',pathTo(cMeOH,t));
+  // 端点
+  const dot=document.getElementById('dot');
+  dot.setAttribute('cx',X(t));dot.setAttribute('cy',Y(cCO2(t)));
+  // 速率条
+  // 速率条（固定基准=起始v正=1.0，确保v正逐步减小、平衡时两条等长）
+  const vf=vF(t),vr=vR(t);
+  document.getElementById('vFBar').style.width=(vf*100)+'%';
+  document.getElementById('vRBar').style.width=(vr*100)+'%';
+  const cmp = vf>vr*1.02?'　> v逆 ▶ 还在正向净进行':(vr>vf*1.02?'　< v逆 ◀':'　= v逆 ⏸ 平衡！');
+  document.getElementById('vFRead').textContent='v正 = '+(vf*100).toFixed(0)+'%'+cmp;
+  document.getElementById('vRRead').textContent='v逆 = '+(vr*100).toFixed(0)+'%　｜　净速率 v正−v逆 = '+((vf-vr)*100).toFixed(0)+'% → 曲线斜率';
+  // 浓度条（物质的量 = 浓度×2）
+  const rows=[['nCO2','bCO2',cCO2(t)],['nH2','bH2',cH2(t)],['nMeOH','bMeOH',cMeOH(t)],['nH2O','bH2O',cMeOH(t)]];
+  rows.forEach(([a,b,c])=>{
+    document.getElementById(a).textContent=c.toFixed(2)+' mol/L ＝ '+(c*2).toFixed(2)+' mol';
+    document.getElementById(b).style.width=(c/1.6*100)+'%';
+  });
+  // 时间
+  document.getElementById('tRead').textContent='t = '+t.toFixed(1)+' min';
+  document.getElementById('tSlider').value=t;
+  // 实时解说
+  const live=document.getElementById('live');
+  let msg, seg;
+  if(t<0.3){ msg='🎬 投料完毕：反应物满仓、产物为零。此刻 v正 最大、v逆 = 0 —— 所以 CO₂ 曲线一开始最陡。'; seg='c0'; }
+  else if(t<T_CROSS){ msg='▶ 反应进行中：v正 > v逆，CO₂ 净减少、CH₃OH 净增多。曲线的陡缓 = 右栏两条速率条的差距。'; seg='c1'; }
+  else if(t<T_CROSS+2.5){ msg='⚡ 交叉发生了！c(H₂)=c(CO₂)。但看速率条：v正 仍 > v逆 —— <b>交叉 ≠ 平衡</b>！'; seg='c2'; }
+  else if(t<T_EQ-1){ msg='🐢 变缓中：速率差距缩小，但反应没停。问自己：此刻是"没到平衡"还是"过了平衡"？'; seg='c3'; }
+  else if(t<T_EQ+0.5){ msg='🎯 v正 = v逆，四条线走平 —— 平衡到达！注意：平衡是"动态的"，分子仍在正逆转化，只是净含量不变。'; seg='c4'; }
+  else { msg='⏸ 平衡维持中：时间继续走，曲线是水平线。浓度不变 ≠ 反应停止。'; seg='c5'; }
+  document.getElementById('liveText').innerHTML='<span class="t">（'+t.toFixed(1)+' min）：</span>'+msg;
+  XYVoice.play(seg);
+  // 事件日志
+  EVENTS.forEach((e,i)=>{ if(t>=e.t && i>lastEventIdx){
+    lastEventIdx=i;
+    const log=document.getElementById('evtlog');
+    const d=document.createElement('div');d.className='hit';d.textContent='['+ (e.t<1?'0':e.t.toFixed(0)) +'min] '+e.txt;
+    log.appendChild(d);log.scrollTop=log.scrollHeight;
+  }});
+}
+function renderExamMode(){
+  const ex=document.getElementById('examMarks');
+  ex.style.display=S.frozen?'':'none';
+  ['grid','dash'].forEach(id=>{
+    const g=document.getElementById(id);
+    g.querySelectorAll('line').forEach(l=>{if(S.frozen){if(!l.dataset.orig)l.dataset.orig=l.getAttribute('stroke');l.setAttribute('stroke','#c8c2b0');}else if(l.dataset.orig){l.setAttribute('stroke',l.dataset.orig);}});
+    g.querySelectorAll('text').forEach(tx=>tx.setAttribute('fill',S.frozen?'#6a5a30':'#9fb09d'));
+  });
+  document.getElementById('bgRect').setAttribute('fill',S.frozen?'#f5f2e8':getComputedStyle(document.documentElement).getPropertyValue('--panel2'));
+  ['pCO2','pH2','pMeOH'].forEach(id=>{
+    document.getElementById(id).setAttribute('stroke',S.frozen?{'pCO2':'#c25533','pH2':'#2076a8','pMeOH':'#4e7a3d'}[id]:'var(--'+{'pCO2':'--c-co2','pH2':'--c-h2','pMeOH':'--c-meoh'}[id]+')');
+  });
+  document.getElementById('dot').setAttribute('fill',S.frozen?'#a05a00':'#e8d48f');
+  document.getElementById('exam').classList.toggle('show',S.frozen);
+  document.getElementById('btnFreeze').classList.toggle('on',S.frozen);
+}
+
+/* ================= 小玉配音 ================= */
+/* 音色：edge-tts zh-CN-XiaoyiNeural（伊伊）+ rate +8% + pitch +15Hz
+   ——与旧「小玉讲难题」完全同款：年轻活泼女声，贴近中学生
+   音频为预生成 mp3，离线可播，不依赖各电脑互不相同的浏览器自带 TTS */
+const XYVoice={
+  dir:'../assets/walk/audio/anim-curve-freeze/',
+  on:(localStorage.getItem('xyvoice')!=='off'),
+  cur:null, lastKey:null, timer:null, gate:false, armed:false,
+  play(key,delay=280){
+    if(!key) return;
+    clearTimeout(this.timer);
+    this.timer=setTimeout(()=>{
+      if(!this.on||!this.armed||this.gate||key===this.lastKey) return;
+      this.lastKey=key;
+      this._go(key);
+    },delay);
+  },
+  _go(key){
+    this.stop();
+    const a=new Audio(this.dir+key+'.mp3'); this.cur=a;
+    const av=document.getElementById('xyAv');
+    const done=()=>{ if(av)av.classList.remove('speaking'); this.gate=false; };
+    a.addEventListener('ended',done); a.addEventListener('error',done);
+    if(av)av.classList.add('speaking');
+    a.play().catch(done);
+  },
+  stop(){ if(this.cur){ try{this.cur.pause();this.cur.currentTime=0;}catch(e){} this.cur=null; } },
+  speakOpen(){                       // 点「播放」＝上课铃，先说完开场白
+    if(!this.on) return;
+    clearTimeout(this.timer); this.lastKey=null; this.gate=true; this._go('open');
+  },
+  toggle(){
+    this.on=!this.on;
+    localStorage.setItem('xyvoice',this.on?'on':'off');
+    const b=document.getElementById('xyBtn');
+    b.textContent=this.on?'🔊':'🔇'; b.classList.toggle('off',!this.on);
+    if(!this.on){ this.stop(); document.getElementById('xyAv').classList.remove('speaking'); }
+  }
+};
+document.getElementById('xyBtn').onclick=e=>{e.stopPropagation();XYVoice.toggle();};
+if(!XYVoice.on){const b=document.getElementById('xyBtn');b.textContent='🔇';b.classList.add('off');}
+/* 用户第一次碰页面之后才允许发声——避免一进页面小玉突然开口 */
+['pointerdown','input','keydown'].forEach(ev=>
+  document.addEventListener(ev,()=>{XYVoice.armed=true;},{once:true,capture:true}));
+
+/* ================= 控制 ================= */
+let raf=null,lastTick=null;
+function loop(ts){
+  if(!S.playing){raf=null;return;}
+  if(lastTick!=null){
+    S.t=Math.min(TMAX,S.t+(ts-lastTick)/1000*S.speed);
+    if(S.t>=TMAX){S.t=TMAX;togglePlay();}
+    render();
+  }
+  lastTick=ts;raf=requestAnimationFrame(loop);
+}
+function togglePlay(){
+  S.playing=!S.playing;
+  document.getElementById('btnPlay').textContent=S.playing?'⏸ 暂停':'⏵ 播放';
+  if(S.playing){lastTick=null;raf=requestAnimationFrame(loop);XYVoice.speakOpen();}
+}
+function setT(v){S.t=Math.max(0,Math.min(TMAX,v));lastEventIdx=-1;
+  document.getElementById('evtlog').innerHTML='';
+  EVENTS.forEach((e,i)=>{if(S.t>=e.t)lastEventIdx=i;});
+  render();}
+document.getElementById('btnPlay').onclick=togglePlay;
+document.getElementById('selSpeed').onchange=e=>S.speed=parseFloat(e.target.value);
+document.getElementById('tSlider').oninput=e=>{S.playing=false;document.getElementById('btnPlay').textContent='⏵ 播放';setT(parseFloat(e.target.value));};
+document.getElementById('btnBack').onclick=()=>setT(S.t-1);
+document.getElementById('btnFwd').onclick=()=>setT(S.t+1);
+document.getElementById('btnT0').onclick=()=>setT(0);
+document.getElementById('btnCross').onclick=()=>setT(T_CROSS);
+document.getElementById('btnEq').onclick=()=>setT(T_EQ);
+document.getElementById('btnFreeze').onclick=()=>{S.frozen=!S.frozen;renderExamMode();
+  document.getElementById('exam').scrollIntoView({behavior:'smooth',block:'nearest'});};
+document.getElementById('tgV').onclick=e=>{S.showV=!S.showV;e.target.classList.toggle('on',S.showV);
+  document.getElementById('vPanel').style.display=S.showV?'':'none';};
+document.getElementById('tgH2O').onclick=e=>{S.showH2O=!S.showH2O;e.target.classList.toggle('on',S.showH2O);
+  document.getElementById('pH2O').style.display=S.showH2O?'':'none';};
+document.getElementById('tgGrid').onclick=e=>{S.showGrid=!S.showGrid;e.target.classList.toggle('on',S.showGrid);
+  document.getElementById('grid').style.display=S.showGrid?'':'none';
+  document.getElementById('dash').style.display=S.showGrid?'':'none';};
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(e.key===' '){e.preventDefault();togglePlay();}
+  else if(e.key==='ArrowLeft'){e.preventDefault();setT(S.t-1);}
+  else if(e.key==='ArrowRight'){e.preventDefault();setT(S.t+1);}
+  else if(e.key==='Enter'){e.preventDefault();document.getElementById('btnFreeze').click();}
+});
+buildChart();render();
+</script>
+</body>
+</html>

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>驼峰图 · 换主角 —— 温度是播放进度条</title>
+<style>
+  :root{
+    --bg:#2a342c;--panel:#333f36;--panel2:#3a4840;--panel3:#425148;
+    --text:#ffffff;--dim:#9fb09d;--accent:#9ccb8c;--gold:#e8d48f;
+    --red:#ff5252;--blue:#a8d0e8;--border:#46564c;
+    --c-act:#9ccb8c; --c-eq:#e8d48f; --c-main:#4fc3f7; --c-side:#ff8a65;
+    --c-selmeoh:#b39ddb; --c-selco:#ff8fa3;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+    font-size:18px;line-height:1.6;padding:22px 34px 60px;}
+  header h1{font-size:32px;color:var(--accent);letter-spacing:2px;text-align:center;
+    margin-bottom:6px;border-bottom:2px solid var(--border);padding-bottom:14px;}
+  header .sub{text-align:center;color:var(--dim);font-size:16px;margin-bottom:20px;}
+  header .sub b{color:var(--gold);}
+  .ctrl{background:var(--panel2);border:1px solid var(--border);border-radius:12px;
+    padding:12px 18px;margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+  .ctrl .grp{display:flex;align-items:center;gap:8px;}
+  .lbl{color:var(--dim);font-size:15px;}
+  button{background:var(--panel3);color:var(--text);border:1px solid #5a6d5f;
+    border-radius:8px;padding:7px 16px;font-size:16.5px;cursor:pointer;font-family:inherit;transition:all .15s;}
+  button:hover{background:#4e5e54;}
+  button:active{transform:scale(.96);}
+  button.primary{background:var(--accent);color:#22301f;font-weight:700;border-color:var(--accent);}
+  button.gold{background:#3a4433;color:var(--gold);border:2px dashed var(--gold);font-weight:700;}
+  button.on{background:var(--gold);color:#22301f;border-color:var(--gold);font-weight:700;}
+  input[type=range]{accent-color:var(--accent);cursor:pointer;}
+  #tSlider{flex:1;min-width:220px;height:26px;}
+  #tRead{font-size:20px;font-weight:700;color:var(--gold);min-width:110px;text-align:center;
+    background:var(--panel3);border-radius:8px;padding:4px 10px;}
+  .stage{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:12px 0;}
+  @media (max-width:1000px){.stage{grid-template-columns:1fr;}}
+  .figcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;}
+  .figcard h3{font-size:18px;color:var(--accent);margin-bottom:6px;}
+  svg{display:block;width:100%;height:auto;border-radius:8px;}
+  .live{background:#3a4433;border-left:4px solid var(--gold);border-radius:0 10px 10px 0;
+    padding:10px 16px;margin:10px 0;font-size:17.5px;min-height:88px;}
+  .live .t{color:var(--gold);font-weight:700;}
+  .live{display:flex;gap:12px;align-items:flex-start;}
+  .xyav{width:48px;height:48px;border-radius:50%;border:2px solid var(--gold);flex:0 0 auto;background:#2a342c;object-fit:cover;}
+  .xybox{flex:1;min-width:0;}
+  .xyname{display:inline-block;font-size:13px;font-weight:700;color:#22301f;background:var(--gold);
+    border-radius:10px;padding:1px 10px;margin-bottom:4px;}
+  .xytxt{font-size:17.5px;line-height:1.65;min-height:44px;}
+  .backbar{display:inline-flex;align-items:center;gap:6px;color:#9fb09d;text-decoration:none;
+    font-size:15px;border:1px solid #46564c;border-radius:999px;padding:4px 14px;margin-bottom:10px;}
+  .backbar:hover{color:#e8d48f;border-color:#e8d48f;}
+  /* ---- 小玉配音：说话光晕 + 开关 ---- */
+  .xyav.speaking{animation:xypulse 1.15s ease-in-out infinite;}
+  @keyframes xypulse{0%,100%{box-shadow:0 0 0 0 rgba(232,212,143,.6);}50%{box-shadow:0 0 0 8px rgba(232,212,143,0);}}
+  .xybtn{display:inline-grid;place-items:center;vertical-align:middle;width:26px;height:26px;border-radius:50%;
+    background:var(--gold);color:#22301f;border:none;font-size:15px;cursor:pointer;padding:0;margin-left:6px;
+    line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35);position:relative;top:-2px;
+    transition:background .15s,color .15s,transform .12s;}
+  .xybtn:hover{transform:scale(1.12);}
+  .xybtn.off{background:#5a6d5f;color:#c8d3c5;}
+
+  .vrow{margin:10px 0;}
+  .vrow .vt{font-size:15.5px;color:var(--dim);margin-bottom:3px;display:flex;justify-content:space-between;}
+  .vbar{height:22px;background:var(--panel3);border-radius:11px;overflow:hidden;position:relative;}
+  .vbar .fill{height:100%;border-radius:11px;transition:width .08s linear;}
+  .vbar .mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--gold);left:60%;}
+  .mainr .fill{background:linear-gradient(90deg,#4fc3f7,#2f7fb8);}
+  .sider .fill{background:linear-gradient(90deg,#ff8a65,#ff5252);}
+  .chase .fill{background:linear-gradient(90deg,#9ccb8c,#e8d48f);}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:15px;color:var(--dim);margin-top:8px;}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .legend i{width:22px;height:4px;border-radius:2px;display:inline-block;}
+  .exam{background:#f5f2e8;color:#2a342c;border-radius:12px;padding:16px 22px;margin:12px 0;
+    border:2px solid var(--gold);display:none;}
+  .exam.show{display:block;animation:pop .4s;}
+  @keyframes pop{from{transform:scale(.96);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .exam h3{color:#5a4a1f;font-size:20px;margin-bottom:8px;}
+  .exam .shotnote{color:#8a7a4f;font-size:15px;margin-bottom:10px;}
+  .exam ol{margin-left:22px;}
+  .exam li{margin:8px 0;}
+  .exam details{background:#fff;border:1px solid #d8cfa8;border-radius:8px;margin:8px 0;}
+  .exam details summary{cursor:pointer;color:#7a6420;font-weight:700;padding:7px 14px;list-style:none;font-size:16px;}
+  .exam details summary::before{content:"▸ ";}
+  .exam details[open] summary::before{content:"▾ ";}
+  .exam .ans{border-top:1px dashed #d8cfa8;padding:9px 14px;font-size:16px;line-height:1.8;}
+  .exam .ans b{color:#a05a00;}
+  .koujue{background:#3a4433;border:2px dashed var(--gold);border-radius:12px;padding:12px 20px;margin:14px 0;}
+  .koujue .t{color:var(--gold);font-weight:700;font-size:17px;margin-bottom:4px;}
+  .koujue p{font-size:17.5px;}
+  .evtlog{font-size:15px;color:var(--dim);margin-top:8px;max-height:110px;overflow-y:auto;}
+  .evtlog div{padding:2px 0;border-bottom:1px dashed var(--border);}
+  .evtlog .hit{color:var(--gold);}
+  .tbar{height:26px;border-radius:13px;overflow:hidden;position:relative;display:flex;}
+  .tbar .seg1{background:linear-gradient(90deg,#2f7fb8,#4fc3f7);display:flex;align-items:center;justify-content:center;font-size:13px;color:#123;}
+  .tbar .seg2{background:linear-gradient(90deg,#ff8a65,#ff5252);display:flex;align-items:center;justify-content:center;font-size:13px;color:#3a1a10;}
+  #tCursor{position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff;box-shadow:0 0 6px #fff;}
+</style>
+</head>
+<body>
+<a class="backbar" href="../walk.html?board=xiaoyu">← 返回 小玉讲难题</a>
+
+
+<header>
+  <h1>🎬 驼峰图 · 换主角 —— 温度是播放进度条</h1>
+  <p class="sub">体系：CO₂ 加氢制甲醇　反应Ⅰ CO₂+3H₂ ⇌ CH₃OH+H₂O（<b>ΔH₁＝−50，放热主反应</b>）＋　反应Ⅱ CO₂+H₂ ⇌ CO+H₂O（<b>ΔH₂＝＋41，吸热副反应 RWGS</b>）<br>
+  恒压恒投料、恒定停留时间 t s —— 与第2课时精讲题同源。<b>拖动温度，看"主角"如何换人。</b></p>
+</header>
+
+<div class="ctrl">
+  <div class="grp">
+    <button id="btnPlay" class="primary">⏵ 播放</button>
+    <span class="lbl">速度</span>
+    <select id="selSpeed">
+      <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+    </select>
+  </div>
+  <div class="grp" style="flex:1;">
+    <span class="lbl">温度</span>
+    <input type="range" id="tSlider" min="150" max="450" step="1" value="150">
+    <span id="tRead">T = 150 ℃</span>
+  </div>
+  <div class="grp">
+    <button id="btnT0">150℃ 起点</button>
+    <button id="btnValley">换主角 ≈260℃</button>
+    <button id="btnMeet">重合 ≈310℃</button>
+    <button id="btnFreeze" class="gold">📸 定格出题</button>
+  </div>
+</div>
+<div class="ctrl">
+  <div class="grp">
+    <span class="lbl">显示：</span>
+    <button id="mdAll" class="on">🔗 同时显示</button>
+    <button id="mdConv">📈 仅转化率</button>
+    <button id="mdSel">🎯 仅选择性</button>
+  </div>
+  <div class="grp">
+    <span class="lbl">图层：</span>
+    <button id="tgMain" class="on">主路径线（→甲醇）</button>
+    <button id="tgSide" class="on">副路径线（→CO）</button>
+    <button id="tgGuide" class="on">读图辅助</button>
+    <button id="tgSelEq" class="on">平衡选择性虚线</button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="figcard">
+    <h3>📈 转化率–温度图 <span style="color:var(--dim);font-size:14px;">（拖温度滑块可任意回放）</span></h3>
+    <svg id="chart" viewBox="0 0 660 430"></svg>
+    <div class="legend" id="legendConv">
+      <span><i style="background:var(--c-act)"></i>总实际转化率（恒时间 t s）</span>
+      <span><i style="background:var(--c-eq)"></i>虚线：总平衡转化率（热力学极限）</span>
+      <span><i style="background:var(--c-main)"></i>主路径实际转化率（制甲醇）</span>
+      <span><i style="background:var(--c-side)"></i>副路径实际转化率（产 CO）</span>
+      <span style="color:var(--gold)">★ 蓝＋红 = 绿（之和！）</span>
+    </div>
+    <div class="legend" id="legendSel" style="display:none;">
+      <span><i style="background:var(--c-selmeoh)"></i>甲醇选择性·实际（右轴，%）</span>
+      <span><i style="background:var(--c-selco)"></i>CO 选择性·实际（右轴，%）</span>
+      <span><i style="background:var(--c-selmeoh);opacity:.45;height:2px;"></i>平衡选择性（虚线，极限）</span>
+      <span style="color:var(--gold)">★ 实际之和恒 100%；低温由速率比决定（动力学），高温才趋近平衡虚线</span>
+    </div>
+    <div class="live" id="live"><img class="xyav" id="xyAv" src="../assets/xiaoyu/avatar.png" alt="小玉">
+      <div class="xybox"><span class="xyname">小玉</span><button class="xybtn" id="xyBtn" title="小玉配音 开 / 关">🔊</button><div class="xytxt" id="liveText">⏵ 点「播放」或拖动温度滑块。注意看：<b>虚线（平衡）走出驼峰谷，实线（实际）从下面追上来。</b></div></div></div>
+    <div class="evtlog" id="evtlog"></div>
+  </div>
+
+  <div class="figcard">
+    <h3>🌡 已转化的 CO₂ 去哪了（之和的可视化）</h3>
+    <div style="margin:8px 0;">
+      <div class="tbar">
+        <div class="seg1" id="seg1" style="flex:1;">走主反应 → 甲醇</div>
+        <div class="seg2" id="seg2" style="flex:0;">走副反应 → CO</div>
+        <div id="tCursor" style="left:0;"></div>
+      </div>
+    </div>
+    <div class="vrow mainr">
+      <div class="vt"><span>放热主反应（制甲醇）的平衡贡献</span><span id="mRead"></span></div>
+      <div class="vbar"><div class="fill" id="mBar"></div></div>
+    </div>
+    <div class="vrow sider">
+      <div class="vt"><span>吸热副反应（RWGS 产 CO）的平衡贡献</span><span id="sRead"></span></div>
+      <div class="vbar"><div class="fill" id="sBar"></div></div>
+    </div>
+    <p style="font-size:15.5px;color:var(--dim);margin-top:6px;">
+      蓝条＝走主反应的 CO₂（→甲醇），红条＝走副反应的 CO₂（→CO），<b>蓝＋红＝总转化率（之和）</b>；<b>蓝条占比就是甲醇选择性</b>。升温：放热主反应平衡逆移被压下 ∩ 吸热副反应正移抬头 → <b>驼峰谷 = 主角交接的地方</b>。
+    </p>
+    <h3 style="margin-top:16px;">🏃 实线追虚线（速率 vs 平衡）</h3>
+    <div class="vrow chase">
+      <div class="vt"><span>实际转化率 ÷ 平衡转化率（"追及进度"）</span><span id="cRead"></span></div>
+      <div class="vbar"><div class="fill" id="cBar"></div><div class="mark"></div></div>
+    </div>
+    <p style="font-size:15.5px;color:var(--dim);">
+      低温：速率太慢，t s 内跑不到平衡 → 实线远低于虚线；升温：速率指数加快 → 追及进度 → <b>100%（两线重合）</b>。
+    </p>
+  </div>
+</div>
+
+<div class="exam" id="exam">
+  <h3>📸 定格成功！这就是考卷上的驼峰图</h3>
+  <p class="shotnote">动画压缩成一张静态图。考试只给你这张图 + "反应Ⅰ放热、反应Ⅱ吸热"，你能读出多少剧本？</p>
+  <ol>
+    <li>平衡转化率（虚线）随温度先减小后增大——解释"驼峰"（用标准答话模板）。
+      <details><summary>对答案</summary><div class="ans"><b>温度较低时以反应Ⅰ（放热）为主，升高温度平衡逆向移动，CO₂ 转化率下降；温度较高时以反应Ⅱ（吸热）为主，其正向移动的程度大于反应Ⅰ逆向移动的程度，CO₂ 转化率上升。</b>三个得分点：① 点名两反应+ΔH ② 各自动向 ③ 比程度大小。少一点扣一半分。</div></details>
+    </li>
+    <li>实际转化率（实线）为什么在高温区与平衡转化率（虚线）趋于重合？
+      <details><summary>对答案</summary><div class="ans"><b>温度升高反应速率加快，在恒定的 t s 内反应已达到平衡状态，实际转化率与平衡转化率趋于一致。</b>低温时速率慢，t s 内未达平衡，实线远低于虚线 —— 所以"实线与虚线的距离 = 速率快慢"，两线重合的拐点温度由速率决定（动力学），驼峰形状由 ΔH 决定（热力学）。</div></details>
+    </li>
+    <li>【切到"🎯 仅选择性"再定格】低温区（150℃）实际甲醇选择性约 86%，平衡选择性却约 97%——为什么不相等？到高温区为什么又重合了？
+      <details><summary>对答案</summary><div class="ans"><b>低温：动力学控制。</b>两个反应都没达到平衡，实际选择性由两条路径的<b>速率之比</b>决定（副反应虽然平衡极不利，但速率并不为零，把实际甲醇选择性拉低到平衡值之下）；<b>高温：速率足够快，达到平衡 → 实际选择性 = 平衡选择性</b>，两线重合。<br>与转化率的"实线追虚线"完全平行：<b>转化率的追及 = 跑到平衡位置；选择性的追及 = 由动力学分支切换到热力学分支。</b>另外两条实际选择性之和恒为 100%，交叉（各50%）≈ 换主角温度（平衡选择性的交叉恰在 260℃）。</div></details>
+    </li>
+    <li>150℃ 时平衡转化率（虚线）明明很高，工厂却不用低温 —— 结合实线说明理由。另外：图中蓝线＋红线与绿线是什么关系？
+      <details><summary>对答案</summary><div class="ans">150℃ 时实际转化率只有平衡值的约 <b>13%</b>（追及条几乎为零）：平衡"允许"转化很多，但速率太慢，单位时间内实际转化的 CO₂ 很少，产量反而低——<b>平衡好（热力学）≠ 产量高（速率也要跟上）</b>。<br><b>蓝＋红＝绿（之和）</b>：总转化率 = 走主反应的 CO₂（→甲醇）＋走副反应的 CO₂（→CO），两条平行路径都在消耗 CO₂，只有加和没有相减；<b>蓝线占绿线的比例 = 甲醇选择性</b>（260℃ 时约 50%，随温度升高一路走低）。</div></details>
+    </li>
+  </ol>
+</div>
+
+<div class="koujue">
+  <div class="t">🔑 金钥匙：驼峰图的"两个故事"</div>
+  <p>① <b>驼峰的形状</b>由热力学决定：放热主反应 vs 吸热副反应，谁占主导谁说了算（答话三得分点）。</p>
+  <p>② <b>实线与虚线的距离</b>由动力学决定：距离大 = 速率慢没跑完；重合 = 速率够快已到平衡。</p>
+  <p>③ 读考题先分清：<b>哪条是平衡线（虚/理论）、哪条是实际线（实/恒时间）</b>，再套模板。</p>
+</div>
+
+<script>
+/* ================= 模型（两条平行路径，总实际=主实际+副实际，严格加和） ================= */
+const T0=150, T1=450;
+const B1 = T => 0.45/(1+Math.exp((T-235)/30));  // 主路径平衡转化率（放热：降温占优）
+const B2 = T => 0.35/(1+Math.exp((280-T)/40));  // 副路径平衡转化率（吸热：升温占优）
+const FF = T => 1-Math.exp(-Math.exp((T-250)/50));  // 速率因子：低温没平衡→高温达平衡
+const mAct = T => B1(T)*FF(T);                  // 主路径实际转化率（低温≈0、其平衡位很高但跑不到）
+const sAct = T => B2(T)*FF(T);                  // 副路径实际转化率
+const aAct = T => mAct(T)+sAct(T);              // ★总实际 = 之和（严格）
+const aEq  = T => B1(T)+B2(T);                  // 总平衡转化率（驼峰谷≈280℃）
+const selEq   = T => B1(T)/(B1(T)+B2(T))*100;   // 平衡选择性（若达平衡，甲醇占比）
+const DYN0 = 85;                                 // 低温动力学分支（示意值：速率比决定，<平衡值）
+const selMeOH = T => DYN0 + (selEq(T)-DYN0)*FF(T);  // 实际选择性：低温动力学控制→高温热力学控制
+const selCO   = T => 100 - selMeOH(T);
+const selCOeq = T => 100 - selEq(T);
+const T_VALLEY = 280, T_MEET = 310, T_SWITCH = 260;
+
+const S = { t:T0, playing:false, speed:1, frozen:false, showMain:true, showSide:true, showGuide:true, showSelEq:true, mode:'all' };
+let lastEventIdx=-1;
+
+const EVENTS = [
+  {t:150.1, txt:'🎬 开机：低温区。蓝线（主路径）几乎是实线的全部，红线≈0 ——但注意：蓝线离它的"平衡潜力"还很远（速率慢，主副反应都没平衡，追及条只有13%）。'},
+  {t:230,  txt:'🚗 蓝线爬到自己的顶点附近后要掉头了——放热主反应升温逆移，它的"天花板"在压低；红线（副）开始发力上冲。'},
+  {t:T_SWITCH, txt:'🔄 换主角！≈260℃：主副两条路径各占一半（甲醇选择性≈51%）。此后红线（吸热副反应）说了算。'},
+  {t:T_VALLEY, txt:'📉 谷底≈280℃：蓝线的下降盖过了红线的上升，总转化率（绿）到最低点——这就是驼峰的"谷"。'},
+  {t:T_MEET, txt:'🏃 实线追上虚线！速率够快，t s 内已达到平衡——实际=平衡（追及条→100%），此后转化率全由热力学说了算。'},
+];
+
+const svg=document.getElementById('chart');
+const NS='http://www.w3.org/2000/svg';
+const W=660,H=430,L=64,R=24,T_=30,B=52;
+const X = T => L+(W-L-R)*(T-T0)/(T1-T0);
+const Y = v => H-B-(H-T_-B)*v/0.65;
+function el(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+function buildChart(){
+  svg.innerHTML='';
+  svg.appendChild(el('rect',{x:0,y:0,width:W,height:H,id:'bgRect',fill:getComputedStyle(document.documentElement).getPropertyValue('--panel2')}));
+  const grid=el('g',{id:'grid'});
+  for(let v=0;v<=0.6;v+=0.1){
+    grid.appendChild(el('line',{x1:L,y1:Y(v),x2:W-R,y2:Y(v),stroke:'#46564c','stroke-width':1}));
+    const tx=el('text',{x:L-8,y:Y(v)+5,fill:'#9fb09d','font-size':13,'text-anchor':'end'});tx.textContent=v.toFixed(1);grid.appendChild(tx);
+  }
+  for(let T=150;T<=450;T+=50){
+    grid.appendChild(el('line',{x1:X(T),y1:T_,x2:X(T),y2:H-B,stroke:'#3d4c42','stroke-width':1}));
+    const tx=el('text',{x:X(T),y:H-B+20,fill:'#9fb09d','font-size':13,'text-anchor':'middle'});tx.textContent=T;grid.appendChild(tx);
+  }
+  const yl=el('text',{x:14,y:24,fill:'#a8d0e8','font-size':15});yl.textContent='CO₂ 转化率';grid.appendChild(yl);
+  const xl=el('text',{x:W-R,y:H-B+38,fill:'#a8d0e8','font-size':15,'text-anchor':'end'});xl.textContent='温度 / ℃';grid.appendChild(xl);
+  const Y2 = v => H-B-(H-T_-B)*v/100;
+  for(let v=0;v<=100;v+=20){
+    grid.appendChild(el('line',{x1:L,y1:Y2(v),x2:W-R,y2:Y2(v),stroke:'#3d4c42','stroke-width':1,'stroke-dasharray':'2 6'}));
+    const tx=el('text',{x:W-R+8,y:Y2(v)+5,fill:'#b39ddb','font-size':13});tx.textContent=v+'%';grid.appendChild(tx);
+  }
+  const yr=el('text',{x:W-R+8,y:24,fill:'#b39ddb','font-size':15});yr.textContent='选择性 / %';grid.appendChild(yr);
+  svg.appendChild(grid);
+  const mark=el('g',{id:'marks'});
+  const mv=el('line',{x1:X(T_SWITCH),y1:T_,x2:X(T_SWITCH),y2:H-B,stroke:'#7c6a30','stroke-width':1,'stroke-dasharray':'3 5'});
+  const mmv=el('text',{x:X(T_VALLEY)+4,y:T_+14,fill:'#b09a50','font-size':13});mmv.textContent='换主角≈260℃';
+  const mme=el('line',{x1:X(T_MEET),y1:T_,x2:X(T_MEET),y2:H-B,stroke:'#7c6a30','stroke-width':1,'stroke-dasharray':'3 5'});
+  const mme2=el('text',{x:X(T_MEET)+4,y:T_+30,fill:'#b09a50','font-size':13});mme2.textContent='重合≈310℃';
+  mark.appendChild(mv);mark.appendChild(mmv);mark.appendChild(mme);mark.appendChild(mme2);
+  svg.appendChild(mark);
+  const series=[
+    {id:'pMain', f:mAct, col:'--c-main', w:2.5},
+    {id:'pSide', f:sAct, col:'--c-side', w:2.5},
+    {id:'pEq',   f:aEq,  col:'--c-eq',   w:3,   dash:'8 5'},
+    {id:'pAct',  f:aAct, col:'--c-act',  w:4.5},
+    {id:'pSelM',  f:selMeOH, col:'--c-selmeoh', w:3.5, y2:1},
+    {id:'pSelC',  f:selCO,   col:'--c-selco',   w:3.5, dash:'6 4', y2:1},
+    {id:'pSelMeq',f:selEq,   col:'--c-selmeoh', w:2,   dash:'2 5', y2:1},
+    {id:'pSelCeq',f:selCOeq, col:'--c-selco',   w:2,   dash:'2 5', y2:1},
+  ];
+  series.forEach(s=>{
+    const p=el('path',{id:s.id,fill:'none',stroke:'var('+s.col+')','stroke-width':s.w,'stroke-linecap':'round'});
+    if(s.dash)p.setAttribute('stroke-dasharray',s.dash);
+    svg.appendChild(p);
+  });
+  const xmk=el('g',{id:'selMarks'});
+  const xline=el('line',{x1:X(260),y1:T_,x2:X(260),y2:H-B,stroke:'#9a7bb0','stroke-width':1.5,'stroke-dasharray':'5 4'});
+  const xtxt=el('text',{x:X(260)+5,y:T_+46,fill:'#b39ddb','font-size':14,'font-weight':'700'});xtxt.textContent='交叉≈260℃：选择性各50%＝换主角';
+  xmk.appendChild(xline);xmk.appendChild(xtxt);xmk.style.display='none';
+  svg.appendChild(xmk);
+  const dotEq=el('circle',{id:'dotEq',r:4.5,fill:'none',stroke:'var(--c-eq)','stroke-width':2});
+  const dot=el('circle',{id:'dot',r:6,fill:'#e8d48f',stroke:'#22301f','stroke-width':2});
+  svg.appendChild(dotEq);svg.appendChild(dot);
+  const exam=el('g',{id:'examMarks',style:'display:none;'});
+  const q=el('text',{x:W-R-8,y:T_+46,fill:'#a05a00','font-size':17,'font-weight':'700','text-anchor':'end'});q.textContent='？驼峰怎么解释？两线为何重合？';
+  exam.appendChild(q);svg.appendChild(exam);
+}
+function pathTo(f,t,y2){
+  const YY = y2 ? (v => H-B-(H-T_-B)*v/100) : Y;
+  let d='';const n=Math.max(2,Math.round((t-T0)*0.9));
+  for(let i=0;i<=n;i++){const tt=T0+(t-T0)*i/n;d+=(i?'L':'M')+X(tt).toFixed(1)+' '+YY(f(tt)).toFixed(1)+' ';}
+  return d;
+}
+function render(){
+  const T=S.t;
+  document.getElementById('pMain').setAttribute('d',pathTo(mAct,T));
+  document.getElementById('pSide').setAttribute('d',pathTo(sAct,T));
+  document.getElementById('pEq').setAttribute('d',pathTo(aEq,T));
+  document.getElementById('pAct').setAttribute('d',pathTo(aAct,T));
+  document.getElementById('pSelM').setAttribute('d',pathTo(selMeOH,T,true));
+  document.getElementById('pSelC').setAttribute('d',pathTo(selCO,T,true));
+  document.getElementById('pSelMeq').setAttribute('d',pathTo(selEq,T,true));
+  document.getElementById('pSelCeq').setAttribute('d',pathTo(selCOeq,T,true));
+  const dEq=document.getElementById('dotEq');dEq.setAttribute('cx',X(T));dEq.setAttribute('cy',Y(aEq(T)));
+  const dot=document.getElementById('dot');dot.setAttribute('cx',X(T));dot.setAttribute('cy',Y(aAct(T)));
+  // 主导权条：实际已转化的CO₂中，主/副路径各占多少（主占比=甲醇选择性）
+  const mm=mAct(T),ss=sAct(T),tt=mm+ss||1e-9;
+  document.getElementById('seg1').style.flex=mm;
+  document.getElementById('seg2').style.flex=ss;
+  document.getElementById('seg1').style.opacity=mm>ss?1:.45;
+  document.getElementById('seg2').style.opacity=ss>mm?1:.45;
+  document.getElementById('mBar').style.width=(mm/tt*100)+'%';
+  document.getElementById('sBar').style.width=(ss/tt*100)+'%';
+  document.getElementById('mRead').textContent=(mm/tt*100).toFixed(0)+'%（=甲醇选择性）'+(mm>ss?'　◀ 当前主角':'');
+  document.getElementById('sRead').textContent=(ss/tt*100).toFixed(0)+'%'+(ss>mm?'　◀ 当前主角':'');
+  // 追及条
+  const chase=aAct(T)/aEq(T)*100;
+  document.getElementById('cBar').style.width=chase+'%';
+  document.getElementById('cRead').textContent=chase.toFixed(0)+'%（100%=与虚线重合）';
+  document.getElementById('tCursor').style.left=((T-T0)/(T1-T0)*100)+'%';
+  document.getElementById('tRead').textContent='T = '+T.toFixed(0)+' ℃';
+  document.getElementById('tSlider').value=T;
+  // 解说
+  const live=document.getElementById('live');
+  let msg, seg;
+  if(T<230){ msg='低温区：<b>主反应（蓝）说了算</b>，副反应（红）几乎没动。但速率慢——蓝线离自己的平衡位还很远（主副反应都没平衡），追及条只有十几%。选择性也一样：<b>此刻的 86% 是速率比决定的（动力学控制），还不是平衡选择性的 97%</b>。'; seg='h0'; }
+  else if(T<T_SWITCH){ msg='蓝线到顶要掉头（放热逆移压它），红线在抬头（吸热正移抬它）。两条线的<b>加和</b>（绿线）暂时还在降。'; seg='h1'; }
+  else if(T<T_SWITCH+6){ msg='<b>换主角 ≈260℃！</b>主副各占一半——此刻甲醇选择性 50%。此后红线（副反应）说了算。'; seg='h2'; }
+  else if(T<T_VALLEY){ msg='红线加速、蓝线退场：绿线（总）还在降——降到红线增量追不上蓝线减量为止。'; seg='h3'; }
+  else if(T<T_VALLEY+6){ msg='<b>谷底 ≈280℃</b>：蓝降＜红升的分界点，绿线从这里开始回升——驼峰右半边长出来了。'; seg='h4'; }
+  else if(T<T_MEET){ msg='回升中：绿线快速爬升，同时追及条冲向 100%——速率在指数加快；选择性实线也开始贴近平衡虚线（热力学逐步接管）。'; seg='h5'; }
+  else if(T<T_MEET+8){ msg='<b>实线追上虚线！</b>t s 内已达到平衡：实际=平衡——转化率和选择性双双贴上各自的平衡虚线，此后全部由热力学（ΔH）说了算。'; seg='h6'; }
+  else { msg='高温区：几乎全是红线（副反应 RWGS）的天下，绿虚实两线重合上行。整条曲线"定型"——这就是考卷上那张静态图的全部剧本。'; seg='h7'; }
+  if(S.mode!=='conv'){
+    msg+='　<span style="color:#b39ddb">［甲醇选择性 '+selMeOH(T).toFixed(0)+'% / CO '+selCO(T).toFixed(0)+'%］</span>';
+  }
+  document.getElementById('liveText').innerHTML='<span class="t">（'+T.toFixed(0)+'℃）：</span>'+msg;
+  XYVoice.play(seg);
+  EVENTS.forEach((e,i)=>{ if(T>=e.t && i>lastEventIdx){
+    lastEventIdx=i;
+    const log=document.getElementById('evtlog');
+    const d=document.createElement('div');d.className='hit';d.textContent='['+e.t+'℃] '+e.txt;
+    log.appendChild(d);log.scrollTop=log.scrollHeight;
+  }});
+}
+function renderExamMode(){
+  document.getElementById('examMarks').style.display=S.frozen?'':'none';
+  const g=document.getElementById('grid');
+  g.querySelectorAll('line').forEach(l=>{if(S.frozen){if(!l.dataset.orig)l.dataset.orig=l.getAttribute('stroke');l.setAttribute('stroke','#c8c2b0');}else if(l.dataset.orig){l.setAttribute('stroke',l.dataset.orig);}});
+  g.querySelectorAll('text').forEach(tx=>tx.setAttribute('fill',S.frozen?'#6a5a30':'#9fb09d'));
+  document.getElementById('bgRect').setAttribute('fill',S.frozen?'#f5f2e8':getComputedStyle(document.documentElement).getPropertyValue('--panel2'));
+  ['pMain','pSide','pEq','pAct'].forEach(id=>{
+    const colors={'pMain':'#2f7fb8','pSide':'#c25533','pEq':'#a08020','pAct':'#4e7a3d'};
+    const vars={'pMain':'--c-main','pSide':'--c-side','pEq':'--c-eq','pAct':'--c-act'};
+    document.getElementById(id).setAttribute('stroke',S.frozen?colors[id]:'var('+vars[id]+')');
+  });
+  document.getElementById('dot').setAttribute('fill',S.frozen?'#a05a00':'#e8d48f');
+  document.getElementById('exam').classList.toggle('show',S.frozen);
+  document.getElementById('btnFreeze').classList.toggle('on',S.frozen);
+}
+/* ================= 小玉配音 ================= */
+/* 音色：edge-tts zh-CN-XiaoyiNeural（伊伊）+ rate +8% + pitch +15Hz
+   ——与旧「小玉讲难题」完全同款：年轻活泼女声，贴近中学生
+   音频为预生成 mp3，离线可播，不依赖各电脑互不相同的浏览器自带 TTS */
+const XYVoice={
+  dir:'../assets/walk/audio/anim-hump-swap/',
+  on:(localStorage.getItem('xyvoice')!=='off'),
+  cur:null, lastKey:null, timer:null, gate:false, armed:false,
+  play(key,delay=280){
+    if(!key) return;
+    clearTimeout(this.timer);
+    this.timer=setTimeout(()=>{
+      if(!this.on||!this.armed||this.gate||key===this.lastKey) return;
+      this.lastKey=key;
+      this._go(key);
+    },delay);
+  },
+  _go(key){
+    this.stop();
+    const a=new Audio(this.dir+key+'.mp3'); this.cur=a;
+    const av=document.getElementById('xyAv');
+    const done=()=>{ if(av)av.classList.remove('speaking'); this.gate=false; };
+    a.addEventListener('ended',done); a.addEventListener('error',done);
+    if(av)av.classList.add('speaking');
+    a.play().catch(done);
+  },
+  stop(){ if(this.cur){ try{this.cur.pause();this.cur.currentTime=0;}catch(e){} this.cur=null; } },
+  speakOpen(){                       // 点「播放」＝上课铃，先说完开场白
+    if(!this.on) return;
+    clearTimeout(this.timer); this.lastKey=null; this.gate=true; this._go('open');
+  },
+  toggle(){
+    this.on=!this.on;
+    localStorage.setItem('xyvoice',this.on?'on':'off');
+    const b=document.getElementById('xyBtn');
+    b.textContent=this.on?'🔊':'🔇'; b.classList.toggle('off',!this.on);
+    if(!this.on){ this.stop(); document.getElementById('xyAv').classList.remove('speaking'); }
+  }
+};
+document.getElementById('xyBtn').onclick=e=>{e.stopPropagation();XYVoice.toggle();};
+if(!XYVoice.on){const b=document.getElementById('xyBtn');b.textContent='🔇';b.classList.add('off');}
+/* 用户第一次碰页面之后才允许发声——避免一进页面小玉突然开口 */
+['pointerdown','input','keydown'].forEach(ev=>
+  document.addEventListener(ev,()=>{XYVoice.armed=true;},{once:true,capture:true}));
+
+let raf=null,lastTick=null;
+function loop(ts){
+  if(!S.playing){raf=null;return;}
+  if(lastTick!=null){
+    S.t=Math.min(T1,S.t+(ts-lastTick)/1000*S.speed*45);
+    if(S.t>=T1){S.t=T1;togglePlay();}
+    render();
+  }
+  lastTick=ts;raf=requestAnimationFrame(loop);
+}
+function togglePlay(){
+  S.playing=!S.playing;
+  document.getElementById('btnPlay').textContent=S.playing?'⏸ 暂停':'⏵ 播放';
+  if(S.playing){lastTick=null;raf=requestAnimationFrame(loop);XYVoice.speakOpen();}
+}
+function setT(v){S.t=Math.max(T0,Math.min(T1,v));lastEventIdx=-1;
+  document.getElementById('evtlog').innerHTML='';
+  EVENTS.forEach((e,i)=>{if(S.t>=e.t)lastEventIdx=i;});
+  render();}
+document.getElementById('btnPlay').onclick=togglePlay;
+document.getElementById('selSpeed').onchange=e=>S.speed=parseFloat(e.target.value);
+document.getElementById('tSlider').oninput=e=>{S.playing=false;document.getElementById('btnPlay').textContent='⏵ 播放';setT(parseFloat(e.target.value));};
+document.getElementById('btnT0').onclick=()=>setT(T0);
+document.getElementById('btnValley').onclick=()=>setT(T_VALLEY);
+document.getElementById('btnMeet').onclick=()=>setT(T_MEET);
+document.getElementById('btnFreeze').onclick=()=>{S.frozen=!S.frozen;renderExamMode();
+  document.getElementById('exam').scrollIntoView({behavior:'smooth',block:'nearest'});};
+document.getElementById('tgMain').onclick=e=>{S.showMain=!S.showMain;e.target.classList.toggle('on',S.showMain);applyMode();};
+document.getElementById('tgSide').onclick=e=>{S.showSide=!S.showSide;e.target.classList.toggle('on',S.showSide);applyMode();};
+document.getElementById('tgGuide').onclick=e=>{S.showGuide=!S.showGuide;e.target.classList.toggle('on',S.showGuide);
+  document.getElementById('marks').style.display=S.showGuide?'':'none';
+  document.getElementById('selMarks').style.display=(S.showGuide&&S.mode==='all')?'':'none';};
+function applyMode(){
+  const m=S.mode;
+  const show=(id,on)=>{const e=document.getElementById(id);if(e)e.style.display=on?'':'none';};
+  show('pAct',m!=='sel');show('pEq',m!=='sel');show('dot',m!=='sel');show('dotEq',m!=='sel');
+  show('pMain',m!=='sel'&&S.showMain);show('pSide',m!=='sel'&&S.showSide);
+  show('pSelM',m!=='conv');show('pSelC',m!=='conv');
+  show('pSelMeq',m!=='conv'&&S.showSelEq);show('pSelCeq',m!=='conv'&&S.showSelEq);
+  show('selMarks',m==='all'&&S.showGuide);
+  show('legendConv',m!=='sel');show('legendSel',m!=='conv');
+  document.getElementById('mdAll').classList.toggle('on',m==='all');
+  document.getElementById('mdConv').classList.toggle('on',m==='conv');
+  document.getElementById('mdSel').classList.toggle('on',m==='sel');
+}
+document.getElementById('mdAll').onclick=()=>{S.mode='all';applyMode();};
+document.getElementById('mdConv').onclick=()=>{S.mode='conv';applyMode();};
+document.getElementById('mdSel').onclick=()=>{S.mode='sel';applyMode();};
+document.getElementById('tgSelEq').onclick=e=>{S.showSelEq=!S.showSelEq;e.target.classList.toggle('on',S.showSelEq);applyMode();};
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(e.key===' '){e.preventDefault();togglePlay();}
+  else if(e.key==='ArrowLeft'){e.preventDefault();setT(S.t-5);}
+  else if(e.key==='ArrowRight'){e.preventDefault();setT(S.t+5);}
+  else if(e.key==='Enter'){e.preventDefault();document.getElementById('btnFreeze').click();}
+});
+buildChart();applyMode();render();
+</script>
+</body>
+</html>
