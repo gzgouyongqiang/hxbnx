@@ -150,8 +150,14 @@ function skinPath(who){return (SKIN&&('|idle|wave|cheer|think|'.indexOf('|'+who+
 function yuB(name){return '../assets/xiaoyu/'+skinPath(name)+'xiaoyu_'}
 function yanB(name){return '../assets/xiaoyan/'+skinPath(name)+'xiaoyan_'}
 var curAudio=null, faceTimers={};
+/* 四季装只有 idle/wave/cheer/think 四套；其余动作没有当季素材，
+   调用时会掉回默认目录 —— 同一个面板里"羽绒服瞬间变短裤"（观感像脱衣服）。
+   统一处理：无当季版本的动作回落为当季 idle，保证服装恒定。 */
+var SEASON_ACT=['idle','wave','cheer','think'];
+function seasonBase(base){return (SKIN&&base.indexOf(SKIN+'/')<0)?base.replace(/\/(xiaoyu|xiaoyan)\//,'/$1/'+SKIN+'/'):base}
 function setFace(fid,base,name,hold){
   var img=$(fid);if(!img)return;
+  if(SKIN&&SEASON_ACT.indexOf(name)<0){base=seasonBase(base);name='idle';}
   img.src=base+name+'.webp'+FACE_VER;
   if(faceTimers[fid])clearTimeout(faceTimers[fid]);
   if(name!=='idle'){faceTimers[fid]=setTimeout(function(){setFace(fid,base,'idle')},hold||2600)}
@@ -169,6 +175,7 @@ function playVoice(src){
 var cfT=null;
 function cheerShow(who,name,txt,hold){
   var fx=$('cheerFloat');if(!fx)return;
+  if(SKIN&&SEASON_ACT.indexOf(name)<0)name='cheer';   /* 庆祝浮层：无当季素材用当季欢呼，别换衣服 */
   $('cfImg').src=(who==='yu'?yuB(name):yanB(name))+name+'.webp'+FACE_VER;
   $('cfTxt').textContent=txt;
   fx.style.display='flex';
