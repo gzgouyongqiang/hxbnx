@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>留言板 | 化学不难学</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#0a0e1a;overflow:hidden}
+  iframe{display:block;width:100%;height:100%;border:0;background:#0a0e1a}
+  .fallback{position:fixed;right:12px;bottom:10px;z-index:2;font:12px/1.4 'Microsoft YaHei',sans-serif;
+    color:#94a3b8;background:rgba(17,24,43,.85);border:1px solid rgba(103,232,249,.2);
+    border-radius:999px;padding:5px 12px;text-decoration:none}
+  .fallback:hover{color:#67e8f9}
+</style>
+</head>
+<body>
+<iframe id="mb" src="https://hxbnx-messageboard.app.workbuddy.host/?sharecode=L2NAZVHRVA"
+        title="化学不难学 · 留言板" allow="clipboard-write"></iframe>
+<a class="fallback" href="https://hxbnx-messageboard.app.workbuddy.host/?sharecode=L2NAZVHRVA" target="_blank" rel="noopener">打不开？新窗口打开 ↗</a>
+<script>
+  // 如果 iframe 被拦截/加载失败，直接跳转到留言板
+  var f = document.getElementById('mb');
+  var jumped = false;
+  f.addEventListener('load', function(){
+    try {
+      var d = f.contentDocument;
+      if (d && /chrome-error|error-page/.test(d.documentElement.innerHTML)) throw 0;
+    } catch (e) {
+      // 跨域正常会抛异常，忽略；只有同源失败页才走到这里
+      if (e === 0 && !jumped) { jumped = true; location.href = f.src; }
+    }
+  });
+</script>
+</body>
+</html>
