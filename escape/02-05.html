@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>配电间 · 电镀修复 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 阳极板通电变薄（溶解） */
+#anodeGrp{transition:transform 1.4s ease;transform-box:fill-box;transform-origin:center}
+#scene.powered #anodeGrp{transform:scaleX(.78)}
+/* 断口镀层生长 */
+#growL{opacity:0;transition:opacity 1.4s ease}
+/* 锈皮 */
+#rustL,#rustR{transition:opacity .3s}
+/* 电流表指针 */
+#needleG{transition:transform .7s cubic-bezier(.2,.8,.3,1);transform-box:view-box;transform-origin:202px 112px;transform:rotate(20deg)}
+#scene.powered #needleG{transform:rotate(-36deg)}
+/* 通电导线 */
+#wireLive{opacity:0;transition:opacity .4s}
+#scene.powered #wireLive{opacity:1}
+/* 电源指示灯 */
+#pwrDot{fill:#263f38;transition:fill .3s}
+#scene.powered #pwrDot{fill:#e05c5c;filter:drop-shadow(0 0 5px rgba(224,92,92,.8))}
+/* 卡槽装好触点 */
+#clipFill{opacity:0;transition:opacity .4s}
+#scene.installed #clipFill{opacity:1}
+#clipGap{transition:opacity .4s}
+#scene.installed #clipGap{opacity:0}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tool{
+  flex:1;min-width:78px;border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;border-radius:12px;
+  padding:9px 6px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;
+  transition:transform .08s,border-color .15s,background .15s;touch-action:manipulation;
+}
+.tool:active{transform:scale(.97)}
+.tool.sel{border-color:#f2b34a;background:#2b3d26;color:#ffe0a3;box-shadow:0 0 0 1px rgba(242,179,74,.4)}
+.tool.used{opacity:.38;filter:saturate(.4)}
+.bag{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
+.baglabel{font-size:11px;color:#7fa396;letter-spacing:1px;flex:none}
+.chip{font-size:11.5px;color:#8fb0a4;background:#122a24;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.chip.on{color:#ffe0a3;border-color:#f2b34a;background:#2b2b1a}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:12px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .tools{flex-direction:column}
+  #bar .tools .tool{min-width:0}
+  #bar .actions{flex-direction:column}
+  .bag{min-height:88px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .tool:hover{border-color:#3f7a69}
+  .tool.sel:hover{border-color:#f2b34a}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 配电间 P5</div>
+        <div class="h2" id="hudSub">电镀修复 · 触点长回来</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="电镀槽里盛着蓝色的硫酸铜溶液，横梁挂钩上挂着铜板和断触点，通电后阳极铜板溶解、阴极断触点断口长出镀铜，修好装回门上的触点卡槽">
+      <defs>
+        <linearGradient id="doorG5" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#335349"/>
+          <stop offset="1" stop-color="#1a3029"/>
+        </linearGradient>
+        <radialGradient id="behindG5" cx="50%" cy="50%" r="60%">
+          <stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#dff2ea" stop-opacity=".18"/>
+          <stop offset=".5" stop-color="#dff2ea" stop-opacity=".05"/>
+          <stop offset="1" stop-color="#dff2ea" stop-opacity=".16"/>
+        </linearGradient>
+        <linearGradient id="plateG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#d89a63"/>
+          <stop offset="1" stop-color="#a86b3c"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 门后透光 -->
+      <rect x="0" y="340" width="400" height="220" fill="#f4e3b0"/>
+      <ellipse id="doorLight" cx="200" cy="450" rx="190" ry="120" fill="url(#behindG5)"/>
+
+      <!-- ===== 老张字条 ===== -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="12" y="8" width="376" height="42" fill="#ffffff" fill-opacity="0"/>
+        <rect x="14" y="10" width="372" height="38" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+        <text x="200" y="25" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配电间 P5</text>
+        <text x="200" y="41" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6b3f26">断的触点要"长"回来——阳极挂铜板，阴极挂断件，蓝色液里通电</text>
+      </g>
+
+      <!-- ===== 直流电源 + 电流表 + 电闸 ===== -->
+      <text x="18" y="66" font-size="10" fill="#8fc0b0" letter-spacing="1">直流电源 · 电流表 · 电闸</text>
+      <g class="hot" data-act="power">
+        <rect class="hit" x="20" y="72" width="360" height="60" fill="#ffffff" fill-opacity="0"/>
+        <!-- 电源盒 -->
+        <rect x="24" y="76" width="118" height="52" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.4"/>
+        <circle id="pwrDot" cx="44" cy="102" r="7" stroke="#3f6b60" stroke-width="1.4"/>
+        <text x="58" y="98" font-size="8.5" font-weight="700" fill="#8fb0a4">直流电源 · DC</text>
+        <text id="pwrTxt" x="58" y="112" font-size="8" fill="#7fa396">输出：断</text>
+        <!-- 电流表 -->
+        <rect x="150" y="76" width="106" height="52" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.4"/>
+        <circle cx="203" cy="102" r="21" fill="#0f2620" stroke="#3f6b60" stroke-width="1.4"/>
+        <path d="M190 85 A21 21 0 0 1 202 81" fill="none" stroke="#7fe0a8" stroke-width="3" opacity=".85"/>
+        <g id="needleG">
+          <line x1="203" y1="112" x2="203" y2="88" stroke="#ffd27a" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <circle cx="203" cy="112" r="3" fill="#8fb0a4"/>
+        <text x="203" y="124" text-anchor="middle" font-size="7" fill="#6f9488">mA</text>
+        <!-- 电闸 -->
+        <rect x="264" y="80" width="116" height="44" rx="8" fill="#16342c" stroke="#3f6b60" stroke-width="1.4"/>
+        <g id="switchArm" style="transition:transform .3s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:280px 116px">
+          <line x1="280" y1="116" x2="314" y2="90" stroke="#e09a2f" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <circle cx="280" cy="116" r="4" fill="#8fb0a4"/>
+        <circle cx="314" cy="90" r="4" fill="#8fb0a4"/>
+        <text id="swTxt" x="322" y="118" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7fa396">合闸通电</text>
+      </g>
+
+      <!-- ===== 挂具横梁 ===== -->
+      <text x="18" y="152" font-size="10" fill="#8fc0b0" letter-spacing="1">镀槽 · CuSO₄ 电镀液（含 Cu²⁺）</text>
+      <rect x="70" y="158" width="260" height="9" rx="3" fill="#3a5a50" stroke="#4f7469" stroke-width="1"/>
+      <circle cx="78" cy="162" r="2" fill="#6f9488"/>
+      <circle cx="200" cy="162" r="2" fill="#6f9488"/>
+      <circle cx="322" cy="162" r="2" fill="#6f9488"/>
+      <!-- 导线：电源→横梁 -->
+      <path d="M50 128 C50 142 66 150 80 158" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path d="M360 124 C362 140 340 152 322 158" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path id="wireLive" d="M50 128 C50 142 66 150 80 158 M360 124 C362 140 340 152 322 158 M44 102 L42 102 M264 102 L256 102" fill="none" stroke="#ffd27a" stroke-width="2.2" opacity="0"/>
+
+      <!-- ===== 电镀槽（玻璃+蓝液） ===== -->
+      <g class="hot" data-act="solution">
+        <rect class="hit" x="50" y="200" width="300" height="134" fill="#ffffff" fill-opacity="0"/>
+        <rect x="50" y="198" width="300" height="142" rx="10" fill="url(#glassG)" stroke="#6f9488" stroke-width="2"/>
+        <rect x="56" y="210" width="288" height="122" rx="6" fill="#2e7fc9"/>
+        <rect x="56" y="210" width="288" height="122" rx="6" fill="#ffffff" opacity=".07"/>
+        <ellipse cx="150" cy="222" rx="58" ry="7" fill="#ffffff" opacity=".16"/>
+        <text id="solTxt" x="202" y="272" text-anchor="middle" font-size="9" font-weight="700" fill="#eaf4ff">蓝色 · Cu²⁺（点一点）</text>
+      </g>
+
+      <!-- 阴极（左，−） -->
+      <g class="hot electrode" data-act="slotL" id="slotLGrp">
+        <rect class="hit" x="96" y="168" width="76" height="172" fill="#ffffff" fill-opacity="0"/>
+        <line x1="134" y1="167" x2="134" y2="180" stroke="#8fb0a4" stroke-width="2"/>
+        <circle cx="134" cy="180" r="8" fill="#16342c" stroke="#8fb0a4" stroke-width="1.4"/>
+        <text x="134" y="184" text-anchor="middle" font-size="9" font-weight="700" fill="#cfe4dc">−</text>
+        <!-- 挂板：空槽虚影 / 铜板 / 断触点 -->
+        <rect id="plateL" x="123" y="188" width="22" height="126" rx="3" fill="#22423a" stroke="#3f6b60" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <rect id="gapL" x="123" y="242" width="22" height="13" fill="#2e7fc9" opacity="0"/>
+        <g id="rustL" opacity="0">
+          <rect x="126" y="204" width="8" height="7" rx="2" fill="#7a4a26"/>
+          <rect x="130" y="288" width="9" height="8" rx="2" fill="#7a4a26"/>
+          <rect x="124" y="256" width="6" height="6" rx="2" fill="#8a5a30"/>
+        </g>
+        <rect id="growL" x="123.5" y="242.5" width="21" height="12" rx="2" fill="#c1502e"/>
+        <text id="slotLName" x="134" y="334" text-anchor="middle" font-size="8" fill="#7fa396">阴极 − · 空着，点槽挂件</text>
+      </g>
+
+      <!-- 阳极（右，+） -->
+      <g class="hot electrode" data-act="slotR" id="slotRGrp">
+        <rect class="hit" x="228" y="168" width="76" height="172" fill="#ffffff" fill-opacity="0"/>
+        <line x1="270" y1="167" x2="270" y2="180" stroke="#8fb0a4" stroke-width="2"/>
+        <circle cx="270" cy="180" r="8" fill="#16342c" stroke="#8fb0a4" stroke-width="1.4"/>
+        <text x="270" y="184" text-anchor="middle" font-size="9" font-weight="700" fill="#cfe4dc">+</text>
+        <g id="anodeGrp">
+          <rect id="plateR" x="259" y="188" width="22" height="126" rx="3" fill="#22423a" stroke="#3f6b60" stroke-width="1.3" stroke-dasharray="3 3"/>
+          <rect id="gapR" x="259" y="242" width="22" height="13" fill="#2e7fc9" opacity="0"/>
+          <g id="rustR" opacity="0">
+            <rect x="262" y="204" width="8" height="7" rx="2" fill="#7a4a26"/>
+            <rect x="266" y="288" width="9" height="8" rx="2" fill="#7a4a26"/>
+          </g>
+        </g>
+        <text id="slotRName" x="270" y="334" text-anchor="middle" font-size="8" fill="#7fa396">阳极 + · 空着，点槽挂件</text>
+      </g>
+
+      <!-- ===== 门：触点卡槽 + 插销 ===== -->
+      <g id="doorPanel">
+        <rect x="0" y="340" width="400" height="220" fill="url(#doorG5)"/>
+        <line x1="0" y1="340" x2="400" y2="340" stroke="#2c4f46" stroke-width="2"/>
+
+        <!-- 操作提示牌 -->
+        <g class="hot" data-act="rule">
+          <rect class="hit" x="14" y="348" width="372" height="30" fill="#ffffff" fill-opacity="0"/>
+          <rect x="16" y="350" width="368" height="26" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+          <text x="200" y="368" text-anchor="middle" font-size="9" font-weight="700" fill="#6b3f26">砂纸磨亮断件 → 铜板挂＋、断件挂− → 通电长铜 → 断电取件装回卡槽</text>
+        </g>
+
+        <!-- 触点卡槽 -->
+        <g class="hot" data-act="clip">
+          <rect class="hit" x="16" y="388" width="176" height="78" fill="#ffffff" fill-opacity="0"/>
+          <rect x="18" y="390" width="172" height="72" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+          <text x="104" y="408" text-anchor="middle" font-size="9" font-weight="700" fill="#8fb0a4">触点卡槽 · 门锁电路</text>
+          <rect x="38" y="416" width="16" height="30" rx="3" fill="#b98a52" stroke="#8f8259" stroke-width="1"/>
+          <rect x="118" y="416" width="16" height="30" rx="3" fill="#b98a52" stroke="#8f8259" stroke-width="1"/>
+          <rect id="clipGap" x="54" y="422" width="64" height="18" fill="#16342c"/>
+          <rect id="clipFill" x="54" y="422" width="64" height="18" rx="2" fill="#c1502e"/>
+          <text id="clipTxt" x="104" y="456" text-anchor="middle" font-size="8" fill="#7fa396">卡槽空着 · 触点断的</text>
+        </g>
+
+        <!-- 推插销 -->
+        <g class="hot" data-act="latch">
+          <rect class="hit" x="272" y="470" width="112" height="50" fill="#ffffff" fill-opacity="0"/>
+          <circle class="ping" id="pingLatch" cx="328" cy="495" r="28"/>
+          <rect x="274" y="474" width="108" height="42" rx="8" fill="#375a50" stroke="#6f9488" stroke-width="1.6"/>
+          <text x="328" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#dff2ea">推插销 ▶</text>
+        </g>
+        <text x="130" y="478" text-anchor="middle" font-size="7.5" fill="#8fc0b0">电镀三件事：阳极溶、阴极长、液里离子搬</text>
+        <text x="130" y="492" text-anchor="middle" font-size="7.5" fill="#6f9488">镀前先打磨 · 装反会越镀越薄 · 点槽取件</text>
+        <text x="130" y="510" text-anchor="middle" font-size="7.5" fill="#4f7469">快捷键：1 铜板 2 断触点 3 砂纸 · P 合闸</text>
+      </g>
+
+      <!-- 洗瓶（拆掉重来） -->
+      <g class="hot" data-act="rinse">
+        <rect class="hit" x="12" y="506" width="66" height="48" fill="#ffffff" fill-opacity="0"/>
+        <rect x="24" y="512" width="30" height="34" rx="5" fill="#7fb8d0" fill-opacity=".3" stroke="#8fc4b3" stroke-width="1.2"/>
+        <rect x="32" y="506" width="12" height="8" rx="2" fill="#4d7f92"/>
+        <text x="39" y="510" text-anchor="middle" font-size="7" font-weight="700" fill="#cfe4dc">洗</text>
+        <text x="39" y="548" text-anchor="middle" font-size="7" fill="#8fc0b0">拆掉重来</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="tools">
+      <button class="tool" data-tool="cu">🟠 铜板 Cu（镀层金属）</button>
+      <button class="tool" data-tool="piece">🟨 断触点（镀件）</button>
+      <button class="tool" data-tool="sand">🟤 砂纸（打磨断口）</button>
+    </div>
+    <div class="actions">
+      <button id="btnPower" class="btn primary">⚡ 合闸通电</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+      <button id="btnRinse" class="btn">🫧 拆掉重来</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">02 车间 · 第 5 门</div>
+      <div class="ctitle">配电间 · 电镀修复</div>
+      <p class="story">门锁的<b style="color:#7fe0c9">触点片磨断了半截</b>，卡在门上露着个断口。镀槽横梁上挂着挂钩，蓝色液体泛着光。老张压了张条：<b style="color:#ffe0a3">「上关你嫌铜棒乱掺和？这回让它正经掺和——阳极挂铜板，阴极挂断件，泡进这汪蓝色里通电，让铜自己长回断口去。」</b></p>
+      <div class="tip">💡 <b>先打磨、再挂对、后通电</b>——砂纸把断件磨亮；铜板挂阳极（+）、断触点挂阴极（−）；通电看断口长铜，断电取件装回门上卡槽。装反了也别怕，断电换回来就行，不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实电镀实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'蓝色电镀液 · Cu²⁺ 备货',
+    text:'点一点槽里的液体——这汪蓝色是硫酸铜溶液，电镀的"仓库"。想镀铜，液里就得有铜离子：阳极溶解下来的、阴极要析出的，全从这汪水里过一趟。电镀液里没有镀层金属的离子，这活就干不成。',
+    eq:['电镀液：CuSO₄ 溶液（含 Cu²⁺）','配方原则：镀什么金属，液里就得有谁的离子']},
+  d2:{title:'阳极 · 铜板在"瘦身"',
+    text:'点阳极看——铜板肉眼可见地变薄了！它接电源正极，不肯老老实实当"传话筒"，自己失电子变成 Cu²⁺ 游进溶液，一边溶解一边给仓库"补货"。上一关"活泼电极会掺和"是捣乱，这一关掺和是正经活——电镀就是要它掺和。',
+    eq:['阳极：Cu − 2e⁻ → Cu²⁺（溶解、补液）','想让谁溶，就把谁挂阳极（+）']},
+  d3:{title:'断口长平了 · 铜镀上去',
+    text:'看阴极上的断触点——断口处泛起了新红！溶液里的 Cu²⁺ 游到阴极（接电源负极）拿电子、变成铜，一层一层"长"在镀件表面。断口越镀越满，触点就这么修好了。',
+    eq:['阴极：Cu²⁺ + 2e⁻ → Cu（析出、镀上）','镀件接阴极（−），镀层越镀越厚']},
+  d4:{title:'触点归位 · 门开了',
+    text:'镀好的触点装回卡槽，门锁电路"咔"地接通。你刚才干的事叫电镀——用电解把金属从阳极"搬"到阴极：阳极溶多少，阴极就长多少，电镀液是搬运工。磨断的触点，就这么长回来了。',
+    eq:['电镀三件套：镀层金属阳极 + 镀件阴极 + 含镀层离子的电镀液','本质：电解的应用——金属"搬家"']},
+  x1:{title:'装反了 · 越镀越薄',
+    text:'触点挂到了阳极——合闸它反而变薄了！接正极它就抢着失电子、自己溶解：镀件当阳极，等于让"收货方"去当"发货方"，越通电货越少。记牢：镀件永远接阴极，镀层金属接阳极。',
+    eq:['镀件误接阳极：Cu − 2e⁻ → Cu²⁺（被腐蚀）','口诀：阳极"发货"溶解，阴极"收货"析出']},
+  x2:{title:'蓝色没变 · 浓度守恒',
+    text:'通电好一会儿，再点溶液——蓝色一点没浅！上一关电解 CuCl₂，Cu²⁺ 只出不进，颜色变浅；这回阳极一边溶、阴极一边长，溶解量和析出量正好打平，电镀液的浓度基本不变。所以电镀液能用很久——蓝色就是它的"库存指示灯"。',
+    eq:['阳极溶解的 Cu ＝ 阴极析出的 Cu','对比：电解 CuCl₂ 溶液变浅，电镀液基本不变']}
+};
+
+var TOOLS = {
+  cu:{name:'铜板 Cu（镀层金属）', short:'铜板'},
+  piece:{name:'断触点（镀件）', short:'断触点'}
+};
+
+var state = {
+  slots:{l:null, r:null},   // 阴极− / 阳极+：null / 'cu' / 'piece'
+  usedTools:[],             // 已挂上的工具
+  pending:null,             // 手里拿着：'cu' / 'piece' / 'piecePlated'
+  sanded:false,             // 断触点是否已打磨
+  powered:false,
+  mode:null,                // 'good' | 'rev'
+  grown:false,              // 断口是否已镀平
+  plated:false,             // 触点已镀好（含在手里/已装）
+  installed:false,          // 触点已装回卡槽
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else if (kind === 'pop'){ o.type='triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(260, t+0.1); dur = 0.12; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+/* ---------- 判定 ---------- */
+function poleKind(){
+  if (!state.slots.l || !state.slots.r) return 'open';
+  if (state.slots.r === 'piece') return 'rev';
+  if (state.slots.l === 'piece' && !state.sanded) return 'rusty';
+  return 'good';
+}
+
+/* ---------- 渲染 ---------- */
+function renderSlots(){
+  var l = state.slots.l, r = state.slots.r;
+  var pl = $('#plateL');
+  pl.setAttribute('fill', l ? 'url(#plateG)' : '#22423a');
+  pl.setAttribute('stroke-dasharray', l ? 'none' : '3 3');
+  $('#gapL').setAttribute('opacity', l === 'piece' ? '1' : '0');
+  $('#rustL').setAttribute('opacity', (l === 'piece' && !state.sanded) ? '1' : '0');
+  $('#growL').style.opacity = (l === 'piece' && state.grown) ? '1' : '0';
+  $('#slotLName').textContent = l
+    ? ('阴极 −：' + (l === 'piece' ? (state.grown ? '断触点（已镀好）' : '断触点') : '铜板') + ' · 点槽取下')
+    : '阴极 − · 空着，点槽挂件';
+  var pr = $('#plateR');
+  pr.setAttribute('fill', r ? 'url(#plateG)' : '#22423a');
+  pr.setAttribute('stroke-dasharray', r ? 'none' : '3 3');
+  $('#gapR').setAttribute('opacity', r === 'piece' ? '1' : '0');
+  $('#rustR').setAttribute('opacity', (r === 'piece' && !state.sanded) ? '1' : '0');
+  $('#slotRName').textContent = r
+    ? ('阳极 +：' + (r === 'piece' ? '断触点' : '铜板') + ' · 点槽取下')
+    : '阳极 + · 空着，点槽挂件';
+  $$('.tool[data-tool]').forEach(function(b){
+    var rid = b.dataset.tool;
+    if (rid === 'sand') return;
+    var used = state.usedTools.indexOf(rid) >= 0 || (rid === 'piece' && state.plated);
+    b.classList.toggle('used', used && state.pending !== rid);
+    b.classList.toggle('sel', state.pending === rid);
+  });
+}
+function renderPower(){
+  var sc = $('#scene');
+  sc.classList.toggle('powered', state.powered);
+  sc.classList.toggle('rev', state.powered && state.mode === 'rev');
+  $('#pwrTxt').textContent = state.powered ? '输出：通电' : '输出：断';
+  $('#pwrTxt').setAttribute('fill', state.powered ? '#ffb0a0' : '#7fa396');
+  $('#swTxt').textContent = state.powered ? '通电中' : '合闸通电';
+  $('#swTxt').setAttribute('fill', state.powered ? '#ffb0a0' : '#7fa396');
+  $('#switchArm').style.transform = state.powered ? 'rotate(-14deg)' : 'rotate(0deg)';
+}
+function renderClip(){
+  $('#clipTxt').textContent = state.installed ? '触点装好了 · 电路接通 ✓' : (state.plated ? '卡槽空着 · 触点已镀好' : '卡槽空着 · 触点断的');
+  $('#clipTxt').setAttribute('fill', state.installed ? '#7fe0a8' : '#7fa396');
+}
+function phaseDesc(){
+  if (state.solved) return '触点长回来了，门开了';
+  if (state.installed) return '电路接通了 · 推插销';
+  if (state.pending === 'piecePlated') return '拿着镀好的触点 · 装回门上卡槽';
+  if (state.powered){
+    if (state.mode === 'rev') return '接反了 · 触点在被溶解，快断电';
+    return state.grown ? '断口长平了 · 断电取件' : '通电了 · 阳极在溶 阴极在长';
+  }
+  if (state.slots.l && state.slots.r) return '挂好了 · 合闸通电';
+  if (state.slots.l || state.slots.r) return '还差一件 · 再挂一件';
+  if (state.pending === 'cu' || state.pending === 'piece') return '拿着' + TOOLS[state.pending].short + ' · 点槽挂进去';
+  if (!state.sanded) return '先拿砂纸磨亮断触点，再挑挂件';
+  return '点一点蓝色电镀液，再从下面挑挂件';
+}
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#hudSub').textContent = phaseDesc();
+}
+function slotName(k){
+  var v = state.slots[k];
+  if (!v) return '空';
+  if (v === 'cu') return '铜板';
+  return k === 'l' && state.grown ? '触点·已镀' : '断触点';
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  chips += '<span class="chip' + (state.slots.l ? ' on' : '') + '">阴极 − · ' + slotName('l') + '</span>';
+  chips += '<span class="chip' + (state.slots.r ? ' on' : '') + '">阳极 + · ' + slotName('r') + '</span>';
+  chips += '<span class="chip' + (state.powered ? ' on' : '') + '">电源 · ' + (state.powered ? '通电' : '断') + '</span>';
+  chips += '<span class="chip' + (state.plated ? ' on' : '') + '">触点 · ' + (state.installed ? '已装' : (state.plated ? '已镀' : '断')) + '</span>';
+  chips += '<span class="chip' + (state.sanded ? ' on' : '') + '">砂纸 · ' + (state.sanded ? '已磨' : '未磨') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+function renderAll(){ renderSlots(); renderPower(); renderClip(); renderTray(); updateHud(); }
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>电镀四步</b><br>① 拿砂纸把断触点磨亮——锈皮不导电，还挡镀。<br>② 铜板挂阳极（+），断触点挂阴极（−）。<br>③ 合闸通电——阳极溶、阴极长，盯断口泛红。<br>④ 断电取件，装回门上的卡槽，推插销。</div>' +
+    '<p class="shentxt">牌背小字：「上一关铜棒掺和是捣乱，这一关掺和是正经活——想让谁溶，就把谁挂阳极。镀件是收货的，永远挂阴极。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + f.text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 流程操作 ---------- */
+function pickTool(rid){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (rid === 'sand'){ doSand(); return; }
+  if (state.pending === 'piecePlated'){
+    showToast('先把手里镀好的触点装到门上卡槽去', 2200);
+    return;
+  }
+  if (rid === 'piece' && state.plated){
+    showToast('触点已经镀好了——断电取下来装到门上去', 2100);
+    return;
+  }
+  if (state.usedTools.indexOf(rid) >= 0){
+    var k = state.slots.l === rid ? 'l' : (state.slots.r === rid ? 'r' : null);
+    showToast('它已经挂在' + (k === 'l' ? '阴极' : '阳极') + '槽里了——点槽取下来再换', 2100);
+    return;
+  }
+  var both = state.slots.l && state.slots.r;
+  if (both && !state.pending){
+    showToast('两个槽都满了——先点槽取下一件，再换', 2100);
+    return;
+  }
+  state.pending = (state.pending === rid) ? null : rid;
+  beep('pop');
+  renderSlots(); updateHud(); renderTray();
+  showToast(state.pending ? '拿着' + TOOLS[rid].name + '——点槽挂进去' : '放回去了', 1900);
+}
+function doSand(){
+  if (state.sanded){
+    showToast('已经磨亮了——断口露着新铜色', 1800);
+    return;
+  }
+  state.sanded = true;
+  beep('pop');
+  renderSlots(); renderTray(); updateHud();
+  showToast('磨亮了——锈皮擦掉，断口露出新铜色', 2100);
+}
+function insertSlot(which){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.powered){
+    if (which === 'l') inspectCathode();
+    else inspectAnode();
+    return;
+  }
+  if (state.pending === 'piecePlated'){
+    showToast('镀好了别再泡回去——装到门上的卡槽去', 2200);
+    return;
+  }
+  var cur = state.slots[which];
+  if (state.pending){
+    if (cur){
+      state.usedTools = state.usedTools.filter(function(r){ return r !== cur; });
+    }
+    state.slots[which] = state.pending;
+    state.usedTools.push(state.pending);
+    state.pending = null;
+    beep('pop');
+    renderSlots(); renderTray(); updateHud();
+    if (state.slots.l && state.slots.r){
+      showToast('两件都挂好了——合闸通电', 2000);
+    } else {
+      showToast('挂进' + (which === 'l' ? '阴极 −' : '阳极 +') + '槽了——再挂另一件', 1800);
+    }
+  } else if (cur){
+    // 断电取件
+    if (which === 'l' && cur === 'piece' && state.grown){
+      state.slots[which] = null;
+      state.pending = 'piecePlated';
+      state.plated = true;
+      state.usedTools = state.usedTools.filter(function(r){ return r !== cur; });
+      beep('pop');
+      renderSlots(); renderTray(); updateHud();
+      showToast('触点取出来了——断口长平了，装到门上去', 2400);
+      return;
+    }
+    state.slots[which] = null;
+    state.usedTools = state.usedTools.filter(function(r){ return r !== cur; });
+    beep('pop');
+    renderSlots(); renderTray(); updateHud();
+    showToast('取下了' + (cur === 'piece' ? '断触点' : '铜板') + '——回路断了', 1800);
+  } else {
+    showToast('这个槽空着——先从下面挑一件挂上去', 1900);
+  }
+}
+function inspectAnode(){
+  if (state.mode === 'rev'){
+    showToast('触点在被溶解——它挂阳极了，快断电换过来', 2200);
+    return;
+  }
+  if (!has('d2')){ showResultSheet('d2'); }
+  else { showToast('Cu − 2e⁻ → Cu²⁺——铜板还在慢慢"瘦身"', 2200); }
+}
+function inspectCathode(){
+  if (state.mode === 'rev'){
+    showToast('铜板在长铜，可你断触点挂阳极上挨腐蚀呢', 2200);
+    return;
+  }
+  if (!state.grown){
+    showToast('铜刚开长——断口还没长满，再等等', 2000);
+    return;
+  }
+  if (!has('d3')){ showResultSheet('d3'); }
+  else { showToast('Cu²⁺ + 2e⁻ → Cu——断口长平了，断电取件', 2200); }
+}
+function tapSolution(){
+  state.ops++;
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  if (state.powered){
+    if (state.mode === 'rev'){
+      showToast('Cu²⁺ 也在搬——不过是往错的方向搬', 2000);
+      return;
+    }
+    if (!has('x2')){ showResultSheet('x2'); }
+    else { showToast('阳极溶多少、阴极长多少——蓝色稳稳的', 2000); }
+    return;
+  }
+  if (!has('d1')){ showResultSheet('d1'); }
+  else { showToast('蓝色是 Cu²⁺——电镀液的"库存指示灯"', 2000); }
+}
+function tapPower(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.powered){
+    state.powered = false;
+    state.mode = null;
+    beep('pop');
+    renderPower(); renderTray(); updateHud();
+    showToast('断电了——要取件、换挂件趁现在', 2200);
+    return;
+  }
+  var kind = poleKind();
+  if (kind === 'open'){
+    beep('wrong');
+    showToast('电闸合了，槽里静悄悄——两个槽都挂上件再合闸', 2400);
+    updateHud();
+    return;
+  }
+  if (kind === 'rev'){
+    state.powered = true;
+    state.mode = 'rev';
+    beep('zap');
+    renderPower(); renderTray(); updateHud();
+    showToast('接反了——触点挂阳极被溶解，越镀越薄', 2400);
+    if (!has('x1')) setTimeout(function(){ showResultSheet('x1'); }, 400);
+    updateHud();
+    return;
+  }
+  if (kind === 'rusty'){
+    beep('wrong');
+    showToast('锈皮挡着，电流憋着——先拿砂纸把触点磨亮', 2400);
+    updateHud();
+    return;
+  }
+  state.powered = true;
+  state.mode = 'good';
+  beep('zap');
+  renderPower(); renderTray(); updateHud();
+  showToast('通电了——阳极在溶、阴极在长，盯断口', 2300);
+  if (!state.grown){
+    setTimeout(function(){
+      if (!state.powered || state.mode !== 'good') return;
+      state.grown = true;
+      renderSlots(); updateHud();
+      showToast('断口泛红了——点阴极触点看看', 2200);
+    }, 1800);
+  }
+}
+function tapClip(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (state.installed){
+    showToast('触点已经装好了——推插销走人', 1800);
+    return;
+  }
+  if (state.pending === 'piecePlated'){
+    state.pending = null;
+    state.installed = true;
+    $('#scene').classList.add('installed');
+    beep('pop');
+    renderSlots(); renderClip(); renderTray(); updateHud();
+    showToast('咔——触点装回卡槽，门锁电路接上了', 2400);
+    return;
+  }
+  if (state.pending === 'piece'){
+    showToast('这触点还断着呢——先镀好再装', 2000);
+    return;
+  }
+  showToast('卡槽空着——断电取下镀好的触点，再来装', 2200);
+}
+function tapRinse(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.pending === 'piecePlated'){
+    showToast('触点都镀好了——装到门上的卡槽去', 2000);
+    return;
+  }
+  var any = state.slots.l || state.slots.r || state.powered;
+  state.slots = {l:null, r:null};
+  state.usedTools = [];
+  state.pending = null;
+  state.powered = false;
+  state.mode = null;
+  beep('pop');
+  renderAll();
+  showToast(any ? '挂件全取下来了、电也断了——从头再来' : '槽里本来就没动过', 1800);
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (!state.installed){
+    beep('wrong');
+    var miss = [];
+    if (!state.plated) miss.push('触点还没镀好');
+    else if (state.pending === 'piecePlated') miss.push('镀好的触点还在手里，装回卡槽');
+    if (miss.length) showToast('插销纹丝不动——' + miss.join('，'), 2400);
+    else showToast('插销纹丝不动——先把触点修好装回卡槽', 2400);
+    return;
+  }
+  grant('d4');
+  beep('unlock');
+  showToast('咔哒——新触点把电路接得严严实实，门开了', 2000);
+  startOpen();
+  updateHud(); renderTray();
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  setTimeout(function(){
+    $('#scene').classList.add('solved');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['02-05'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个挂法、装反了试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '电镀师傅' : (normal >= 3 ? '镀层好手' : '电镀学徒');
+  if (secrets >= 2) grade += ' · 双彩蛋通';
+  else if (secrets >= 1) grade += ' · 有点门道';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  if (!state.solved) return; // 再探索重开后，取消残留的结局定时器
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml = n ? state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('')
+    : '<div class="find locked"><div class="ftext">门开了——下次按"打磨→挂对→通电→取件装回"的路子走一遍，看点真的现象。</div></div>';
+  $('#endCard').innerHTML =
+    '<div class="tagline">02 车间 · 第 5 门</div>' +
+    '<div class="endtitle">触点长回来了！</div>' +
+    '<p class="story">插销弹开，卡槽上的新触点把电路接得严严实实。阳极的铜板瘦了一圈，阴极的触点胖了一圈。老张的字条压在镀槽边：</p>' +
+    '<p class="story">「阳极溶多少、阴极长多少——电就是个搬运工。再想一步：要是根本不想往谁身上镀东西，只想让某块铁<b style="color:#ffe0a3">别生锈</b>呢？挂一块比它更活泼的金属，替它去挨腐蚀。下一门，去给铁锚找个替身。」</p>' +
+    '<div class="tip">⚡ <b>02 配电间 · 第 5 门通过</b> —— 下一门：<b>牺牲阳极</b> · 替铁挨腐蚀的金属。</div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="02-06.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：牺牲阳极 · 替铁挨腐蚀 →</a>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<p class="fineprint">再探索一次时，挂件全取下、触点重新生锈；槽里的东西都能乱试。<br>游戏效果经过夸张，请勿模仿；真实电镀实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('电镀修复', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('配电间 P5 · 电镀 · 阳极溶解 阴极析出', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('02 配电间 · 第 5 门 → 下一门：牺牲阳极', 60, 950);
+  var line = st.secrets >= 2 ? '“装反会越镀越薄、液色不变浓度守恒——电镀的门道你摸透了。”'
+    : (st.normal >= 4 ? '“阳极发货、阴极收货，金属自己搬家——你想明白没？”'
+    : (st.normal >= 3 ? '“门开了，可为什么蓝色一点没浅，想过了吗？”'
+    : '“蒙对的？下次按打磨、挂对、通电的路子一步步走。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实电镀实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_02-05.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function restart(){
+  state.slots = {l:null, r:null};
+  state.usedTools = [];
+  state.pending = null;
+  state.sanded = false;
+  state.powered = false;
+  state.mode = null;
+  state.grown = false;
+  state.plated = false;
+  state.installed = false;
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+
+  $('#endWrap').classList.remove('open'); // 修复：再探索后结局卡不关闭，浮层挡住重开整局
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  closeAllWraps();
+  renderAll();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('触点又锈回去了——重新修一遍', 2100);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'power') tapPower();
+  else if (act === 'solution') tapSolution();
+  else if (act === 'slotL') insertSlot('l');
+  else if (act === 'slotR') insertSlot('r');
+  else if (act === 'clip') tapClip();
+  else if (act === 'latch') tapLatch();
+  else if (act === 'rinse') tapRinse();
+});
+$$('.tool[data-tool]').forEach(function(b){
+  b.addEventListener('click', function(){
+    beep('tap');
+    pickTool(b.dataset.tool);
+  });
+});
+$('#btnPower').addEventListener('click', function(){ beep('tap'); tapPower(); });
+$('#btnRinse').addEventListener('click', function(){ beep('tap'); tapRinse(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+  // 快捷键：1 铜板 2 断触点 3 砂纸 P 合闸
+  var keys = {'1':'cu', '2':'piece', '3':'sand'};
+  if (keys[e.key]){
+    var b = document.querySelector('.tool[data-tool="' + keys[e.key] + '"]');
+    if (b) b.click();
+  }
+  if (e.key === 'p' || e.key === 'P'){ $('#btnPower').click(); }
+});
+
+/* init */
+renderAll();
+})();
+</script>
+</body>
+</html>

@@ -902,6 +902,8 @@ function restart(){
   state.solved = false;
 
   $('#scene').setAttribute('class', '');
+
+  $('#endWrap').classList.remove('open'); // 修复：再探索后结局卡不关闭，浮层挡住重开整局
   $('#flash').classList.remove('on');
   $('#timer').textContent = '00:00';
   setLamp(0);
