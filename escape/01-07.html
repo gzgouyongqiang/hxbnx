@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>试剂库 · 铁盐检验 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+.lampglow{animation:flick 6s infinite}
+.cone{animation:flick 6s infinite}
+@keyframes flick{0%,100%{opacity:.9}46%{opacity:.9}48%{opacity:.32}50%{opacity:.82}62%{opacity:.5}64%{opacity:.9}}
+
+/* 液滴落入孔 */
+.dropin{animation:dropin .45s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes dropin{0%{opacity:0;transform:translateY(-10px) scale(.6)}100%{opacity:1;transform:none}}
+/* 混合液泛起 */
+#mixWell{transition:fill .5s}
+#mixBar{transition:fill .5s}
+/* 锁孔亮血红 */
+#lockGlassDark{transition:opacity .5s}
+#lockGlassLit{opacity:0;transition:opacity .6s}
+#scene.lit #lockGlassLit{opacity:1}
+#scene.lit #lockGlassDark{opacity:0}
+#litHalo{opacity:0;transition:opacity .6s}
+#scene.lit #litHalo{opacity:1}
+/* 门开 */
+#doorPanel{transition:transform .8s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-24px)}
+#doorLight{opacity:0;transition:opacity .5s .45s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingDoor{display:none}
+
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:12px;color:#7fa396;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:13px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 试剂库 C1</div>
+        <div class="h2" id="hudSub">哪种铁，遇硫氰酸根血红？</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="试剂库实验台：四瓶试剂架、中央点滴板、右侧血色锁孔门">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#17392f"/>
+          <stop offset="1" stop-color="#0d221d"/>
+        </linearGradient>
+        <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0c1d18"/>
+          <stop offset="1" stop-color="#07120f"/>
+        </linearGradient>
+        <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffd98a" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="coneG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe1a1" stop-opacity=".42"/>
+          <stop offset="1" stop-color="#ffe1a1" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="benchG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2f4740"/>
+          <stop offset="1" stop-color="#1b2d28"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 墙 / 地 -->
+      <rect x="0" y="0" width="400" height="380" fill="url(#wallG)"/>
+      <polygon points="0,380 400,380 400,560 0,560" fill="url(#floorG)"/>
+      <line x1="0" y1="380" x2="400" y2="380" stroke="#2c4f46" stroke-width="2" opacity=".7"/>
+
+      <!-- 吊灯 -->
+      <line x1="200" y1="19" x2="200" y2="30" stroke="#3a5a52" stroke-width="2"/>
+      <rect x="164" y="28" width="72" height="10" rx="4" fill="#22352f" stroke="#35534b" stroke-width="1"/>
+      <rect x="150" y="35" width="100" height="9" rx="4.5" fill="#ffe4a6"/>
+      <polygon class="cone" points="150,43 250,43 340,380 60,380" fill="url(#coneG)"/>
+      <ellipse class="lampglow" cx="200" cy="40" rx="150" ry="24" fill="url(#glowG)"/>
+
+      <!-- 老张检修牌 -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="18" y="54" width="150" height="60" fill="#ffffff" fill-opacity="0"/>
+        <rect x="22" y="58" width="142" height="52" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
+        <text x="93" y="74" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 认铁</text>
+        <text x="93" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b3f26">哪种铁遇 SCN⁻ 血红？</text>
+        <text x="30" y="104" font-size="7" fill="#8a7d5a">三价？二价？别靠颜色猜。—— 张</text>
+      </g>
+
+      <!-- ===== 实验台 ===== -->
+      <rect x="14" y="150" width="252" height="380" rx="8" fill="url(#benchG)" stroke="#12241f" stroke-width="2"/>
+      <text x="140" y="170" text-anchor="middle" font-size="8" fill="#8fc0b0" letter-spacing="2">试 剂 架</text>
+
+      <!-- 四瓶试剂（位置由 JS 洗牌，data-p = 视觉位 p1..p4） -->
+      <!-- p1 -->
+      <g class="hot" data-act="bottle" data-p="p1">
+        <rect class="hit" x="24" y="182" width="52" height="94" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="ping_p1" cx="50" cy="229" r="26"/>
+        <rect x="34" y="188" width="32" height="7" rx="2" fill="#2f4f46"/>
+        <rect x="30" y="195" width="40" height="74" rx="7" fill="#cdeee2" fill-opacity=".14" stroke="#8fc4b3" stroke-width="1.4"/>
+        <rect id="liq_p1" x="32" y="238" width="36" height="28" rx="4" fill="#d9a52a" opacity=".8"/>
+        <path id="paper_p1" d="M32 206 L64 204 L62 232 L34 234 Z" fill="#e2dcc6" stroke="#a99b6d" stroke-width="1"/>
+        <text id="lblA_p1" x="48" y="218" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5a5138">Fe</text>
+        <text id="lblB_p1" x="48" y="230" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b3f26">3+</text>
+      </g>
+      <!-- p2 -->
+      <g class="hot" data-act="bottle" data-p="p2">
+        <rect class="hit" x="86" y="182" width="52" height="94" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="ping_p2" cx="112" cy="229" r="26"/>
+        <rect x="96" y="188" width="32" height="7" rx="2" fill="#2f4f46"/>
+        <rect x="92" y="195" width="40" height="74" rx="7" fill="#cdeee2" fill-opacity=".14" stroke="#8fc4b3" stroke-width="1.4"/>
+        <rect id="liq_p2" x="94" y="238" width="36" height="28" rx="4" fill="#93c9a8" opacity=".8"/>
+        <path id="paper_p2" d="M94 206 L126 204 L124 232 L96 234 Z" fill="#e2dcc6" stroke="#a99b6d" stroke-width="1"/>
+        <text id="lblA_p2" x="110" y="218" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5a5138">Fe</text>
+        <text id="lblB_p2" x="110" y="230" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b3f26">2+</text>
+      </g>
+      <!-- p3 -->
+      <g class="hot" data-act="bottle" data-p="p3">
+        <rect class="hit" x="148" y="182" width="52" height="94" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="ping_p3" cx="174" cy="229" r="26"/>
+        <rect x="158" y="188" width="32" height="7" rx="2" fill="#2f4f46"/>
+        <rect x="154" y="195" width="40" height="74" rx="7" fill="#cdeee2" fill-opacity=".14" stroke="#8fc4b3" stroke-width="1.4"/>
+        <rect id="liq_p3" x="156" y="238" width="36" height="28" rx="4" fill="#cfe0d8" opacity=".8"/>
+        <path id="paper_p3" d="M156 206 L188 204 L186 232 L158 234 Z" fill="#e2dcc6" stroke="#a99b6d" stroke-width="1"/>
+        <text id="lblA_p3" x="172" y="218" text-anchor="middle" font-size="10" font-weight="700" fill="#5a5138">SCN</text>
+        <text id="lblB_p3" x="172" y="230" text-anchor="middle" font-size="9" fill="#8a7d5a">钾盐</text>
+      </g>
+      <!-- p4 -->
+      <g class="hot" data-act="bottle" data-p="p4">
+        <rect class="hit" x="210" y="182" width="52" height="94" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="ping_p4" cx="236" cy="229" r="26"/>
+        <rect x="220" y="188" width="32" height="7" rx="2" fill="#2f4f46"/>
+        <rect x="216" y="195" width="40" height="74" rx="7" fill="#cdeee2" fill-opacity=".14" stroke="#8fc4b3" stroke-width="1.4"/>
+        <rect id="liq_p4" x="218" y="238" width="36" height="28" rx="4" fill="#555049" opacity=".9"/>
+        <path id="paper_p4" d="M218 206 L250 204 L248 232 L220 234 Z" fill="#e2dcc6" stroke="#a99b6d" stroke-width="1"/>
+        <text id="lblA_p4" x="234" y="218" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5a5138">Fe</text>
+        <text id="lblB_p4" x="234" y="230" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6b3f26">粉</text>
+      </g>
+
+      <!-- 点滴板（白色瓷板，两孔 + 混合条） -->
+      <text x="140" y="292" text-anchor="middle" font-size="8" fill="#8fc0b0" letter-spacing="2">点 滴 板</text>
+      <rect x="34" y="300" width="212" height="96" rx="8" fill="#d9d6c8" stroke="#8f8a72" stroke-width="1.5"/>
+      <g class="hot" data-act="plate">
+        <rect class="hit" x="34" y="300" width="212" height="96" fill="#ffffff" fill-opacity="0"/>
+        <!-- 孔A -->
+        <ellipse cx="88" cy="338" rx="22" ry="16" fill="#b8b4a2"/>
+        <circle id="wellA" cx="88" cy="338" r="12" fill="#efece0"/>
+        <text x="88" y="364" text-anchor="middle" font-size="8" fill="#6f6a52">孔 A</text>
+        <text x="140" y="343" text-anchor="middle" font-size="18" fill="#8a846c">+</text>
+        <!-- 孔B -->
+        <ellipse cx="192" cy="338" rx="22" ry="16" fill="#b8b4a2"/>
+        <circle id="wellB" cx="192" cy="338" r="12" fill="#efece0"/>
+        <text x="192" y="364" text-anchor="middle" font-size="8" fill="#6f6a52">孔 B</text>
+        <!-- 混合结果条 -->
+        <rect x="70" y="372" width="140" height="14" rx="7" fill="#c3bfae" stroke="#9a957f" stroke-width="1"/>
+        <rect id="mixBar" x="72" y="374" width="136" height="10" rx="5" fill="#efece0"/>
+        <text id="mixTxt" x="140" y="391" text-anchor="middle" font-size="8" fill="#6f6a52">混合结果</text>
+      </g>
+
+      <!-- 滴管（台面下方，吸取血色） -->
+      <g class="hot" data-act="dropper">
+        <rect class="hit" x="60" y="408" width="70" height="80" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingDropper" cx="95" cy="448" r="26"/>
+        <text x="95" y="424" text-anchor="middle" font-size="8" fill="#8fc0b0">滴管</text>
+        <rect x="92" y="430" width="6" height="32" rx="3" fill="#bcd9cf" fill-opacity=".6" stroke="#8fc4b3" stroke-width="1"/>
+        <rect x="90" y="428" width="10" height="9" rx="3" fill="#7fa89a"/>
+        <path d="M92 462 L95 480 L98 462 Z" fill="#bcd9cf" fill-opacity=".5" stroke="#8fc4b3" stroke-width=".8"/>
+        <path id="dropperBlood" d="M93 452 L95 479 L97 452 Z" fill="#b81c28" opacity="0"/>
+        <text id="dropperTxt" x="95" y="492" text-anchor="middle" font-size="7.5" fill="#8fc0b0">空</text>
+      </g>
+
+      <!-- 倒掉按钮 -->
+      <g class="hot" data-act="dump">
+        <rect class="hit" x="150" y="424" width="92" height="34" fill="#ffffff" fill-opacity="0"/>
+        <rect x="152" y="428" width="88" height="26" rx="6" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
+        <text x="196" y="445" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">倒掉重配</text>
+      </g>
+
+      <!-- ===== 铁门（右侧） ===== -->
+      <g class="hot" data-act="door">
+        <rect class="hit" x="274" y="130" width="120" height="280" fill="#ffffff" fill-opacity="0"/>
+        <rect x="278" y="132" width="112" height="276" rx="5" fill="#1b3a32" stroke="#37635a" stroke-width="2.5"/>
+        <rect id="doorLight" x="286" y="140" width="96" height="260" rx="3" fill="#ffe9b0"/>
+        <g id="doorPanel">
+          <rect x="286" y="140" width="96" height="260" rx="3" fill="#16302a" stroke="#2a4f46" stroke-width="1.5"/>
+          <g fill="#3f6b60">
+            <circle cx="294" cy="148" r="2"/><circle cx="374" cy="148" r="2"/>
+            <circle cx="294" cy="392" r="2"/><circle cx="374" cy="392" r="2"/>
+          </g>
+          <text x="334" y="166" text-anchor="middle" font-size="8" font-weight="700" fill="#ffd7a3">血色感应锁</text>
+
+          <!-- 锁孔玻璃窗 -->
+          <g class="hot" data-act="lock">
+            <rect class="hit" x="298" y="182" width="72" height="72" fill="#ffffff" fill-opacity="0"/>
+            <circle class="ping" id="pingLock" cx="334" cy="218" r="34"/>
+            <rect x="302" y="186" width="64" height="64" rx="6" fill="#4a4638" stroke="#8f8259" stroke-width="2"/>
+            <g id="lockGlassDark">
+              <rect x="308" y="192" width="52" height="52" rx="4" fill="#1c2b26"/>
+              <path d="M312 236 Q334 210 356 236" stroke="#2f5a4e" stroke-width="2" fill="none"/>
+              <text x="334" y="250" text-anchor="middle" font-size="7" fill="#6f9488">滴血色入此窗</text>
+            </g>
+            <rect id="lockGlassLit" x="308" y="192" width="52" height="52" rx="4" fill="#b81c28"/>
+            <text id="litHalo" x="334" y="224" text-anchor="middle" font-size="9" font-weight="700" fill="#ffe9c9">已认血色</text>
+          </g>
+
+          <!-- 插销 -->
+          <g class="hot" data-act="latch">
+            <rect class="hit" x="300" y="300" width="68" height="32" fill="#ffffff" fill-opacity="0"/>
+            <rect x="304" y="304" width="60" height="24" rx="5" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
+            <text x="334" y="320" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">推插销 ▶</text>
+          </g>
+
+          <text x="334" y="360" text-anchor="middle" font-size="7.5" fill="#8fc0b0">配对正确，锁自认</text>
+        </g>
+        <circle class="ping" id="pingDoor" cx="334" cy="218" r="46"/>
+      </g>
+
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">01 车间 · 第 7 门</div>
+      <div class="ctitle">试剂库 · 铁盐检验</div>
+      <p class="story">门上刻着一句话：<b style="color:#ffe0a3">哪种铁，遇硫氰酸根血红？</b>旁边一只玻璃感应窗，等着一滴"真血色"。</p>
+      <p class="story">台面上四瓶残片标签试剂——黄的、浅绿的、无色的、灰粉的。老张留了点滴板和一滴管：「配对了，血色自己会说话。」</p>
+      <div class="tip">💡 点瓶子把两种液体滴进孔 A、孔 B，看混合的结果。配出血红后，用滴管吸走，滴到门的玻璃窗上，再推插销。台上的东西都可以乱试，错了不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var state = {
+  slots: [null, null],       // 孔A、孔B 里的瓶 id
+  mixed: null,              // 混合结果：blood / faint / none / faded
+  bloodReady: false,        // 板上已配出血红（未被破坏）
+  bloodInDropper: false,    // 滴管吸了血色
+  lockLit: false,           // 锁孔已滴血色亮起
+  x1done: false,            // Fe²⁺+KSCN 不显色
+  x2done: false,            // 血色+铁粉 褪色
+  solving: false, solved: false, started: false,
+  ops: 0, found: [], t0: 0, tEnd: 0
+};
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+
+var FIND = {
+  d1: {title:'配出真血色',
+    text:'把黄色的三价铁（Fe³⁺）和无色的硫氰酸根（SCN⁻）滴到一块儿——「唰」地涌出一片血红。老张说的没错：血色自己会说话。这就是检验 Fe³⁺ 的经典反应，灵敏得很，一点点就现红。',
+    eq:['Fe³⁺ + 3SCN⁻ → Fe(SCN)₃（血红色）']},
+  d2: {title:'滴管收走血色',
+    text:'拿滴管把那抹血红吸起来——管里留下一道红线。配好的血色得有个"搬运工"，不然怎么送进门上的玻璃窗？',
+    eq:['把配好的 Fe(SCN)₃ 血色液吸入滴管，备用']},
+  d3: {title:'玻璃窗认了血色',
+    text:'血色滴进门的玻璃窗——整块窗「腾」地亮成血红，显出四个字：已认血色。老张的机关认的正是这一种红：配对正确，它才亮。',
+    eq:['感应窗只对 Fe³⁺ + SCN⁻ 的血红显色']},
+  d4: {title:'推插销，门开了',
+    text:'窗一亮，插销就松了。轻轻一推，「咔哒」——门开了。找对了那种铁，门自己认。',
+    eq:['Fe³⁺ 遇 SCN⁻ 显血红 —— 三价铁，找对了']},
+  x1: {title:'浅绿瓶，不显血红',
+    text:'你把浅绿的那瓶（Fe²⁺）和硫氰酸根滴到一起——还是淡绿色，一点没红。原来 SCN⁻ 只认三价铁，二价铁不跟它显色。老张牌上那句"别靠颜色猜"，说的就是这个。',
+    eq:['Fe²⁺ + SCN⁻：不显血红（SCN⁻ 是 Fe³⁺ 的专属检验）']},
+  x2: {title:'铁粉把血色褪了',
+    text:'血色配好后，你顺手撒了点铁粉进去——那片血红竟慢慢褪成浅绿。铁把三价铁还原成了二价铁，二价铁不显血红，颜色就退了。老张在旁边批过一句："血红会褪，记住这个。"',
+    eq:['Fe + 2Fe³⁺ → 3Fe²⁺（Fe³⁺ 被还原，血色褪去）']}
+};
+
+/* 瓶 id → 显示信息 */
+var BOTTLES = {
+  fe3: {name:'三价铁瓶', liq:'#d9a52a', a:'Fe',  b:'3+',  ping:'ping_p1'},
+  fe2: {name:'二价铁瓶', liq:'#93c9a8', a:'Fe',  b:'2+',  ping:'ping_p2'},
+  scn: {name:'硫氰酸根瓶', liq:'#cfe0d8', a:'SCN', b:'钾盐', ping:'ping_p3'},
+  fe:  {name:'铁粉瓶', liq:'#555049', a:'Fe',  b:'粉',  ping:'ping_p4'}
+};
+var ORDER = ['fe3','fe2','scn','fe'];
+var PPOS = ['p1','p2','p3','p4'];
+var slots = [];      // 视觉位 p1..p4 → 瓶 id
+var lastSlots = [];
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+/* ---------- 洗牌 / 标签 ---------- */
+function sameAsLast(a, b){ return a.length === b.length && a.every(function(v,i){ return v === b[i]; }); }
+function shuffleSlots(){
+  var arr;
+  do { arr = ORDER.slice().sort(function(){ return Math.random() - 0.5; }); }
+  while (sameAsLast(arr, lastSlots));
+  slots = arr;
+  lastSlots = arr.slice();
+  renderLabels();
+}
+function renderLabels(){
+  PPOS.forEach(function(p, i){
+    var bid = slots[i], b = BOTTLES[bid];
+    var liq = document.getElementById('liq_' + p);
+    if (liq) liq.setAttribute('fill', b.liq);
+    var a = document.getElementById('lblA_' + p);
+    var bb = document.getElementById('lblB_' + p);
+    if (a) a.textContent = b.a;
+    if (bb) bb.textContent = b.b;
+  });
+}
+
+/* ---------- hud / tray ---------- */
+function mixDesc(){
+  if (state.bloodReady) return '板上：血红液';
+  if (state.mixed === 'faint') return '板上：淡绿·不显色';
+  if (state.mixed === 'faded') return '板上：血色褪尽';
+  if (state.slots[0] && state.slots[1]) return '板上：已混合';
+  if (state.slots[0] || state.slots[1]) return '板上：滴了一瓶';
+  return '点滴板：空';
+}
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#hudSub').textContent = state.solved ? '门锁认了血色，下一间在门后'
+    : (state.lockLit ? '窗亮了——推插销'
+    : (state.bloodInDropper ? '滴管里有血色，滴进玻璃窗'
+    : (state.bloodReady ? '配出血红了，用滴管吸走'
+    : (state.slots[0] || state.slots[1] ? '再滴一瓶，看混合结果'
+    : '哪种铁，遇硫氰酸根血红？'))));
+  updatePings();
+}
+function updatePings(){
+  var m = {
+    ping_p1: !state.slots[0] && !state.slots[1],
+    ping_p2: !state.slots[0] && !state.slots[1],
+    ping_p3: !state.slots[0] && !state.slots[1],
+    ping_p4: !state.slots[0] && !state.slots[1],
+    pingDropper: state.bloodReady && !state.bloodInDropper,
+    pingLock: state.bloodInDropper && !state.lockLit,
+    pingDoor: !state.solved
+  };
+  Object.keys(m).forEach(function(k){
+    var el = document.getElementById(k);
+    if (el) el.classList.toggle('off', !m[k]);
+  });
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  chips += '<span class="chip' + (state.bloodReady || state.bloodInDropper ? ' on' : '') + '">' + mixDesc() + '</span>';
+  chips += '<span class="chip' + (state.bloodInDropper ? ' on' : '') + '">滴管 · ' + (state.bloodInDropper ? '吸着血色' : '空') + '</span>';
+  chips += '<span class="chip' + (state.lockLit ? ' on' : '') + '">锁窗 · ' + (state.lockLit ? '已亮血红' : '未亮') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>认铁</b><br>哪种铁遇 SCN⁻ 血红？<br>三价？二价？别靠颜色猜。</div>' +
+    '<p class="shentxt">牌背还有一行小字：「三价铁见硫氰酸根，血红；二价铁不认。自己配一回，比记牢靠。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id, title, text, eq){
+  openSheet(
+    '<div class="sheetTitle">' + title + '</div>' +
+    '<p class="shentxt">' + text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 配液 ---------- */
+function setWell(which, color){
+  var el = document.getElementById(which === 'A' ? 'wellA' : 'wellB');
+  if (el) el.setAttribute('fill', color);
+  el.classList.remove('dropin'); void el.getBBox(); el.classList.add('dropin');
+}
+function setMixColor(color){
+  $('#mixBar').setAttribute('fill', color);
+}
+function tapBottle(p){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  var pos = PPOS.indexOf(p);
+  var bid = slots[pos];
+  var b = BOTTLES[bid];
+  state.ops++;
+
+  // 彩蛋 x2：血色在板上时撒铁粉 → 褪色
+  if (bid === 'fe' && state.bloodReady){
+    state.bloodReady = false;
+    state.mixed = 'faded';
+    setMixColor('#9fb59e');
+    $('#mixTxt').textContent = '血色褪尽（浅绿）';
+    beep('tap');
+    var f2 = FIND.x2;
+    showResultSheet('x2', f2.title, f2.text, f2.eq[0]);
+    updateHud(); renderTray(); updatePings();
+    return;
+  }
+
+  // 两孔都满 → 提示先倒掉
+  if (state.slots[0] && state.slots[1]){
+    showToast('两孔都满了——点「倒掉重配」清空再试', 2000);
+    return;
+  }
+  if (state.lockLit){ showToast('锁窗已经亮了，去推插销', 1800); return; }
+
+  var idx = !state.slots[0] ? 0 : 1;
+  state.slots[idx] = bid;
+  setWell(idx === 0 ? 'A' : 'B', b.liq);
+  beep('tap');
+
+  if (!state.slots[1]){
+    showToast('滴入孔 ' + (idx === 0 ? 'A' : 'B') + '：' + b.name + '——再滴一瓶', 1700);
+  } else {
+    react();
+  }
+  updateHud(); renderTray(); updatePings();
+}
+function react(){
+  var a = state.slots[0], c = state.slots[1];
+  var pair = [a, c].slice().sort().join('+');
+  if (pair === 'fe3+scn'){
+    state.bloodReady = true;
+    state.mixed = 'blood';
+    setMixColor('#b81c28');
+    $('#mixTxt').textContent = '血红！配对了';
+    var f = FIND.d1;
+    showResultSheet('d1', f.title, f.text, f.eq[0]);
+  } else if (pair === 'fe2+scn'){
+    state.mixed = 'faint';
+    setMixColor('#93c9a8');
+    $('#mixTxt').textContent = '淡绿·没变红';
+    var fx = FIND.x1;
+    showResultSheet('x1', fx.title, fx.text, fx.eq[0]);
+  } else if (pair === 'fe+scn' || pair === 'fe+fe3'){
+    state.mixed = 'none';
+    setMixColor('#b9b09a');
+    $('#mixTxt').textContent = '没见血红';
+    showToast('不是那个组合——没变红，换个搭子试试', 2200);
+  } else {
+    state.mixed = 'none';
+    setMixColor('#c0bba6');
+    $('#mixTxt').textContent = '没见血红';
+    showToast('混在一起没什么动静——再想想哪种铁', 2200);
+  }
+}
+function dumpPlate(){
+  if (state.solved) return;
+  if (state.bloodInDropper && !state.bloodReady){
+    showToast('血色已经在滴管里了，板上倒不倒无所谓', 1800);
+  }
+  state.ops++;
+  state.slots = [null, null];
+  state.mixed = null;
+  state.bloodReady = false;
+  setWell('A', '#efece0');
+  setWell('B', '#efece0');
+  setMixColor('#efece0');
+  $('#mixTxt').textContent = '混合结果';
+  beep('tap');
+  showToast('倒掉了，点滴板空了', 1600);
+  updateHud(); renderTray(); updatePings();
+}
+function tapDropper(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.bloodInDropper){
+    showToast('滴管里已经吸着血色了，去点门的玻璃窗', 1800);
+    return;
+  }
+  if (!state.bloodReady){
+    showToast(state.mixed === 'faded' ? '血色被铁粉褪掉了，倒掉重配一次' : '滴管是空的——先配出血红的液体', 2200);
+    return;
+  }
+  state.bloodInDropper = true;
+  state.bloodReady = false;
+  state.slots = [null, null];
+  state.mixed = null;
+  setWell('A', '#efece0');
+  setWell('B', '#efece0');
+  setMixColor('#efece0');
+  $('#mixTxt').textContent = '混合结果';
+  $('#dropperBlood').setAttribute('opacity', '1');
+  $('#dropperTxt').textContent = '吸着血色';
+  $('#dropperTxt').setAttribute('fill', '#ff9a9a');
+  var f = FIND.d2;
+  showResultSheet('d2', f.title, f.text, f.eq[0]);
+  updateHud(); renderTray(); updatePings();
+}
+function tapLock(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.lockLit){ showToast('窗已经亮了，推插销吧', 1600); return; }
+  if (!state.bloodInDropper){
+    showToast('玻璃窗空着——得用滴管滴入真血色', 2200);
+    return;
+  }
+  state.lockLit = true;
+  $('#scene').classList.add('lit');
+  $('#dropperBlood').setAttribute('opacity', '0');
+  $('#dropperTxt').textContent = '空';
+  $('#dropperTxt').setAttribute('fill', '#8fc0b0');
+  beep('found');
+  var f = FIND.d3;
+  showResultSheet('d3', f.title, f.text, f.eq[0]);
+  updateHud(); renderTray(); updatePings();
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (!state.lockLit){
+    beep('wrong');
+    showToast('玻璃窗还没亮——插销推不动', 2000);
+    return;
+  }
+  var f = FIND.d4;
+  grant('d4');
+  beep('unlock');
+  showToast('咔哒——门开了', 2000);
+  startOpen();
+  updateHud(); renderTray();
+}
+function tapDoor(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  showToast(state.lockLit ? '窗亮了，推插销' : '门认血色——先把真血色滴进玻璃窗', 1900);
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  setTimeout(function(){
+    $('#scene').classList.add('solved');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['01-07'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。乱试、乱搭，也许会有。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '配液行家' : (normal >= 3 ? '辨铁好手' : '半路出家');
+  if (secrets >= 2) grade += ' · 民间科学家';
+  else if (secrets >= 1) grade += ' · 有点东西';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml = n ? state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('')
+    : '<div class="find locked"><div class="ftext">门开了——下次试试亲手配出血色，看点真的现象。</div></div>';
+  $('#endCard').innerHTML =
+    '<div class="tagline">01 车间 · 第 7 门</div>' +
+    '<div class="endtitle">门开了！</div>' +
+    '<p class="story">玻璃窗还亮着血红。门后是一排容量瓶、烧杯和一根玻璃棒，架上贴着张字条。</p>' +
+    '<p class="story">「下一道门，亲手配一杯<b style="color:#ffe0a3">刚刚好</b>的溶液——浓度差一点，就不算数。<br>这楼里，差一点，就是差很多。—— 老张」</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="01-08.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：试剂库 · 配制溶液 →</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">返回厂区地图</a>' +
+    '<p class="fineprint">再探索一次时，四瓶试剂的摆放顺序会重新打乱。<br>游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 86px ' + F;
+  g.fillText('血色破门', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('试剂库 C1 · 铁盐检验 · 三价铁的专属血红', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  var line = st.secrets >= 2 ? '“二价不显、铁粉能褪，都试出来了。行。”'
+    : (st.normal >= 4 ? '“血红认三价铁——利索。”'
+    : (st.normal >= 3 ? '“门开了，可二价铁为什么不显色，你没细究。”'
+    : '“蒙对了？下次亲手配一回血色看看。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 972);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1040);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_01-07.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function restart(){
+  state.slots = [null, null];
+  state.mixed = null;
+  state.bloodReady = false;
+  state.bloodInDropper = false;
+  state.lockLit = false;
+  state.x1done = false;
+  state.x2done = false;
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+  setWell('A', '#efece0'); setWell('B', '#efece0');
+  setMixColor('#efece0');
+  $('#mixTxt').textContent = '混合结果';
+  $('#dropperBlood').setAttribute('opacity', '0');
+  $('#dropperTxt').textContent = '空';
+  $('#dropperTxt').setAttribute('fill', '#8fc0b0');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  shuffleSlots();
+  closeAllWraps();
+  $('#endWrap').classList.remove('open');
+  renderTray(); updateHud();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('四瓶重新摆过了——再来一遍', 2000);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'bottle') tapBottle(el.dataset.p);
+  else if (act === 'plate') showToast('点滴板：点上面的瓶子往孔里滴，两孔都满自动混合', 1900);
+  else if (act === 'dump') dumpPlate();
+  else if (act === 'dropper') tapDropper();
+  else if (act === 'lock') tapLock();
+  else if (act === 'latch') tapLatch();
+  else if (act === 'door') tapDoor();
+});
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === sheetWrap) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+});
+
+/* init */
+shuffleSlots();
+renderTray(); updateHud();
+})();
+</script>
+</body>
+</html>
