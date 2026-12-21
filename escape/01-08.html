@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>试剂库 · 配制溶液 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+.lampglow{animation:flick 6s infinite}
+@keyframes flick{0%,100%{opacity:.9}46%{opacity:.9}48%{opacity:.32}50%{opacity:.82}62%{opacity:.5}64%{opacity:.9}}
+
+/* 液面升降 / 溶液 */
+#solution{transition:y .35s ease,height .35s ease}
+#meniscus{transition:d .35s ease}
+/* 视线 */
+#sight{transition:y1 .3s,y2 .3s}
+.eyeIcon.sel .eyeRing{stroke:#f2b34a;stroke-width:2.6}
+.eyeIcon.sel .eyeLbl{fill:#ffe0a3}
+/* 眼位图标 hover */
+.eyeIcon:hover{filter:brightness(1.18)}
+/* 表盘指针 */
+#meterNeedle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 注液成功门开 */
+#doorPanel{transition:transform .8s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-24px)}
+#doorLight{opacity:0;transition:opacity .5s .45s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingDoor{display:none}
+/* 摇匀动画 */
+#scene.shaking #flaskGroup{animation:shake .6s ease-in-out}
+@keyframes shake{0%,100%{transform:none}20%{transform:rotate(-9deg)}45%{transform:rotate(9deg)}70%{transform:rotate(-6deg)}88%{transform:rotate(4deg)}}
+
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:12px;color:#7fa396;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:13px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 试剂库 C1</div>
+        <div class="h2" id="hudSub">配一杯刚刚好的溶液——差一点就不算数</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="试剂库实验台：中央大容量瓶、左侧眼位切换、右侧电导感应锁门">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#17392f"/>
+          <stop offset="1" stop-color="#0d221d"/>
+        </linearGradient>
+        <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0c1d18"/>
+          <stop offset="1" stop-color="#07120f"/>
+        </linearGradient>
+        <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffd98a" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="coneG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe1a1" stop-opacity=".4"/>
+          <stop offset="1" stop-color="#ffe1a1" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="benchG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2f4740"/>
+          <stop offset="1" stop-color="#1b2d28"/>
+        </linearGradient>
+        <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#cfeae0" stop-opacity=".10"/>
+          <stop offset=".5" stop-color="#eaf7f2" stop-opacity=".22"/>
+          <stop offset="1" stop-color="#cfeae0" stop-opacity=".08"/>
+        </linearGradient>
+        <!-- 容量瓶内腔 clip -->
+        <clipPath id="flaskClip">
+          <path d="M182,132 L182,236 Q182,252 167,264 Q144,284 144,332 Q144,414 195,414 Q246,414 246,332 Q246,284 223,264 Q208,252 208,236 L208,132 Z"/>
+        </clipPath>
+      </defs>
+
+      <!-- 墙 / 地 -->
+      <rect x="0" y="0" width="400" height="388" fill="url(#wallG)"/>
+      <polygon points="0,388 400,388 400,560 0,560" fill="url(#floorG)"/>
+      <line x1="0" y1="388" x2="400" y2="388" stroke="#2c4f46" stroke-width="2" opacity=".7"/>
+
+      <!-- 吊灯 -->
+      <line x1="200" y1="16" x2="200" y2="27" stroke="#3a5a52" stroke-width="2"/>
+      <rect x="164" y="25" width="72" height="9" rx="4" fill="#22352f" stroke="#35534b" stroke-width="1"/>
+      <rect x="151" y="32" width="98" height="8" rx="4" fill="#ffe4a6"/>
+      <polygon points="151,40 249,40 330,388 70,388" fill="url(#coneG)"/>
+      <ellipse class="lampglow" cx="200" cy="36" rx="150" ry="22" fill="url(#glowG)"/>
+
+      <!-- 老张检修牌（配方条） -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="16" y="52" width="188" height="60" fill="#ffffff" fill-opacity="0"/>
+        <rect x="20" y="56" width="180" height="52" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
+        <text x="110" y="72" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配方条</text>
+        <text x="110" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b3f26">100 mL　0.100 mol/L　CuSO₄</text>
+        <text x="28" y="102" font-size="7" fill="#8a7d5a">眼睛跟刻度线一般高。差一点，不算数。—— 张</text>
+      </g>
+
+      <!-- ===== 中央大容量瓶 ===== -->
+      <g id="flaskGroup">
+        <!-- 瓶身玻璃底 -->
+        <path d="M182,132 L182,236 Q182,252 167,264 Q144,284 144,332 Q144,414 195,414 Q246,414 246,332 Q246,284 223,264 Q208,252 208,236 L208,132 Z"
+              fill="url(#glassG)" stroke="#a9d8c9" stroke-width="2"/>
+        <!-- 溶液（clip 内，y/height 由 JS 控） -->
+        <g clip-path="url(#flaskClip)">
+          <rect id="solution" x="140" y="414" width="112" height="0" fill="#2f8fd6" opacity=".78"/>
+          <rect id="solutionShine" x="150" y="414" width="10" height="0" fill="#bfe6ff" opacity=".22"/>
+        </g>
+        <!-- 凹液面高光弧 -->
+        <path id="meniscus" d="M182,414 Q195,420 208,414" fill="none" stroke="#bfe6ff" stroke-width="2" opacity=".9"/>
+        <!-- 瓶颈刻度线 -->
+        <line x1="180" y1="190" x2="210" y2="190" stroke="#ffd27a" stroke-width="2"/>
+        <text x="214" y="193" font-size="9" font-weight="700" fill="#ffd27a">刻度</text>
+        <!-- 瓶口 -->
+        <rect x="178" y="126" width="34" height="9" rx="3" fill="#507a6d" stroke="#a9d8c9" stroke-width="1.4"/>
+        <text x="195" y="440" text-anchor="middle" font-size="8.5" fill="#8fc0b0" letter-spacing="2">100 mL 容量瓶</text>
+      </g>
+
+      <!-- ===== 左侧：眼位切换（俯 / 平 / 仰） ===== -->
+      <text x="66" y="170" text-anchor="middle" font-size="8" fill="#8fc0b0" letter-spacing="1">眼 位</text>
+      <!-- 视线虚线（JS 更新端点） -->
+      <line id="sight" x1="112" y1="290" x2="195" y2="414" stroke="#f2b34a" stroke-width="1.4" stroke-dasharray="4 5" opacity=".8" pointer-events="none"/>
+
+      <g class="hot eyeIcon" data-act="eye" data-e="down">
+        <rect class="hit" x="18" y="186" width="96" height="44" fill="#ffffff" fill-opacity="0"/>
+        <circle class="eyeRing" cx="40" cy="208" r="15" fill="#123028" stroke="#3f6b60" stroke-width="1.6"/>
+        <path d="M30 208 Q40 199 50 208 Q40 217 30 208 Z" fill="#cfe4dc"/>
+        <circle cx="40" cy="208" r="3.2" fill="#1b3a32"/>
+        <line x1="30" y1="198" x2="50" y2="202" stroke="#8fb0a4" stroke-width="1"/>
+        <text class="eyeLbl" x="64" y="212" font-size="12" font-weight="700" fill="#cfe4dc">俯视</text>
+      </g>
+      <g class="hot eyeIcon" data-act="eye" data-e="flat">
+        <rect class="hit" x="18" y="268" width="96" height="44" fill="#ffffff" fill-opacity="0"/>
+        <circle class="eyeRing" cx="40" cy="290" r="15" fill="#123028" stroke="#3f6b60" stroke-width="1.6"/>
+        <path d="M30 290 Q40 281 50 290 Q40 299 30 290 Z" fill="#cfe4dc"/>
+        <circle cx="40" cy="290" r="3.2" fill="#1b3a32"/>
+        <line x1="28" y1="290" x2="52" y2="290" stroke="#8fb0a4" stroke-width="1"/>
+        <text class="eyeLbl" x="64" y="294" font-size="12" font-weight="700" fill="#cfe4dc">平视</text>
+      </g>
+      <g class="hot eyeIcon" data-act="eye" data-e="up">
+        <rect class="hit" x="18" y="350" width="96" height="44" fill="#ffffff" fill-opacity="0"/>
+        <circle class="eyeRing" cx="40" cy="372" r="15" fill="#123028" stroke="#3f6b60" stroke-width="1.6"/>
+        <path d="M30 372 Q40 363 50 372 Q40 381 30 372 Z" fill="#cfe4dc"/>
+        <circle cx="40" cy="372" r="3.2" fill="#1b3a32"/>
+        <line x1="30" y1="378" x2="50" y2="382" stroke="#8fb0a4" stroke-width="1"/>
+        <text class="eyeLbl" x="64" y="376" font-size="12" font-weight="700" fill="#cfe4dc">仰视</text>
+      </g>
+      <text x="66" y="414" text-anchor="middle" font-size="7.5" fill="#6f9488">眼睛放平，看得才准</text>
+
+      <!-- ===== 底部工具列 ===== -->
+      <!-- 烧杯（溶解） -->
+      <g class="hot" data-act="beaker">
+        <rect class="hit" x="16" y="462" width="74" height="84" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingBeaker" cx="53" cy="500" r="26"/>
+        <text x="53" y="476" text-anchor="middle" font-size="8" fill="#8fc0b0">烧杯</text>
+        <path d="M30 486 L34 530 Q53 534 72 530 L76 486 Z" fill="#cdeee2" fill-opacity=".12" stroke="#8fc4b3" stroke-width="1.4"/>
+        <path id="beakerLiq" d="M34 512 L35 529 Q53 533 71 529 L72 512 Z" fill="#d9a52a" opacity=".7"/>
+        <text id="beakerTxt" x="53" y="523" text-anchor="middle" font-size="7.5" fill="#e8f3ee">胆矾</text>
+      </g>
+      <!-- 玻璃棒（引流） -->
+      <g class="hot" data-act="rod">
+        <rect class="hit" x="100" y="462" width="58" height="84" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingRod" cx="129" cy="502" r="24"/>
+        <text x="129" y="476" text-anchor="middle" font-size="8" fill="#8fc0b0">玻璃棒</text>
+        <rect x="124" y="486" width="6" height="42" rx="3" fill="#bcd9cf" fill-opacity=".7" stroke="#8fc4b3" stroke-width="1"/>
+        <text x="129" y="540" text-anchor="middle" font-size="7" fill="#8fc0b0">引流</text>
+      </g>
+      <!-- 洗瓶 -->
+      <g class="hot" data-act="wash">
+        <rect class="hit" x="168" y="462" width="58" height="84" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingWash" cx="197" cy="502" r="24"/>
+        <text x="197" y="476" text-anchor="middle" font-size="8" fill="#8fc0b0">洗瓶</text>
+        <rect x="184" y="490" width="26" height="36" rx="5" fill="#7fb8d0" fill-opacity=".35" stroke="#8fc4b3" stroke-width="1.4"/>
+        <rect x="192" y="482" width="9" height="10" rx="2" fill="#4d7f92"/>
+        <text x="197" y="540" text-anchor="middle" font-size="7" fill="#8fc0b0">加水/洗</text>
+      </g>
+      <!-- 胶头滴管（微调） -->
+      <g class="hot" data-act="dropper">
+        <rect class="hit" x="236" y="462" width="58" height="84" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingDropper" cx="265" cy="502" r="24"/>
+        <text x="265" y="476" text-anchor="middle" font-size="8" fill="#8fc0b0">滴管</text>
+        <rect x="261" y="488" width="8" height="30" rx="3" fill="#bcd9cf" fill-opacity=".7" stroke="#8fc4b3" stroke-width="1"/>
+        <rect x="259" y="484" width="12" height="8" rx="3" fill="#7fa89a"/>
+        <path d="M261 518 L265 528 L269 518 Z" fill="#bcd9cf" fill-opacity=".5"/>
+        <text x="265" y="540" text-anchor="middle" font-size="7" fill="#8fc0b0">逐滴</text>
+      </g>
+
+      <!-- 摇匀（瓶塞） -->
+      <g class="hot" data-act="shake">
+        <rect class="hit" x="300" y="464" width="88" height="34" fill="#ffffff" fill-opacity="0"/>
+        <rect x="302" y="468" width="84" height="26" rx="6" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
+        <text x="344" y="485" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">塞塞·摇匀</text>
+      </g>
+      <!-- 倒掉重配 -->
+      <g class="hot" data-act="dump">
+        <rect class="hit" x="300" y="506" width="88" height="34" fill="#ffffff" fill-opacity="0"/>
+        <rect x="302" y="510" width="84" height="26" rx="6" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
+        <text x="344" y="527" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">倒掉重配</text>
+      </g>
+
+      <!-- ===== 电导感应锁门（右侧） ===== -->
+      <g class="hot" data-act="door">
+        <rect class="hit" x="300" y="118" width="94" height="330" fill="#ffffff" fill-opacity="0"/>
+        <rect x="304" y="120" width="88" height="326" rx="5" fill="#1b3a32" stroke="#37635a" stroke-width="2.5"/>
+        <rect id="doorLight" x="311" y="127" width="74" height="312" rx="3" fill="#ffe9b0"/>
+        <g id="doorPanel">
+          <rect x="311" y="127" width="74" height="312" rx="3" fill="#16302a" stroke="#2a4f46" stroke-width="1.5"/>
+          <text x="348" y="145" text-anchor="middle" font-size="8" font-weight="700" fill="#ffd7a3">电导感应锁</text>
+
+          <!-- 浓度表盘 -->
+          <rect x="316" y="156" width="64" height="54" rx="5" fill="#0b1a16" stroke="#3f6b60" stroke-width="1.4"/>
+          <path d="M322 196 Q348 168 374 196" fill="none" stroke="#2f5a4e" stroke-width="1.5"/>
+          <!-- 刻度 -->
+          <line x1="322" y1="196" x2="322" y2="201" stroke="#6f9488" stroke-width="1"/>
+          <line x1="348" y1="178" x2="348" y2="183" stroke="#ffd27a" stroke-width="1.4"/>
+          <line x1="374" y1="196" x2="374" y2="201" stroke="#6f9488" stroke-width="1"/>
+          <g id="meterNeedle">
+            <line x1="348" y1="197" x2="348" y2="180" stroke="#ff8a5c" stroke-width="2"/>
+            <circle cx="348" cy="197" r="3" fill="#ff8a5c"/>
+          </g>
+          <text id="meterVal" x="348" y="206" text-anchor="middle" font-size="10" font-weight="700" fill="#ffe0a3">——</text>
+          <text x="348" y="217" text-anchor="middle" font-size="7" fill="#8fc0b0">mol/L</text>
+
+          <!-- 注液口 -->
+          <g class="hot" data-act="port">
+            <rect class="hit" x="316" y="228" width="64" height="52" fill="#ffffff" fill-opacity="0"/>
+            <circle class="ping" id="pingPort" cx="348" cy="254" r="26"/>
+            <rect x="322" y="234" width="52" height="40" rx="4" fill="#2a2620" stroke="#8f8259" stroke-width="1.6"/>
+            <path d="M330 244 L366 244" stroke="#4a4638" stroke-width="2"/>
+            <text id="portTxt" x="348" y="260" text-anchor="middle" font-size="8" fill="#ffd7a3">倒入配好的溶液</text>
+            <text x="348" y="270" text-anchor="middle" font-size="7" fill="#8fc0b0">点此注液</text>
+          </g>
+
+          <!-- 插销 -->
+          <g class="hot" data-act="latch">
+            <rect class="hit" x="318" y="318" width="60" height="30" fill="#ffffff" fill-opacity="0"/>
+            <rect x="322" y="322" width="52" height="22" rx="5" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
+            <text x="348" y="337" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">推插销 ▶</text>
+          </g>
+
+          <text x="348" y="372" text-anchor="middle" font-size="7.5" fill="#8fc0b0">浓度对了，门自认</text>
+        </g>
+        <circle class="ping" id="pingDoor" cx="348" cy="254" r="40"/>
+      </g>
+
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">01 车间 · 第 8 门</div>
+      <div class="ctitle">试剂库 · 配制溶液</div>
+      <p class="story">门嵌着一台<b style="color:#ffe0a3">电导感应锁</b>，桌上压着老张的配方条：<b style="color:#ffe0a3">100 mL、0.100 mol/L 的硫酸铜溶液</b>。</p>
+      <p class="story">「这楼里，差一点就是差很多。配得不准，门不认。」台上有容量瓶、烧杯、玻璃棒、洗瓶和滴管。</p>
+      <div class="tip">💡 依次点烧杯（溶解）→ 玻璃棒（引流转移）→ 洗瓶（洗烧杯 2 次）→ 选眼位、加水定容 → 塞塞摇匀 → 注液。定容时眼睛要跟刻度线一般高——俯视仰视都会差一点。台上的东西都能乱试，错了不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var state = {
+  phase: 'dissolve',   // dissolve -> transfer -> wash -> fill -> pour -> (open)
+  dissolved: false,
+  transferred: false,
+  washes: 0,           // 洗涤次数 0..2
+  eye: 'flat',         // down | flat | up
+  fill: 0,             // 视觉液面等效 mL，100 = 刻度线，可过线到 115
+  fixed: false,        // 是否已摇匀锁定
+  conc: null,          // 计算出的浓度
+  poured: false,
+  readyToOpen: false,  // 浓度达标，等推插销
+  shaking: false,
+  solving: false, solved: false, started: false,
+  ops: 0, found: [], t0: 0, tEnd: 0
+};
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+
+var FIND = {
+  d1: {title:'胆矾溶成蓝',
+    text:'老张已经称好了胆矾。倒进烧杯、加水一搅，黄色的胆矾慢慢化开，成了一杯透亮的蓝——还记得第 6 门烤白的那包粉吗？蓝色，正是它重新结合水的样子。溶液配制，第一步永远是先把溶质好好溶了。',
+    eq:['CuSO₄·5H₂O 溶于水 → CuSO₄ 溶液（蓝色）']},
+  d2: {title:'一滴不落的转移',
+    text:'玻璃棒靠着烧杯嘴，溶液顺着棒子流进容量瓶——这叫引流。老张在旁边敲桌子：「烧杯和玻璃棒还得冲洗 2～3 次，洗液一起倒进去！少洗一次，溶质留在杯壁上，浓度就淡了。」',
+    eq:['玻璃棒引流 + 洗涤烧杯/玻璃棒 2～3 次，洗液转入容量瓶']},
+  d3: {title:'平视，对线',
+    text:'加水接近刻度线，改用滴管逐滴加。眼睛蹲到和刻度线一般高——平视，盯着凹液面的最低点，正好切在线上。不多一滴，不少一滴。这才是真正的 100 mL。',
+    eq:['定容：平视，凹液面最低点与刻度线相切 → V = 100 mL']},
+  d4: {title:'浓度刚刚好',
+    text:'把配好的溶液倒进电导感应锁——指针稳稳停在 0.100，锁「咔哒」一声认了。老张说得对：差一点，就不算数；做对了，门自己认。',
+    eq:['c = n / V = 0.0100 mol ÷ 0.100 L = 0.100 mol/L']},
+  x1: {title:'俯视仰视，差一点',
+    text:'你盯着液面：俯视的时候，看着切到线了，其实水还差一截——体积偏小，浓度就偏高；仰视反过来，看着到线，水早加多了——体积偏大，浓度偏低。眼睛不放平，配出来的就不是那个数。',
+    eq:['俯视定容 → V 偏小 → c 偏高；仰视定容 → V 偏大 → c 偏低']},
+  x2: {title:'过线了，只能重配',
+    text:'手一抖，凹液面越过刻度线了。老张把牌子翻过来：「吸出来没用——吸走的是溶液，溶质也跟着走了，浓度已经不对。倒掉重来。」定容过线，唯一的办法就是重配。',
+    eq:['加水超过刻度线 → 无法补救，必须重新配制']}
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+/* ---------- 液面 / 表盘 ---------- */
+function liquidY(){ return 414 - state.fill * 2.24; } // fill0->414, fill100->190
+function calcConc(){
+  var vol = state.fill;
+  if (state.eye === 'down') vol -= 12;       // 俯视：实际水少
+  else if (state.eye === 'up') vol += 12;    // 仰视：实际水多
+  if (vol < 30) vol = 30;
+  var nFactor = 1 - (2 - state.washes) * 0.06; // 洗涤不足 → 溶质损失
+  return 0.100 * nFactor * (100 / vol);
+}
+function renderLevel(){
+  var ly = liquidY();
+  if (ly < 150) ly = 150;
+  $('#solution').setAttribute('y', ly);
+  $('#solution').setAttribute('height', Math.max(0, 414 - ly));
+  $('#solutionShine').setAttribute('y', ly);
+  $('#solutionShine').setAttribute('height', Math.max(0, 414 - ly));
+  $('#meniscus').setAttribute('d', 'M182,' + ly + ' Q195,' + (ly + 6) + ' 208,' + ly);
+  var eyeY = state.eye === 'down' ? 208 : state.eye === 'up' ? 372 : 290;
+  $('#sight').setAttribute('x1', 112);
+  $('#sight').setAttribute('y1', eyeY);
+  $('#sight').setAttribute('x2', 195);
+  $('#sight').setAttribute('y2', ly);
+  ['down','flat','up'].forEach(function(e){
+    var el = document.querySelector('[data-act="eye"][data-e="' + e + '"]');
+    if (el) el.classList.toggle('sel', state.eye === e);
+  });
+  // 表盘指针：conc 0.080..0.120 -> 角度 -46..+46
+  var c = state.conc;
+  var needle = $('#meterNeedle');
+  if (c == null){
+    needle.setAttribute('transform', 'rotate(0)');
+    $('#meterVal').textContent = '——';
+    $('#meterVal').setAttribute('fill', '#ffe0a3');
+  } else {
+    var ang = Math.max(-46, Math.min(46, (c - 0.100) * 2300));
+    needle.setAttribute('transform', 'rotate(' + ang + ')');
+    $('#meterVal').textContent = c.toFixed(3);
+    var ok = Math.abs(c - 0.100) <= 0.002;
+    $('#meterVal').setAttribute('fill', ok ? '#7fe0a8' : '#ff9a8a');
+  }
+}
+
+/* ---------- hud / tray ---------- */
+function phaseDesc(){
+  switch(state.phase){
+    case 'dissolve': return state.dissolved ? '溶解好了 · 该转移' : '点烧杯：溶解胆矾';
+    case 'transfer': return '点玻璃棒：引流转移';
+    case 'wash': return '点洗瓶洗烧杯 ' + state.washes + '/2 次';
+    case 'fill': return '选眼位 · 加水定容';
+    case 'pour': return '已摇匀 · 去注液';
+    default: return '门开了';
+  }
+}
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#hudSub').textContent = state.solved ? '浓度对了，下一间在门后' : phaseDesc();
+  updatePings();
+}
+function updatePings(){
+  var p = state.phase;
+  var m = {
+    pingBeaker: p === 'dissolve',
+    pingRod: p === 'transfer',
+    pingWash: p === 'wash' || p === 'fill',
+    pingDropper: p === 'fill',
+    pingPort: p === 'pour',
+    pingDoor: !state.solved
+  };
+  Object.keys(m).forEach(function(k){
+    var el = document.getElementById(k);
+    if (el) el.classList.toggle('off', !m[k]);
+  });
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  chips += '<span class="chip' + (state.dissolved ? ' on' : '') + '">溶解 · ' + (state.dissolved ? '好了' : '未做') + '</span>';
+  chips += '<span class="chip' + (state.washes >= 2 ? ' on' : '') + '">洗涤 · ' + state.washes + '/2</span>';
+  chips += '<span class="chip' + (state.fixed ? ' on' : '') + '">定容 · ' + (state.fixed ? state.fill.toFixed(0) + ' mL' : state.fill.toFixed(0) + ' mL') + '</span>';
+  chips += '<span class="chip' + (state.fixed ? ' on' : '') + '">眼位 · ' + (state.eye==='down'?'俯视':state.eye==='up'?'仰视':'平视') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>配方条</b><br>100 mL　0.100 mol/L　CuSO₄ 溶液<br>眼睛跟刻度线一般高。差一点，不算数。</div>' +
+    '<p class="shentxt">牌背还有一行小字：「胆矾先溶、玻璃棒引流、烧杯洗两遍，最后平视定容。哪一步偷懒，浓度都会偏。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id, title, text, eq){
+  openSheet(
+    '<div class="sheetTitle">' + title + '</div>' +
+    '<p class="shentxt">' + text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 流程操作 ---------- */
+function tapBeaker(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  if (state.phase !== 'dissolve'){
+    showToast(state.dissolved ? '胆矾早溶好了——去点玻璃棒引流' : '', 1600);
+    return;
+  }
+  state.ops++;
+  state.dissolved = true;
+  state.phase = 'transfer';
+  $('#beakerLiq').setAttribute('fill', '#2f8fd6');
+  $('#beakerTxt').textContent = '蓝溶液';
+  $('#beakerTxt').setAttribute('fill', '#eaf7ff');
+  beep('pour');
+  var f = FIND.d1;
+  showResultSheet('d1', f.title, f.text, f.eq[0]);
+  // 溶液进瓶一点底
+  state.fill = 8;
+  renderLevel(); updateHud(); renderTray();
+}
+function tapRod(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.phase === 'dissolve'){ showToast('先把胆矾溶了——点烧杯', 1800); return; }
+  if (state.phase !== 'transfer'){
+    showToast(state.transferred ? '已经引流转移好了——接下来洗烧杯' : '', 1600);
+    return;
+  }
+  state.transferred = true;
+  state.phase = 'wash';
+  state.fill = 18;
+  beep('pour');
+  var f = FIND.d2;
+  showResultSheet('d2', f.title, f.text, f.eq[0]);
+  renderLevel(); updateHud(); renderTray();
+  showToast('溶液引流进瓶了——用洗瓶冲洗烧杯 2 次', 2000);
+}
+function tapWash(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.phase === 'dissolve'){ showToast('先把胆矾溶了——点烧杯', 1800); return; }
+  if (state.phase === 'transfer'){ showToast('先引流转移——点玻璃棒', 1800); return; }
+  // wash / fill 阶段都可用洗瓶
+  if (state.phase === 'wash'){
+    state.washes = Math.min(2, state.washes + 1);
+    state.fill += 6;
+    beep('pour');
+    if (state.washes >= 2){
+      state.phase = 'fill';
+      showToast('洗够了 2 次，洗液都进瓶了——现在选眼位、加水定容', 2400);
+    } else {
+      showToast('第 1 次冲洗，洗液要一起倒进瓶里——再洗 1 次', 2200);
+    }
+    renderLevel(); updateHud(); renderTray();
+    return;
+  }
+  if (state.phase === 'fill'){
+    if (state.fixed){ showToast('已经摇匀了——去注液，或者倒掉重配', 1800); return; }
+    state.fill = Math.min(116, state.fill + 20);
+    beep('pour');
+    if (state.fill > 100) showToast('液面过线了！——这杯得倒掉重配', 2000);
+    else if (state.fill > 82) showToast('接近刻度线了，换滴管逐滴加更稳', 1900);
+    renderLevel(); updateHud(); renderTray();
+    return;
+  }
+  if (state.phase === 'pour'){ showToast('摇匀了——去注液口，或倒掉重配', 1800); return; }
+}
+function tapDropper(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.phase !== 'fill'){
+    showToast('定容阶段才用滴管——先溶解、转移、洗烧杯', 1900);
+    return;
+  }
+  if (state.fixed){ showToast('已经摇匀了——去注液，或倒掉重配', 1800); return; }
+  state.fill = Math.min(116, state.fill + 5);
+  beep('tap');
+  if (state.fill > 100) showToast('过线了！——倒掉重配吧', 1900);
+  renderLevel(); updateHud(); renderTray();
+}
+function tapEye(e){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.fixed){ showToast('摇匀后改眼位没用了——倒掉重配', 1800); return; }
+  state.eye = e;
+  beep('tap');
+  showToast('眼位：' + (e==='down'?'俯视（看着到线，其实水少）':e==='up'?'仰视（看着到线，其实水多）':'平视（看得准）'), 2000);
+  renderLevel(); updateHud(); renderTray();
+}
+function tapShake(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.phase !== 'fill'){
+    showToast('还没定容——先溶解、转移、洗涤、加水', 1900);
+    return;
+  }
+  if (state.fixed){ showToast('摇过了——去注液口', 1600); return; }
+  state.fixed = true;
+  state.conc = calcConc();
+  state.phase = 'pour';
+  // 摇匀动画
+  $('#scene').classList.add('shaking');
+  setTimeout(function(){ $('#scene').classList.remove('shaking'); }, 650);
+  beep('tap');
+  showToast('塞上塞子倒转摇匀——去注液口看浓度', 2200);
+  renderLevel(); updateHud(); renderTray();
+}
+function tapPort(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.phase !== 'pour'){
+    showToast('先配好、摇匀，再倒进这里', 1900);
+    return;
+  }
+  if (state.poured){ showToast('已经注过了——看表盘', 1600); return; }
+  state.poured = true;
+  var c = state.conc;
+  beep('pour');
+  showToast('注入电导锁——表盘读数 ' + c.toFixed(3), 2000);
+  renderLevel();
+
+  setTimeout(function(){
+    var ok = Math.abs(c - 0.100) <= 0.002;
+    if (ok){
+      grant('d3');
+      state.readyToOpen = true;
+      $('#scene').classList.add('lit');
+      $('#portTxt').textContent = '0.100 · 锁认了';
+      $('#portTxt').setAttribute('fill', '#7fe0a8');
+      beep('found');
+      showToast('表盘停在 0.100——锁认了，推插销', 2400);
+      updateHud(); renderTray();
+    } else {
+      beep('wrong');
+      var why = '';
+      if (state.washes < 2) why = '烧杯没洗干净，溶质丢了——浓度偏低。';
+      else if (state.fill > 100) why = '液面过线了，这杯只能重配。';
+      else if (state.eye === 'down') why = '俯视惹的祸——看着到线，水其实少了，浓度偏高。';
+      else if (state.eye === 'up') why = '仰视惹的祸——看着到线，水其实多了，浓度偏低。';
+      else why = '差了一点——水面没正好切在刻度线上。';
+      if (state.eye !== 'flat') grant('x1');
+      if (state.fill > 100) grant('x2');
+      showToast('锁不认：' + why + ' 点「倒掉重配」再来', 3000);
+      // 退回定容阶段，保留已溶解/已转移/已洗涤
+      state.phase = 'fill';
+      state.fixed = false;
+      state.poured = false;
+      state.conc = null;
+      renderLevel(); updateHud(); renderTray();
+    }
+  }, 650);
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (!state.readyToOpen){
+    beep('wrong');
+    showToast('插销纹丝不动——浓度没到 0.100，锁不认', 2200);
+    return;
+  }
+  var f = FIND.d4;
+  grant('d4');
+  beep('unlock');
+  showToast('咔哒——门开了', 2000);
+  startOpen();
+  updateHud(); renderTray();
+}
+function tapDump(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  state.fill = state.transferred ? 18 : (state.dissolved ? 8 : 0);
+  state.fixed = false;
+  state.conc = null;
+  state.poured = false;
+  state.readyToOpen = false;
+  $('#scene').classList.remove('lit');
+  $('#portTxt').textContent = '倒入配好的溶液';
+  $('#portTxt').setAttribute('fill', '#ffd7a3');
+  renderLevel();
+  // 洗涤也清零（这杯倒了重来）
+  state.washes = 0;
+  state.phase = state.transferred ? 'wash' : (state.dissolved ? 'transfer' : 'dissolve');
+  beep('pour');
+  showToast('倒掉了——从' + (state.phase==='wash'?'洗烧杯':'这一步') + '重新来', 2000);
+  renderLevel(); updateHud(); renderTray();
+}
+function tapDoor(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  showToast(state.phase==='pour' ? '倒进注液口看浓度' : '门认浓度——先把溶液配到位', 1900);
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  setTimeout(function(){
+    $('#scene').classList.add('solved');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['01-08'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。乱试、乱配，也许会有。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '配液行家' : (normal >= 3 ? '容量瓶学徒' : '半路出家');
+  if (secrets >= 2) grade += ' · 民间科学家';
+  else if (secrets >= 1) grade += ' · 有点东西';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml = n ? state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('')
+    : '<div class="find locked"><div class="ftext">门开了——下次试试亲手配一瓶，看点真的现象。</div></div>';
+  $('#endCard').innerHTML =
+    '<div class="tagline">01 车间 · 第 8 门</div>' +
+    '<div class="endtitle">门开了！</div>' +
+    '<p class="story">表盘还停在 0.100。门后是一条长长的试剂架，最里头立着几只<b style="color:#ffe0a3">滴瓶</b>，旁边压着一张新字条。</p>' +
+    '<p class="story">「下一道门，看不见的酸和碱，得靠几滴<b style="color:#ffe0a3">指示剂</b>现出原形。有的变红，有的变蓝——认错了，门可不认。—— 老张」</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="01-09.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：试剂库 · 酸碱指示剂 →</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">返回厂区地图</a>' +
+    '<p class="fineprint">再探索一次时，从溶解重新开始；台上的东西都能乱试。<br>游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 86px ' + F;
+  g.fillText('刚刚好', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('试剂库 C1 · 配制溶液 · 平视定容 0.100 mol/L', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  var line = st.secrets >= 2 ? '“俯视仰视、过线重配，都试出来了。行。”'
+    : (st.normal >= 4 ? '“浓度 0.100，利索。”'
+    : (st.normal >= 3 ? '“门开了，可眼睛为什么放平，你没细究。”'
+    : '“蒙对了？下次亲手平视定一回。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 972);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1040);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_01-08.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function restart(){
+  state.phase = 'dissolve';
+  state.dissolved = false;
+  state.transferred = false;
+  state.washes = 0;
+  state.eye = 'flat';
+  state.fill = 0;
+  state.fixed = false;
+  state.conc = null;
+  state.poured = false;
+  state.readyToOpen = false;
+  state.shaking = false;
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#beakerLiq').setAttribute('fill', '#d9a52a');
+  $('#beakerTxt').textContent = '胆矾';
+  $('#beakerTxt').setAttribute('fill', '#e8f3ee');
+  $('#scene').setAttribute('class', '');
+  $('#portTxt').textContent = '倒入配好的溶液';
+  $('#portTxt').setAttribute('fill', '#ffd7a3');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  closeAllWraps();
+  $('#endWrap').classList.remove('open');
+  renderLevel(); renderTray(); updateHud();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('从胆矾重新开始——这次眼睛放平', 2000);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'beaker') tapBeaker();
+  else if (act === 'rod') tapRod();
+  else if (act === 'wash') tapWash();
+  else if (act === 'dropper') tapDropper();
+  else if (act === 'eye') tapEye(el.dataset.e);
+  else if (act === 'shake') tapShake();
+  else if (act === 'port') tapPort();
+  else if (act === 'latch') tapLatch();
+  else if (act === 'dump') tapDump();
+  else if (act === 'door') tapDoor();
+});
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+});
+
+/* init */
+renderLevel(); renderTray(); updateHud();
+})();
+</script>
+</body>
+</html>
