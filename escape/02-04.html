@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>配电间 · 电解氯化铜 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 电极插入动画 */
+.electrode{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+/* 气泡（阳极表面，氯气） */
+.bubble{opacity:0;transform-box:fill-box}
+#scene.powered .bubble{animation:bub 1.5s linear infinite}
+@keyframes bub{0%{opacity:0;transform:translateY(0)}18%{opacity:.9}100%{opacity:0;transform:translateY(-30px)}}
+/* 阴极析铜层 */
+#cuLayer{opacity:0;transition:opacity 1.2s ease .4s}
+#scene.powered #cuLayer{opacity:1}
+/* 溶液颜色：通电后 Cu²⁺ 变少，蓝绿变浅 */
+#solBody{transition:fill 2.5s ease}
+#scene.powered #solBody{fill:#4e9c82}
+#scene:not(.powered) #solBody{fill:#2f9c8e}
+/* 通电导线 */
+#wireLive{opacity:0;transition:opacity .4s}
+#scene.powered #wireLive{opacity:1}
+/* 电源指示灯 */
+#pwrDot{fill:#263f38;transition:fill .3s}
+#scene.powered #pwrDot{fill:#e05c5c;filter:drop-shadow(0 0 5px rgba(224,92,92,.8))}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tool{
+  flex:1;min-width:78px;border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;border-radius:12px;
+  padding:9px 6px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;
+  transition:transform .08s,border-color .15s,background .15s;touch-action:manipulation;
+}
+.tool:active{transform:scale(.97)}
+.tool.sel{border-color:#f2b34a;background:#2b3d26;color:#ffe0a3;box-shadow:0 0 0 1px rgba(242,179,74,.4)}
+.tool.used{opacity:.38;filter:saturate(.4)}
+.bag{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
+.baglabel{font-size:11px;color:#7fa396;letter-spacing:1px;flex:none}
+.chip{font-size:11.5px;color:#8fb0a4;background:#122a24;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.chip.on{color:#ffe0a3;border-color:#f2b34a;background:#2b2b1a}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:12px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .tools{flex-direction:column}
+  #bar .tools .tool{min-width:0}
+  #bar .actions{flex-direction:column}
+  .bag{min-height:88px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .tool:hover{border-color:#3f7a69}
+  .tool.sel:hover{border-color:#f2b34a}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 配电间 P4</div>
+        <div class="h2" id="hudSub">电解池两极产物</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="透明电解槽盛着蓝绿色氯化铜溶液，两支碳电极插在槽里，通电后阴极析铜、阳极氯气使试纸变蓝">
+      <defs>
+        <linearGradient id="doorG4" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#335349"/>
+          <stop offset="1" stop-color="#1a3029"/>
+        </linearGradient>
+        <radialGradient id="behindG4" cx="50%" cy="50%" r="60%">
+          <stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#dff2ea" stop-opacity=".18"/>
+          <stop offset=".5" stop-color="#dff2ea" stop-opacity=".05"/>
+          <stop offset="1" stop-color="#dff2ea" stop-opacity=".16"/>
+        </linearGradient>
+        <linearGradient id="rodG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#5a6a68"/>
+          <stop offset="1" stop-color="#3d4a48"/>
+        </linearGradient>
+        <linearGradient id="cuRodG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#d09262"/>
+          <stop offset="1" stop-color="#a86b3c"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 门后透光 -->
+      <rect x="0" y="340" width="400" height="220" fill="#f4e3b0"/>
+      <ellipse id="doorLight" cx="200" cy="450" rx="190" ry="120" fill="url(#behindG4)"/>
+
+      <!-- ===== 老张字条 ===== -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="12" y="8" width="376" height="42" fill="#ffffff" fill-opacity="0"/>
+        <rect x="14" y="10" width="372" height="38" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+        <text x="200" y="25" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配电间 P4</text>
+        <text x="200" y="41" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6b3f26">通电逼离子放电——阴极看铜、阳极验氯，验明正身门才开</text>
+      </g>
+
+      <!-- ===== 直流电源盒 + 电闸 ===== -->
+      <text x="18" y="66" font-size="10" fill="#8fc0b0" letter-spacing="1">直流电源 · 电闸</text>
+      <g class="hot" data-act="power">
+        <rect class="hit" x="20" y="72" width="360" height="60" fill="#ffffff" fill-opacity="0"/>
+        <rect x="24" y="76" width="240" height="52" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.4"/>
+        <circle id="pwrDot" cx="48" cy="102" r="8" stroke="#3f6b60" stroke-width="1.4"/>
+        <text x="66" y="98" font-size="9" font-weight="700" fill="#8fb0a4">直流电源 · DC</text>
+        <text id="pwrTxt" x="66" y="114" font-size="8" fill="#7fa396">输出：断</text>
+        <text x="176" y="106" font-size="8" fill="#6f9488">− 左（阴极） ｜ 右（阳极）+</text>
+        <!-- 电闸 -->
+        <rect x="286" y="80" width="94" height="44" rx="8" fill="#16342c" stroke="#3f6b60" stroke-width="1.4"/>
+        <g id="switchArm" style="transition:transform .3s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:302px 116px">
+          <line x1="302" y1="116" x2="336" y2="90" stroke="#e09a2f" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <circle cx="302" cy="116" r="4" fill="#8fb0a4"/>
+        <circle cx="336" cy="90" r="4" fill="#8fb0a4"/>
+        <text id="swTxt" x="333" y="118" text-anchor="middle" font-size="8.5" font-weight="700" fill="#7fa396">合闸通电</text>
+      </g>
+
+      <!-- ===== 电解槽 ===== -->
+      <text x="18" y="156" font-size="10" fill="#8fc0b0" letter-spacing="1">电解槽 · CuCl₂ 溶液</text>
+
+      <!-- 玻璃槽 -->
+      <g class="hot" data-act="solution">
+        <rect class="hit" x="60" y="200" width="280" height="130" fill="#ffffff" fill-opacity="0"/>
+        <rect x="64" y="164" width="272" height="162" rx="10" fill="url(#glassG)" stroke="#6f9488" stroke-width="2"/>
+        <!-- 溶液 -->
+        <rect id="solBody" x="70" y="208" width="260" height="112" rx="6" fill="#2f9c8e"/>
+        <rect id="solShine" x="70" y="208" width="260" height="112" rx="6" fill="#ffffff" opacity=".07"/>
+        <ellipse cx="150" cy="222" rx="60" ry="8" fill="#ffffff" opacity=".14"/>
+        <text id="solTxt" x="200" y="286" text-anchor="middle" font-size="9" font-weight="700" fill="#0f3a32">蓝绿色溶液 · Cu²⁺ 染的色（点一点看看）</text>
+      </g>
+
+      <!-- 阴极（左，−） -->
+      <g class="hot electrode" data-act="slotL" id="slotLGrp">
+        <rect class="hit" x="106" y="150" width="52" height="150" fill="#ffffff" fill-opacity="0"/>
+        <rect id="rodL" x="126" y="140" width="16" height="130" rx="4" fill="#22423a" stroke="#3f6b60" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <circle cx="134" cy="146" r="7" fill="#16342c" stroke="#8fb0a4" stroke-width="1.4"/>
+        <text x="134" y="150" text-anchor="middle" font-size="9" font-weight="700" fill="#cfe4dc">−</text>
+        <!-- 析铜层（通电后显现） -->
+        <g id="cuLayer">
+          <rect x="127" y="212" width="14" height="52" rx="3" fill="#c1502e"/>
+          <rect x="127" y="212" width="5" height="52" rx="2" fill="#e0703f" opacity=".7"/>
+        </g>
+        <text id="slotLTxt" x="134" y="132" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7fa396">空槽</text>
+        <text id="slotLName" x="134" y="336" text-anchor="middle" font-size="8" fill="#7fa396">阴极 − · 点槽插电极</text>
+      </g>
+
+      <!-- 阳极（右，+） -->
+      <g class="hot electrode" data-act="slotR" id="slotRGrp">
+        <rect class="hit" x="242" y="150" width="52" height="150" fill="#ffffff" fill-opacity="0"/>
+        <rect id="rodR" x="262" y="140" width="16" height="130" rx="4" fill="#22423a" stroke="#3f6b60" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <circle cx="270" cy="146" r="7" fill="#16342c" stroke="#8fb0a4" stroke-width="1.4"/>
+        <text x="270" y="150" text-anchor="middle" font-size="9" font-weight="700" fill="#cfe4dc">+</text>
+        <!-- 阳极氯气泡 -->
+        <circle class="bubble" cx="278" cy="240" r="2.6" fill="#cfe89a" style="animation-delay:.2s"/>
+        <circle class="bubble" cx="270" cy="248" r="2" fill="#cfe89a" style="animation-delay:.7s"/>
+        <circle class="bubble" cx="283" cy="232" r="1.7" fill="#cfe89a" style="animation-delay:1.2s"/>
+        <text id="slotRTxt" x="270" y="132" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7fa396">空槽</text>
+        <text id="slotRName" x="270" y="336" text-anchor="middle" font-size="8" fill="#7fa396">阳极 + · 点槽插电极</text>
+      </g>
+
+      <!-- 试纸夹（槽右壁外挂） -->
+      <g class="hot" data-act="paperSpot">
+        <rect class="hit" x="336" y="210" width="52" height="70" fill="#ffffff" fill-opacity="0"/>
+        <line x1="350" y1="206" x2="350" y2="278" stroke="#8fb0a4" stroke-width="2"/>
+        <rect id="paperStrip" x="344" y="216" width="26" height="52" rx="3" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.1"/>
+        <text id="paperTxt" x="357" y="292" text-anchor="middle" font-size="7.5" fill="#8fc0b0">KI 淀粉试纸</text>
+        <text id="paperTxt2" x="357" y="304" text-anchor="middle" font-size="7.5" fill="#8fc0b0">点它测阳极</text>
+      </g>
+
+      <!-- 导线：电源→电极 -->
+      <path d="M84 128 C84 140 120 138 126 146" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path d="M312 128 C316 140 278 138 272 146" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path id="wireLive" d="M84 128 C84 140 120 138 126 146 M312 128 C316 140 278 138 272 146 M36 102 L24 102 M264 102 L286 102" fill="none" stroke="#ffd27a" stroke-width="2.2" opacity="0"/>
+
+      <!-- ===== 门：双验证锁 ===== -->
+      <g id="doorPanel">
+        <rect x="0" y="340" width="400" height="220" fill="url(#doorG4)"/>
+        <line x1="0" y1="340" x2="400" y2="340" stroke="#2c4f46" stroke-width="2"/>
+
+        <!-- 操作提示牌 -->
+        <g class="hot" data-act="rule">
+          <rect class="hit" x="14" y="348" width="372" height="30" fill="#ffffff" fill-opacity="0"/>
+          <rect x="16" y="350" width="368" height="26" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+          <text x="200" y="368" text-anchor="middle" font-size="9" font-weight="700" fill="#6b3f26">两支碳棒插进槽 → 合闸 → 阴极点铜、试纸测阳极 → 推插销</text>
+        </g>
+
+        <!-- 铜锁（阴极产物） -->
+        <g class="vLock" id="lockCu">
+          <rect x="16" y="388" width="176" height="60" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+          <circle id="cuLockDot" cx="44" cy="418" r="13" fill="#263f38" stroke="#3f6b60" stroke-width="1.6"/>
+          <text x="44" y="422" text-anchor="middle" font-size="10" font-weight="700" fill="#8fb0a4">Cu</text>
+          <text id="cuLockTxt" x="66" y="412" font-size="9.5" font-weight="700" fill="#8fb0a4">铜锁 · 阴极没验</text>
+          <text x="66" y="430" font-size="7.5" fill="#7fa396">点阴极碳棒看红铜</text>
+        </g>
+
+        <!-- 氯锁（阳极产物） -->
+        <g class="vLock" id="lockCl">
+          <rect x="208" y="388" width="176" height="60" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+          <circle id="clLockDot" cx="236" cy="418" r="13" fill="#263f38" stroke="#3f6b60" stroke-width="1.6"/>
+          <text x="236" y="422" text-anchor="middle" font-size="10" font-weight="700" fill="#8fb0a4">Cl</text>
+          <text id="clLockTxt" x="258" y="412" font-size="9.5" font-weight="700" fill="#8fb0a4">氯锁 · 试纸没测</text>
+          <text x="258" y="430" font-size="7.5" fill="#7fa396">试纸靠阳极看变蓝</text>
+        </g>
+
+        <!-- 推插销 -->
+        <g class="hot" data-act="latch">
+          <rect class="hit" x="272" y="470" width="112" height="50" fill="#ffffff" fill-opacity="0"/>
+          <circle class="ping" id="pingLatch" cx="328" cy="495" r="28"/>
+          <rect x="274" y="474" width="108" height="42" rx="8" fill="#375a50" stroke="#6f9488" stroke-width="1.6"/>
+          <text x="328" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#dff2ea">推插销 ▶</text>
+        </g>
+        <text x="130" y="494" text-anchor="middle" font-size="7.5" fill="#8fc0b0">放电顺序：谁"抢电子"的本事大，谁先上极</text>
+        <text x="130" y="510" text-anchor="middle" font-size="7.5" fill="#6f9488">点槽可拔电极换 · 底下「倒掉重来」</text>
+      </g>
+
+      <!-- 洗瓶（倒掉重来） -->
+      <g class="hot" data-act="rinse">
+        <rect class="hit" x="12" y="506" width="66" height="48" fill="#ffffff" fill-opacity="0"/>
+        <rect x="24" y="512" width="30" height="34" rx="5" fill="#7fb8d0" fill-opacity=".3" stroke="#8fc4b3" stroke-width="1.2"/>
+        <rect x="32" y="506" width="12" height="8" rx="2" fill="#4d7f92"/>
+        <text x="39" y="510" text-anchor="middle" font-size="7" font-weight="700" fill="#cfe4dc">洗</text>
+        <text x="39" y="548" text-anchor="middle" font-size="7" fill="#8fc0b0">倒掉重来</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="tools">
+      <button class="tool" data-rod="c1">⬛ 碳棒 C ①</button>
+      <button class="tool" data-rod="c2">⬛ 碳棒 C ②</button>
+      <button class="tool" data-rod="cu">🟠 铜棒 Cu</button>
+      <button class="tool" data-rod="paper">🧪 淀粉碘化钾试纸</button>
+    </div>
+    <div class="actions">
+      <button id="btnPower" class="btn primary">⚡ 合闸通电</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+      <button id="btnRinse" class="btn">🫧 倒掉重来</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">02 车间 · 第 4 门</div>
+      <div class="ctitle">配电间 · 电解氯化铜</div>
+      <p class="story">槽里盛着半槽<b style="color:#7fe0c9">蓝绿色溶液</b>，两支碳棒躺在盘子里。老张压了张条：<b style="color:#ffe0a3">「上回是你发电，这回轮到你用电。把电通进去，逼离子们上电极报到——阴极会长出什么颜色？阳极冒的气，试纸一靠就知道。」</b></p>
+      <div class="tip">💡 <b>电极要插对、产物要验真</b>——两支碳棒插进槽，合闸通电；点阴极碳棒看析出物，拿试纸靠阳极验气体。两把验证锁全亮，推插销走人。试错不要紧，倒掉重来，不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实电解实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'蓝绿色的秘密·Cu²⁺ 染的色',
+    text:'点一点溶液——这抹蓝绿色是铜离子（Cu²⁺）染出来的，溶液里还游着氯离子（Cl⁻）。不过离子们只是自由自在地游，谁也不会自己上电极：没有电流去逼，颜色永远是这个颜色。这就是电解池跟原电池最大的不同——原电池自己发电，电解池要靠外接电源来干活。',
+    eq:['CuCl₂ 溶液：Cu²⁺（蓝绿）+ Cl⁻','不通电 → 离子不放电，颜色不变']},
+  d2:{title:'阴极长出红铜',
+    text:'点阴极碳棒看——下端裹上了一层亮红色，是铜！溶液里的 Cu²⁺ 被电流逼到阴极（接电源负极），在那儿拿电子、变成铜析出来。盯久了还能发现：溶液的蓝绿色悄悄变浅了——Cu²⁺ 一个个"搬家"跑到电极上去了。',
+    eq:['阴极：Cu²⁺ + 2e⁻ → Cu（红色析出）','阳离子去阴极拿电子（被还原）']},
+  d3:{title:'试纸变蓝·氯气现形',
+    text:'阳极那圈黄绿色气泡是氯气（Cl₂），光看颜色不够数——拿湿润的淀粉碘化钾试纸靠上去：唰地变蓝！氯气把试纸里的碘离子逼成了碘单质，碘一遇淀粉就是蓝色。阴极红铜、阳极氯气，两极产物全验明正身。',
+    eq:['阳极：2Cl⁻ − 2e⁻ → Cl₂↑（黄绿色）','检验：Cl₂ + 2KI → 2KCl + I₂（淀粉变蓝）']},
+  d4:{title:'门开了·电解池成了',
+    text:'插销"咔哒"弹开。这台电解池你亲手凑齐了四件套：外接电源、两个电极、电解质溶液（CuCl₂）、闭合回路。电从电源来，把原本"相安无事"的离子强行拆开——阴极收铜、阳极收氯，放电顺序说了算。',
+    eq:['电解池四件套：电源 + 电极 + 电解质溶液 + 闭合回路','电解：电能 → 化学能（跟原电池正好相反）']},
+  x1:{title:'电流没有路',
+    text:'电闸合了，槽里却静悄悄——电极还没插，电流没有路可走。电再大，没有两个电极插进溶液形成闭合回路，离子们照样游它们的。电解池和原电池一样，都离不开"闭合回路"这条命根子。',
+    eq:['电极没插 → 回路断开 → 无电解','导电的路：导线送电子 + 溶液里离子接力']},
+  x2:{title:'活泼电极会掺和',
+    text:'你把铜棒插进了槽——合闸之后铜棒自己被腐蚀了！它不肯老老实实当"传话筒"，自己抢先失电子（Cu − 2e⁻ → Cu²⁺），把该在电极上发生的反应搅了局。电解用的电极得是惰性的（碳、铂），不掺和反应；电极本身参战，产物就全变了——这正是电镀和电解精炼的入场券。',
+    eq:['活泼电极（Cu 等）：自己失电子被腐蚀','惰性电极（碳/铂）：只导电不参和']}
+};
+
+var RODS = {
+  c1:{name:'碳棒 C ①', short:'C①', color:'#4a5856', inert:true},
+  c2:{name:'碳棒 C ②', short:'C②', color:'#4a5856', inert:true},
+  cu:{name:'铜棒 Cu',  short:'Cu', color:'#c98b5a', inert:false}
+};
+
+var state = {
+  slots:{l:null, r:null},   // 插入的电极 id（c1/c2/cu）
+  usedRods:[],              // 已插入的电极
+  pending:null,             // 手里拿着待插的电极或 'paper'
+  powered:false,
+  lockCu:false, lockCl:false,
+  readyToOpen:false,
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else if (kind === 'pop'){ o.type='triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(260, t+0.1); dur = 0.12; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+/* ---------- 判定 ---------- */
+function powerKind(){
+  if (!state.slots.l || !state.slots.r) return 'open';
+  if (state.slots.l === 'cu' || state.slots.r === 'cu') return 'cu';
+  return 'good';
+}
+
+/* ---------- 渲染 ---------- */
+function slotEl(which){
+  return which === 'l' ? $('#slotLGrp') : $('#slotRGrp');
+}
+function renderSlots(){
+  ['l','r'].forEach(function(k){
+    var grp = slotEl(k);
+    var rid = state.slots[k];
+    var rod = grp.querySelector('rect[stroke-dasharray]');
+    var txt = $('#slot' + (k === 'l' ? 'L' : 'R') + 'Txt');
+    var name = $('#slot' + (k === 'l' ? 'L' : 'R') + 'Name');
+    if (rid){
+      var p = RODS[rid];
+      rod.setAttribute('fill', p.color);
+      rod.setAttribute('stroke-dasharray', 'none');
+      txt.textContent = p.short;
+      txt.setAttribute('fill', '#dff2ea');
+      name.textContent = (k === 'l' ? '阴极 −：' : '阳极 +：') + p.name + ' · 点拔出';
+    } else {
+      rod.setAttribute('fill', '#22423a');
+      rod.setAttribute('stroke-dasharray', '3 3');
+      txt.textContent = '空槽';
+      txt.setAttribute('fill', '#7fa396');
+      name.textContent = (k === 'l' ? '阴极 − · 点槽插电极' : '阳极 + · 点槽插电极');
+    }
+  });
+  $$('.tool[data-rod]').forEach(function(b){
+    var rid = b.dataset.rod;
+    if (rid === 'paper') return;
+    var used = state.usedRods.indexOf(rid) >= 0;
+    b.classList.toggle('used', used && state.pending !== rid);
+    b.classList.toggle('sel', state.pending === rid);
+  });
+}
+function renderPower(){
+  $('#scene').classList.toggle('powered', state.powered);
+  $('#pwrTxt').textContent = state.powered ? '输出：通电' : '输出：断';
+  $('#pwrTxt').setAttribute('fill', state.powered ? '#ffb0a0' : '#7fa396');
+  $('#swTxt').textContent = state.powered ? '通电中' : '合闸通电';
+  $('#swTxt').setAttribute('fill', state.powered ? '#ffb0a0' : '#7fa396');
+  $('#switchArm').style.transform = state.powered ? 'rotate(-14deg)' : 'rotate(0deg)';
+}
+function renderLocks(){
+  var cuDot = $('#cuLockDot'), cuTxt = $('#cuLockTxt');
+  cuDot.setAttribute('fill', state.lockCu ? '#c1502e' : '#263f38');
+  cuTxt.textContent = state.lockCu ? '铜锁 · 阴极析铜 ✓' : '铜锁 · 阴极没验';
+  cuTxt.setAttribute('fill', state.lockCu ? '#ffd8b0' : '#8fb0a4');
+  var clDot = $('#clLockDot'), clTxt = $('#clLockTxt');
+  clDot.setAttribute('fill', state.lockCl ? '#8fb84a' : '#263f38');
+  clTxt.textContent = state.lockCl ? '氯锁 · 试纸变蓝 ✓' : '氯锁 · 试纸没测';
+  clTxt.setAttribute('fill', state.lockCl ? '#e0f0b0' : '#8fb0a4');
+}
+function renderPaper(){
+  var p = $('#paperStrip');
+  var t2 = $('#paperTxt2');
+  if (state.lockCl){
+    p.setAttribute('fill', '#5a74d8');
+    $('#paperTxt').textContent = '试纸变蓝了';
+    t2.textContent = '氯气验明 ✓';
+  } else {
+    p.setAttribute('fill', '#e6dcc0');
+    $('#paperTxt').textContent = 'KI 淀粉试纸';
+    t2.textContent = '点它测阳极';
+  }
+}
+function phaseDesc(){
+  if (state.solved) return '两极产物验明正身，门开了';
+  if (state.lockCu && state.lockCl) return '两锁全亮 · 推插销';
+  if (state.powered){
+    if (!state.lockCu && !state.lockCl) return '通电了 · 阴极点铜 / 试纸测阳极';
+    if (!state.lockCu) return '铜还没验 · 点阴极碳棒';
+    return '氯还没验 · 试纸靠阳极';
+  }
+  if (state.slots.l && state.slots.r) return '电极插好了 · 合闸通电';
+  if (state.slots.l || state.slots.r) return '还差一支电极 · 再插一支';
+  if (state.pending === 'paper') return '拿着试纸 · 点阳极旁的试纸夹';
+  if (state.pending) return '拿着电极 · 点槽插进去';
+  return '先点一点溶液，再从下面挑电极';
+}
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#hudSub').textContent = phaseDesc();
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  var l = state.slots.l ? RODS[state.slots.l].short : '空';
+  var r = state.slots.r ? RODS[state.slots.r].short : '空';
+  chips += '<span class="chip' + (state.slots.l ? ' on' : '') + '">阴极 − · ' + l + '</span>';
+  chips += '<span class="chip' + (state.slots.r ? ' on' : '') + '">阳极 + · ' + r + '</span>';
+  chips += '<span class="chip' + (state.powered ? ' on' : '') + '">电源 · ' + (state.powered ? '通电' : '断') + '</span>';
+  chips += '<span class="chip' + (state.lockCu ? ' on' : '') + '">Cu 锁 ' + (state.lockCu ? '✓' : '—') + '</span>';
+  chips += '<span class="chip' + (state.lockCl ? ' on' : '') + '">Cl 锁 ' + (state.lockCl ? '✓' : '—') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+function renderAll(){ renderSlots(); renderPower(); renderLocks(); renderPaper(); renderTray(); updateHud(); }
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>电解四步</b><br>① 先点一点溶液——认识 Cu²⁺ 的颜色。<br>② 两支碳棒插进槽（左阴极 −、右阳极 +）。<br>③ 合闸通电——点阴极看红铜，拿试纸靠阳极验氯。<br>④ 两把验证锁全亮，推插销。</div>' +
+    '<p class="shentxt">牌背小字：「阳离子奔阴极拿电子，阴离子奔阳极交电子——谁先上，看"抢电子"的本事。电极要用不掺和的惰性碳棒，用铜棒它自己先被拆了。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + f.text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 流程操作 ---------- */
+function pickRod(rid){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.usedRods.indexOf(rid) >= 0){
+    var k = state.slots.l === rid ? 'l' : (state.slots.r === rid ? 'r' : null);
+    showToast('这支已经插在' + (k === 'l' ? '阴极' : '阳极') + '槽里了——点槽拔出来再换', 2100);
+    return;
+  }
+  var both = state.slots.l && state.slots.r;
+  if (both && !state.pending){
+    showToast('两个槽都满了——先点槽拔一支，再换新的', 2100);
+    return;
+  }
+  state.pending = (state.pending === rid) ? null : rid;
+  beep('pop');
+  renderSlots(); updateHud(); renderTray();
+  showToast(state.pending ? '拿着' + RODS[rid].name + '——点槽插进去' : '电极放回去了', 1900);
+}
+function pickPaper(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  state.pending = (state.pending === 'paper') ? null : 'paper';
+  beep('pop');
+  $$('.tool[data-rod="paper"]').forEach(function(b){ b.classList.toggle('sel', state.pending === 'paper'); });
+  updateHud();
+  showToast(state.pending ? '拿着试纸——点阳极旁的试纸夹测一测' : '试纸放回去了', 1900);
+}
+function insertSlot(which){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.pending === 'paper'){
+    showToast('试纸不是电极——插不了槽，点阳极旁的试纸夹用它', 2200);
+    return;
+  }
+  var cur = state.slots[which];
+  if (state.pending){
+    if (state.powered){
+      showToast('通着电呢——先点「合闸通电」断电，再换电极', 2200);
+      return;
+    }
+    if (cur){
+      state.usedRods = state.usedRods.filter(function(r){ return r !== cur; });
+    }
+    state.slots[which] = state.pending;
+    state.usedRods.push(state.pending);
+    state.pending = null;
+    beep('pop');
+    renderSlots(); renderTray(); updateHud();
+    if (state.slots.l && state.slots.r){
+      showToast('两支电极都插好了——合闸通电', 2000);
+    } else {
+      showToast('插进' + (which === 'l' ? '阴极 −' : '阳极 +') + '槽了——再插另一支', 1800);
+    }
+  } else if (cur){
+    if (state.powered){
+      // 通电后点插着碳棒的槽 = 验产物（不拔出；要换电极先断电）
+      if (which === 'l') tapCathode();
+      else tapAnode();
+      return;
+    }
+    state.slots[which] = null;
+    state.usedRods = state.usedRods.filter(function(r){ return r !== cur; });
+    beep('pop');
+    renderSlots(); renderTray(); updateHud();
+    showToast('拔出了' + RODS[cur].name + '——回路断了', 1800);
+  } else {
+    showToast('这个槽空着——先从下面挑一支电极', 1900);
+  }
+}
+function tapPower(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.powered){
+    state.powered = false;
+    state.lockCu = false;
+    state.lockCl = false;
+    beep('pop');
+    renderPower(); renderLocks(); renderPaper(); renderTray(); updateHud();
+    showToast('断电了——要换电极趁现在，插回碳棒再合闸', 2300);
+    return;
+  }
+  var kind = powerKind();
+  if (kind === 'open'){
+    beep('wrong');
+    showToast('电闸合了，槽里静悄悄——电极还没插，电流没有路', 2400);
+    if (!has('x1')) setTimeout(function(){ showResultSheet('x1'); }, 350);
+    updateHud();
+    return;
+  }
+  if (kind === 'cu'){
+    beep('wrong');
+    showToast('铜棒自己被腐蚀了——活泼电极掺和进反应，产物全变', 2400);
+    if (!has('x2')) setTimeout(function(){ showResultSheet('x2'); }, 350);
+    updateHud();
+    return;
+  }
+  state.powered = true;
+  beep('zap');
+  renderPower(); renderTray(); updateHud();
+  showToast('通电了！阴极那头在长东西，阳极冒起气泡', 2300);
+  setTimeout(function(){
+    if (!state.powered) return;
+    showToast('阴极泛红了——点阴极碳棒看仔细', 2200);
+  }, 1500);
+}
+function tapSolution(){
+  state.ops++;
+  if (state.powered){
+    showToast('通电后蓝绿变浅了——Cu²⁺ 正一个个变成铜跑上电极', 2400);
+    return;
+  }
+  if (!has('d1')) showResultSheet('d1');
+  else showToast('蓝绿色是 Cu²⁺ 染的——离子游着，但不通电不放电', 2200);
+}
+function tapCathode(){
+  state.ops++;
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  if (!state.powered){
+    beep('wrong');
+    showToast(state.slots.l ? '还没通电——阴极安安静静什么都没有' : '阴极槽还空着——先插碳棒再通电', 2200);
+    return;
+  }
+  if (state.slots.l !== 'c1' && state.slots.l !== 'c2'){
+    showToast('阴极插的不是碳棒', 1800);
+    return;
+  }
+  if (!state.lockCu){
+    state.lockCu = true;
+    renderLocks(); renderTray(); updateHud();
+    showToast('亮红色是铜！铜锁亮了——再验阳极的氯', 2200);
+    showResultSheet('d2');
+  } else {
+    showToast('Cu²⁺ + 2e⁻ → Cu——红色析出，溶液还悄悄变浅', 2200);
+  }
+}
+function tapAnode(){
+  state.ops++;
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  if (!state.powered){
+    beep('wrong');
+    showToast(state.slots.r ? '还没通电——阳极没气泡' : '阳极槽还空着——先插碳棒再通电', 2200);
+    return;
+  }
+  if (state.pending === 'paper'){
+    testPaper();
+    return;
+  }
+  showToast('黄绿色气泡是氯气——但别光看颜色，拿试纸验一验', 2200);
+}
+function testPaper(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  if (!state.powered){
+    beep('wrong');
+    showToast('试纸靠上去一点反应都没有——阳极还没产出氯气', 2200);
+    return;
+  }
+  if (state.lockCl){
+    showToast('试纸已经蓝了——氯气验明，推插销吧', 1800);
+    return;
+  }
+  state.lockCl = true;
+  renderPaper(); renderLocks(); renderTray(); updateHud();
+  showToast('试纸唰地变蓝——氯气验明！氯锁亮了', 2300);
+  showResultSheet('d3');
+}
+function tapPaperSpot(){
+  state.ops++;
+  if (state.pending === 'paper'){
+    testPaper();
+  } else if (state.lockCl){
+    showToast('Cl₂ + 2KI → 2KCl + I₂——碘遇淀粉变蓝', 2200);
+  } else {
+    showToast('先从下面拿试纸，再来测阳极', 1900);
+  }
+}
+function tapRinse(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  var any = state.slots.l || state.slots.r || state.powered;
+  state.slots = {l:null, r:null};
+  state.usedRods = [];
+  state.pending = null;
+  state.powered = false;
+  state.lockCu = false;
+  state.lockCl = false;
+  state.readyToOpen = false;
+  beep('pour');
+  $$('.tool[data-rod="paper"]').forEach(function(b){ b.classList.remove('sel'); });
+  renderAll();
+  showToast(any ? '电极全拔了、电也断了——从头再来' : '槽里本来就没动过', 1800);
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  state.readyToOpen = state.lockCu && state.lockCl;
+  if (!state.readyToOpen){
+    beep('wrong');
+    var miss = [];
+    if (!state.powered) miss.push('还没通电');
+    else {
+      if (!state.lockCu) miss.push('阴极的铜还没验');
+      if (!state.lockCl) miss.push('阳极的氯还没验');
+    }
+    showToast(miss.length ? '插销纹丝不动——' + miss.join('，') : '插销纹丝不动——先把两极产物验明正身', 2400);
+    return;
+  }
+  grant('d4');
+  beep('unlock');
+  showToast('咔哒——两极产物验明正身，门开了', 2000);
+  startOpen();
+  updateHud(); renderTray();
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  setTimeout(function(){
+    $('#scene').classList.add('solved');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['02-04'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个电极、合闸乱试试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '电解工程师' : (normal >= 3 ? '放电顺序通' : '电解学徒');
+  if (secrets >= 2) grade += ' · 双彩蛋通';
+  else if (secrets >= 1) grade += ' · 有点门道';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml = n ? state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('')
+    : '<div class="find locked"><div class="ftext">门开了——下次按"认识溶液→插碳棒→通电→验铜验氯"的路子走一遍，看点真的现象。</div></div>';
+  $('#endCard').innerHTML =
+    '<div class="tagline">02 车间 · 第 4 门</div>' +
+    '<div class="endtitle">两极产物，门开了！</div>' +
+    '<p class="story">插销弹开，槽里的蓝绿已经淡了一圈。老张的字条压在电源盒下：</p>' +
+    '<p class="story">「阴极收铜、阳极收氯——你看见了：电能把离子<b style="color:#ffe0a3">拆开搬家</b>。那反过来想：要是阳极放的不是惰性碳棒，而是一块<b style="color:#ffe0a3">想要搬走的金属</b>呢？它会自己溶解，跑到阴极那儿重新析出。这个搬法有个正经名字——下一门，用它把门锁上磨断的触点补回来。」</p>' +
+    '<div class="tip">⚡ <b>02 配电间 · 第 4 门通过</b> —— 下一门：<b>电镀修复</b> · 用电解把断触点"长"回来。</div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="02-05.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：电镀修复 · 触点长回来 →</a>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<p class="fineprint">再探索一次时，电极全拔开重插；槽里的东西都能乱试。<br>游戏效果经过夸张，请勿模仿；真实电解实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('电解氯化铜', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('配电间 P4 · 电解池 · 阴极铜红 阳极氯蓝试纸', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('02 配电间 · 第 4 门 → 下一门：电镀修复', 60, 950);
+  var line = st.secrets >= 2 ? '“活泼电极会掺和、电流要有路，电解的门道你摸透了。”'
+    : (st.normal >= 4 ? '“阴极铜、阳极氯，放电顺序说了算——你想明白没？”'
+    : (st.normal >= 3 ? '“门开了，可为什么蓝绿色会变浅，想过了吗？”'
+    : '“蒙对的？下次按通电验产物的路子一步步走。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实电解实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_02-04.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function restart(){
+  state.slots = {l:null, r:null};
+  state.usedRods = [];
+  state.pending = null;
+  state.powered = false;
+  state.lockCu = false;
+  state.lockCl = false;
+  state.readyToOpen = false;
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  closeAllWraps();
+  renderAll();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('电极全拔了——重新配一套电解池', 2100);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'power') tapPower();
+  else if (act === 'solution') tapSolution();
+  else if (act === 'slotL') insertSlot('l');
+  else if (act === 'slotR') insertSlot('r');
+  else if (act === 'paperSpot') tapPaperSpot();
+  else if (act === 'latch') tapLatch();
+  else if (act === 'rinse') tapRinse();
+});
+$$('.tool[data-rod]').forEach(function(b){
+  b.addEventListener('click', function(){
+    beep('tap');
+    if (b.dataset.rod === 'paper') pickPaper();
+    else pickRod(b.dataset.rod);
+  });
+});
+$('#btnPower').addEventListener('click', function(){ beep('tap'); tapPower(); });
+$('#btnRinse').addEventListener('click', function(){ beep('tap'); tapRinse(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+  // 快捷键：1 碳棒① 2 碳棒② 3 铜棒 4 试纸 P 合闸
+  var keys = {'1':'c1', '2':'c2', '3':'cu', '4':'paper'};
+  if (keys[e.key]){
+    var b = document.querySelector('.tool[data-rod="' + keys[e.key] + '"]');
+    if (b) b.click();
+  }
+  if (e.key === 'p' || e.key === 'P'){ $('#btnPower').click(); }
+});
+
+/* init */
+renderAll();
+})();
+</script>
+</body>
+</html>
