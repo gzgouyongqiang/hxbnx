@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>试剂库 · 相似相溶 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+.lampglow{animation:flick 6s infinite}
+.cone{animation:flick 6s infinite}
+@keyframes flick{0%,100%{opacity:.9}46%{opacity:.9}48%{opacity:.32}50%{opacity:.82}62%{opacity:.5}64%{opacity:.9}}
+
+/* 搪瓷盘：液面 / 油布 / 三种现象 */
+#dishLiquid{opacity:0;transition:opacity .45s}
+#scene.soak-W #dishLiquid,#scene.soak-A #dishLiquid,#scene.soak-O #dishLiquid{opacity:1}
+#dishLiquid.soakW{fill:#7fb0c2}
+#dishLiquid.soakA{fill:#b9c8d8}
+#dishLiquid.soakO{fill:#a9772f}
+#oilFloat{opacity:0;transition:opacity .5s}
+#scene.soak-W #oilFloat{opacity:1}
+#oilLittle{opacity:0;transition:opacity .5s}
+#scene.soak-A #oilLittle{opacity:1}
+#oilDissolve{opacity:0;transition:opacity .5s}
+#scene.soak-O #oilDissolve{opacity:1}
+#oilDissolve circle{animation:swirl 2.2s linear infinite}
+@keyframes swirl{0%,100%{transform:translate(0,0)}50%{transform:translate(3px,-2px)}}
+#clothClean{opacity:0;transition:opacity .8s}
+#scene.soak-O #clothClean,#scene.saponify #clothClean{opacity:1}
+#clothDirty{transition:opacity .8s}
+#scene.soak-O #clothDirty,#scene.saponify #clothDirty{opacity:.18}
+#emulsionG{opacity:0;transition:opacity .5s}
+#scene.emulsify #emulsionG{opacity:1;animation:emul 1.4s ease-in-out infinite alternate}
+@keyframes emul{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+#soapFoam{opacity:0;transition:opacity .5s}
+#scene.saponify #soapFoam{opacity:1}
+
+/* 门轴油泥 / 钥匙 / 门 */
+#greaseG{transition:opacity .9s}
+#scene.keyclean #greaseG{opacity:0}
+#keyG{transition:transform 1s cubic-bezier(.3,.7,.4,1);transform-box:fill-box;transform-origin:18% 50%}
+#scene.keyclean #keyG{transform:rotate(42deg)}
+#doorPanel{transition:transform .8s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-30px)}
+#doorLight{opacity:0;transition:opacity .5s .45s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingDoor{display:none}
+
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:12px;color:#7fa396;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:13px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+.btn.smallbtn{padding:8px 12px;font-size:13px;border-radius:12px;flex:none}
+
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 试剂库 B1</div>
+        <div class="h2" id="hudSub">锁芯糊死了，钥匙插进去转不动</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="试剂库内间：被油泥糊死的锁">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#17392f"/>
+          <stop offset="1" stop-color="#0d221d"/>
+        </linearGradient>
+        <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0c1d18"/>
+          <stop offset="1" stop-color="#07120f"/>
+        </linearGradient>
+        <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffd98a" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="coneG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe1a1" stop-opacity=".42"/>
+          <stop offset="1" stop-color="#ffe1a1" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 墙 / 地 -->
+      <rect x="0" y="0" width="400" height="372" fill="url(#wallG)"/>
+      <polygon points="0,372 400,372 400,560 0,560" fill="url(#floorG)"/>
+      <line x1="0" y1="372" x2="400" y2="372" stroke="#2c4f46" stroke-width="2" opacity=".7"/>
+      <rect x="28" y="404" width="104" height="5" rx="2" fill="#d9b13c" opacity=".2"/>
+      <rect x="276" y="406" width="72" height="5" rx="2" fill="#d9b13c" opacity=".2"/>
+      <ellipse cx="200" cy="492" rx="150" ry="14" fill="#0c201b" opacity=".7"/>
+
+      <!-- 吊灯 -->
+      <rect x="0" y="12" width="400" height="7" fill="#1a352e"/>
+      <rect x="58" y="8" width="10" height="15" rx="2" fill="#27493f"/>
+      <rect x="298" y="8" width="10" height="15" rx="2" fill="#27493f"/>
+      <line x1="200" y1="19" x2="200" y2="30" stroke="#3a5a52" stroke-width="2"/>
+      <rect x="164" y="28" width="72" height="10" rx="4" fill="#22352f" stroke="#35534b" stroke-width="1"/>
+      <rect x="150" y="35" width="100" height="9" rx="4.5" fill="#ffe4a6"/>
+      <polygon class="cone" points="150,43 250,43 332,372 68,372" fill="url(#coneG)"/>
+      <ellipse class="lampglow" cx="200" cy="40" rx="150" ry="24" fill="url(#glowG)"/>
+
+      <!-- 复习卡：相似相溶 -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="262" y="54" width="118" height="60" fill="#ffffff" fill-opacity="0"/>
+        <rect x="266" y="58" width="112" height="52" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
+        <text x="322" y="74" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5138" letter-spacing="2">相似相溶</text>
+        <text x="322" y="89" text-anchor="middle" font-size="7.5" fill="#6b6047">油非极性 → 找非极性溶剂</text>
+        <text x="322" y="102" text-anchor="middle" font-size="7.5" fill="#8a7d5a">（老张留的便条）</text>
+      </g>
+
+      <!-- 左侧试剂架 -->
+      <rect x="14" y="124" width="154" height="248" rx="8" fill="#122a24" stroke="#2c5247" stroke-width="2"/>
+      <rect x="14" y="200" width="154" height="8" fill="#294c41"/>
+      <rect x="14" y="292" width="154" height="8" fill="#294c41"/>
+      <text x="92" y="368" text-anchor="middle" font-size="10" fill="#5d8a7c" letter-spacing="2">试剂架</text>
+
+      <!-- 三瓶溶剂（每局随机摆位，标签是腐蚀残片） -->
+      <g class="bottle hot" data-act="bottle" data-bottle="p1">
+        <rect class="hit" x="26" y="114" width="36" height="92" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingP1" cx="44" cy="170" r="22"/>
+        <rect x="37" y="126" width="14" height="7" rx="2" fill="#2f4f46"/>
+        <rect x="39" y="132" width="10" height="12" fill="#bfe3d6" fill-opacity=".28"/>
+        <rect x="30" y="142" width="28" height="52" rx="7" fill="#cdeee2" fill-opacity=".13" stroke="#8fc4b3" stroke-width="1.5"/>
+        <g class="lbl" transform="translate(44 170)"></g>
+      </g>
+      <g class="bottle hot" data-act="bottle" data-bottle="p2">
+        <rect class="hit" x="76" y="114" width="36" height="92" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingP2" cx="94" cy="170" r="22"/>
+        <rect x="87" y="126" width="14" height="7" rx="2" fill="#2f4f46"/>
+        <rect x="89" y="132" width="10" height="12" fill="#bfe3d6" fill-opacity=".28"/>
+        <rect x="80" y="142" width="28" height="52" rx="7" fill="#cdeee2" fill-opacity=".13" stroke="#8fc4b3" stroke-width="1.5"/>
+        <g class="lbl" transform="translate(94 170)"></g>
+      </g>
+      <g class="bottle hot" data-act="bottle" data-bottle="p3">
+        <rect class="hit" x="126" y="114" width="36" height="92" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingP3" cx="144" cy="170" r="22"/>
+        <rect x="137" y="126" width="14" height="7" rx="2" fill="#2f4f46"/>
+        <rect x="139" y="132" width="10" height="12" fill="#bfe3d6" fill-opacity=".28"/>
+        <rect x="130" y="142" width="28" height="52" rx="7" fill="#cdeee2" fill-opacity=".13" stroke="#8fc4b3" stroke-width="1.5"/>
+        <g class="lbl" transform="translate(144 170)"></g>
+      </g>
+
+      <!-- 门 + 被油泥糊死的锁芯 -->
+      <g class="hot" data-act="door">
+        <rect class="hit" x="250" y="122" width="148" height="252" fill="#ffffff" fill-opacity="0"/>
+        <rect x="252" y="128" width="138" height="244" rx="6" fill="#1b3a32" stroke="#37635a" stroke-width="2.5"/>
+        <rect id="doorLight" x="262" y="138" width="118" height="224" rx="3" fill="#ffe9b0"/>
+        <g id="doorPanel">
+          <rect x="262" y="138" width="118" height="224" rx="3" fill="#16302a" stroke="#2a4f46" stroke-width="1.5"/>
+          <rect x="274" y="150" width="94" height="70" rx="2" fill="none" stroke="#21423a" stroke-width="1.2"/>
+          <rect x="274" y="236" width="94" height="112" rx="2" fill="none" stroke="#21423a" stroke-width="1.2"/>
+          <!-- 锁芯 + 插着的钥匙 -->
+          <circle cx="322" cy="258" r="13" fill="#8b9591" stroke="#5d6b67" stroke-width="1.5"/>
+          <circle cx="322" cy="258" r="5" fill="#1d3b33"/>
+          <g id="keyG">
+            <rect x="322" y="256" width="22" height="5" rx="2" fill="#c9a94a"/>
+            <rect x="338" y="254" width="5" height="9" rx="1.5" fill="#c9a94a"/>
+          </g>
+          <!-- 油泥（糊住锁芯） -->
+          <g id="greaseG">
+            <path d="M306 250 Q314 243 322 246 Q332 242 339 250 L341 264 Q332 271 322 268 Q312 272 305 264 Z" fill="#5c4526" opacity=".95"/>
+            <circle cx="309" cy="266" r="3" fill="#48351e"/>
+            <circle cx="336" cy="252" r="2.5" fill="#48351e"/>
+            <circle cx="314" cy="246" r="1.6" fill="#6b5230"/>
+          </g>
+          <text x="322" y="290" text-anchor="middle" font-size="8" fill="#8fb0a4">锁芯糊死了</text>
+        </g>
+        <circle class="ping" id="pingDoor" cx="322" cy="258" r="24"/>
+      </g>
+
+      <!-- 实验台 -->
+      <rect x="56" y="402" width="10" height="30" fill="#1e372f"/>
+      <rect x="236" y="402" width="10" height="30" fill="#1e372f"/>
+      <rect x="40" y="388" width="262" height="14" rx="4" fill="#2d5449" stroke="#3d6b5e" stroke-width="1.5"/>
+      <text x="294" y="414" text-anchor="end" font-size="9" fill="#8fc0b0">实验台</text>
+
+      <!-- 搪瓷盘 + 油布（浸泡目标） -->
+      <g class="hot" data-act="cloth">
+        <rect class="hit" x="70" y="336" width="122" height="52" fill="#ffffff" fill-opacity="0"/>
+        <ellipse cx="131" cy="384" rx="62" ry="9" fill="#0c201b" opacity=".7"/>
+        <rect x="72" y="344" width="116" height="38" rx="8" fill="#dfe8e4" stroke="#8fa39f" stroke-width="1.5"/>
+        <rect x="76" y="348" width="108" height="30" rx="6" fill="#c4d2cd"/>
+        <rect id="dishLiquid" class="soakW" x="78" y="352" width="104" height="24" rx="5" fill="#7fb0c2" opacity="0"/>
+        <path id="clothDirty" d="M92 356 Q101 352 113 355 L150 354 Q160 356 158 364 L154 372 Q130 375 100 371 Q90 366 92 356 Z" fill="#6b5030" stroke="#4a3a22" stroke-width="1"/>
+        <path id="clothClean" d="M92 356 Q101 352 113 355 L150 354 Q160 356 158 364 L154 372 Q130 375 100 371 Q90 366 92 356 Z" fill="#b9c9b4" stroke="#8fa08a" stroke-width="1"/>
+        <g id="oilFloat">
+          <ellipse cx="112" cy="356" rx="14" ry="3" fill="#a9792f" opacity=".9"/>
+          <ellipse cx="140" cy="358" rx="9" ry="2.4" fill="#b98a3c" opacity=".85"/>
+        </g>
+        <g id="oilLittle">
+          <circle cx="118" cy="362" r="1.5" fill="#a9792f"/>
+          <circle cx="136" cy="365" r="1.2" fill="#a9792f"/>
+          <circle cx="128" cy="359" r="1" fill="#a9792f"/>
+        </g>
+        <g id="oilDissolve">
+          <circle cx="100" cy="360" r="2" fill="#7a5c2a" style="animation-delay:0s"/>
+          <circle cx="120" cy="366" r="2.4" fill="#7a5c2a" style="animation-delay:.4s"/>
+          <circle cx="150" cy="360" r="1.8" fill="#7a5c2a" style="animation-delay:.8s"/>
+          <circle cx="134" cy="371" r="1.6" fill="#7a5c2a" style="animation-delay:1.2s"/>
+        </g>
+        <g id="emulsionG">
+          <circle cx="104" cy="360" r="2.2" fill="#f4f8ec"/>
+          <circle cx="116" cy="365" r="2.6" fill="#f4f8ec"/>
+          <circle cx="130" cy="358" r="2" fill="#f4f8ec"/>
+          <circle cx="144" cy="364" r="2.4" fill="#f4f8ec"/>
+          <circle cx="152" cy="357" r="1.8" fill="#f4f8ec"/>
+        </g>
+        <g id="soapFoam">
+          <circle cx="106" cy="356" r="5" fill="#f7fbf4" opacity=".85"/>
+          <circle cx="120" cy="352" r="6" fill="#f7fbf4" opacity=".9"/>
+          <circle cx="136" cy="355" r="5.5" fill="#f7fbf4" opacity=".85"/>
+          <circle cx="148" cy="358" r="4.5" fill="#f7fbf4" opacity=".8"/>
+        </g>
+      </g>
+      <text x="131" y="396" text-anchor="middle" font-size="8" fill="#8fc0b0">那块油布</text>
+
+      <!-- 洗洁精瓶（乳化彩蛋） -->
+      <g class="hot" data-act="soap" id="soapSpot">
+        <rect class="hit" x="196" y="338" width="40" height="52" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingSoap" cx="216" cy="366" r="22"/>
+        <rect x="206" y="344" width="20" height="7" rx="2" fill="#3f7a69"/>
+        <rect x="203" y="351" width="26" height="36" rx="5" fill="#7fc9a8" stroke="#3f7a69" stroke-width="1.2"/>
+        <text x="216" y="373" text-anchor="middle" font-size="8" fill="#1d3b33">洗洁精</text>
+      </g>
+
+      <!-- 热水瓶 + 纯碱罐（皂化彩蛋） -->
+      <g class="hot" data-act="soda" id="sodaSpot">
+        <rect class="hit" x="248" y="336" width="58" height="54" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingSoda" cx="277" cy="364" r="26"/>
+        <rect x="252" y="350" width="22" height="38" rx="4" fill="#b0523f" stroke="#7a382a" stroke-width="1.2"/>
+        <rect x="257" y="344" width="12" height="8" rx="2" fill="#8e9a96"/>
+        <text x="263" y="374" text-anchor="middle" font-size="7.5" fill="#fff5ee">热</text>
+        <rect x="280" y="352" width="22" height="36" rx="4" fill="#e6dcc0" stroke="#a89a70" stroke-width="1.2"/>
+        <text x="291" y="374" text-anchor="middle" font-size="8" fill="#5a4c2c">碱</text>
+      </g>
+
+      <!-- 地上的旧抹布 / 便签 -->
+      <g opacity=".85">
+        <path d="M30 512 Q44 504 62 510 Q74 516 66 524 Q44 528 30 520 Z" fill="#4c5e58"/>
+        <rect x="96" y="506" width="46" height="22" rx="2" fill="#d9cfa8" transform="rotate(-6 119 517)"/>
+        <text x="119" y="520" text-anchor="middle" font-size="7" fill="#6b6047" transform="rotate(-6 119 517)">擦桌子用</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">01 车间 · 第 4 门</div>
+      <div class="ctitle">试剂库 · 相似相溶</div>
+      <p class="story">门后这件工作服油得发亮。通往下一间的铁门没锁，锁芯却被油泥糊死了——钥匙插进去，转不动。</p>
+      <p class="story">架子上三瓶溶剂，标签泡得只剩残字。先弄明白：到底什么东西能把油污溶掉。</p>
+      <div class="tip">💡 点瓶子，把搪瓷盘里的油布分别泡进去看看——哪瓶真能把油污化开？看出门道，再往门轴的锁芯滴几滴。台上的洗洁精、热水和纯碱也值得试试。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；溶剂易燃，远离明火，真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var state = {
+  slots: {p1:'W', p2:'A', p3:'O'},  // W=水 A=酒精 O=溶剂油
+  soaked: {},                       // 泡过的瓶 {W:true,...}
+  clothIn: null,                    // 现在盘里泡的是哪瓶
+  soapDone: false,                  // 洗洁精乳化彩蛋
+  sodaDone: false,                  // 纯碱热水皂化彩蛋
+  keyClean: false,                  // 门轴油泥化开
+  solving: false,
+  ops: 0,
+  found: [],
+  started: false,
+  solved: false,
+  t0: 0,
+  tEnd: 0
+};
+
+var SLOT_KEYS = ['p1','p2','p3'];
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+
+/* ---------- 现象文案 ---------- */
+var FIND = {
+  d1: {title:'油花浮在水面上',
+    text:'倒进去的是水。油一点没溶，反而聚成一圈油花浮在液面上，油布拎起来还是油得发亮。水和油一个极性、一个非极性，根本不相溶。',
+    eq:['水（极性）与油脂（非极性）不相溶，油浮在水面']},
+  d2: {title:'酒精只溶掉一点点',
+    text:'架上那瓶「…OH」是乙醇——很多人以为酒精能去油。可泡了半天，只溶掉薄薄一层，油布还是油。乙醇的羟基让它偏极性、能和水混溶，对油污这种大分子非极性物质，能力很有限。',
+    eq:['乙醇是极性溶剂，对油脂/烃类的溶解能力很弱']},
+  d3: {title:'油污化开了',
+    text:'那瓶「…油」是溶剂油，烃类，非极性。倒进去轻轻一晃，油布上的油污一点点化开，溶剂渐渐染成黄褐色——这就是「相似相溶」：非极性的油污，得用非极性的溶剂才溶得掉。',
+    eq:['相似相溶：非极性溶剂溶解非极性油污']},
+  d4: {title:'钥匙转动了',
+    text:'把溶剂油往锁芯滴几滴，糊住的油泥慢慢化开，钥匙“咔”地转了半圈。油污能被溶掉，锁自然就开了。',
+    eq:['用非极性溶剂溶解油泥（同一原理）']},
+  x1: {title:'洗洁精把油扯成了小液滴',
+    text:'挤一滴洗洁精进去，油没「溶」掉，却散成一片乳白的小液滴，跟着水漂走了。洗洁精走的是乳化——把油分散成细滴随水冲走，跟溶剂油那种「溶解」完全是两回事。',
+    eq:['洗洁精起乳化作用，不是溶解']},
+  x2: {title:'纯碱热水也把油洗掉了',
+    text:'热水兑上纯碱，把油布泡一会儿，油也掉了。油脂在碱性、加热条件下会水解（皂化），变成能溶于水的高级脂肪酸盐和甘油——这是化学反应，不是单纯溶解。',
+    eq:['油脂 + NaOH → 高级脂肪酸钠 + 甘油（皂化/碱性水解）']}
+};
+
+/* ---------- 残片标签 ---------- */
+var LABEL = {
+  W: {
+    name: 'H O', full: '蒸馏水',
+    desc: '标签泡得只剩「H　O」两个字母，中间的下标烂没了。瓶里无色透明，晃一晃，跟水没两样。',
+    parts:
+      '<path d="M-12 -8 Q-5 -10 1 -8 Q7 -10 13 -6 L12 0 L13 6 Q7 9 0 8 Q-7 10 -12 5 L-10 0 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M-12 5 L-15 8 L-10 8 Z" fill="#c2ab6c"/>' +
+      '<circle cx="8" cy="-4" r="1.6" fill="#1d3b33"/>' +
+      '<ellipse cx="1" cy="7.4" rx="4" ry="1.2" fill="#b09455" opacity=".45"/>' +
+      '<text x="-7" y="2.6" text-anchor="middle" font-size="10" font-weight="800" fill="#3f341c">H</text>' +
+      '<text x="7" y="2.6" text-anchor="middle" font-size="10" font-weight="800" fill="#3f341c">O</text>'
+  },
+  A: {
+    name: '…OH', full: '乙醇',
+    desc: '标签只剩右半截，能认出「…OH」，前面的碳链全泡花了。瓶里是无色液体，凑近有一点酒气。',
+    parts:
+      '<path d="M-9 -7 Q-2 -10 5 -8 L12 -4 L11 4 Q5 9 -3 7 L-9 4 L-11 -1 Z" fill="#d3c18d" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M-9 -7 L-13 -4 L-8 -2 Z" fill="#b8a268"/>' +
+      '<circle cx="-9" cy="3" r="1.4" fill="#1d3b33"/>' +
+      '<text x="1" y="3" text-anchor="middle" font-size="9" font-weight="800" fill="#3f341c">OH</text>'
+  },
+  O: {
+    name: '…油', full: '溶剂油',
+    desc: '标签烧掉大半，只剩一个「油」字和红字「易燃」。瓶里液体微微发黄，一股刺鼻的溶剂味。',
+    parts:
+      '<path d="M-11 -7 Q-3 -10 4 -8 L9 -3 L12 1 L10 7 Q3 9 -4 7 L-8 4 L-12 0 Z" fill="#cdbb88" stroke="#8a744a" stroke-width=".8" stroke-linejoin="round"/>' +
+      '<path d="M8 -3 L13 -1 L10 4 Z" fill="#6b5a3a" opacity=".85"/>' +
+      '<circle cx="-8" cy="2" r="1.3" fill="#1d3b33"/>' +
+      '<text x="0" y="2.4" text-anchor="middle" font-size="10" font-weight="800" fill="#3f341c">油</text>' +
+      '<text x="1" y="8.4" text-anchor="middle" font-size="5.5" font-weight="700" fill="#a33327">易燃</text>'
+  }
+};
+
+function slotOf(kind){
+  for (var i = 0; i < SLOT_KEYS.length; i++){ if (state.slots[SLOT_KEYS[i]] === kind) return SLOT_KEYS[i]; }
+  return '?';
+}
+function kindName(k){ return LABEL[k].name; }
+function fmt(s){
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+function shuffleSlots(){
+  var a = ['W','A','O'], prev = state.slots;
+  for (var tries = 0; tries < 24; tries++){
+    for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    if (!(a[0] === prev.p1 && a[1] === prev.p2 && a[2] === prev.p3)) break;
+  }
+  state.slots = {p1:a[0], p2:a[1], p3:a[2]};
+  renderLabels();
+}
+function renderLabels(){
+  SLOT_KEYS.forEach(function(k){
+    var g = document.querySelector('.bottle[data-bottle="' + k + '"] .lbl');
+    if (g) g.innerHTML = LABEL[state.slots[k]].parts;
+  });
+}
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'dissolve'){ o.type='triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(560, t+0.4); dur = 0.5; }
+    else if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+
+/* ---------- hud / tray ---------- */
+function dishState(){
+  if (state.clothIn === 'O') return '溶剂油 · 油化开了';
+  if (state.clothIn === 'A') return '酒精 · 溶掉一点点';
+  if (state.clothIn === 'W') return '水 · 油花浮着';
+  return '油布还没泡';
+}
+function updateHud(){
+  var total = DISCOVERY_ORDER.length;
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + total;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + total;
+  $('#hudSub').textContent = state.solved ? '锁芯通了，门开着'
+    : (state.keyClean ? '油泥化开，钥匙能转了' : '锁芯糊死了，钥匙插进去转不动');
+  updatePings();
+}
+function updatePings(){
+  SLOT_KEYS.forEach(function(k, i){
+    var p = $('#pingP' + (i + 1));
+    if (!p) return;
+    var done = !!state.soaked[state.slots[k]];
+    p.classList.toggle('off', done);
+  });
+  var ps = $('#pingSoap'), pd = $('#pingSoda');
+  if (ps) ps.classList.toggle('off', state.soapDone);
+  if (pd) pd.classList.toggle('off', state.sodaDone);
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  chips += '<span class="chip' + (state.clothIn === 'O' ? ' on' : '') + '">油布 · ' + dishState() + '</span>';
+  chips += '<span class="chip' + (state.keyClean ? ' on' : '') + '">锁芯 · ' + (state.keyClean ? '油泥化开' : '糊死') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+
+/* ---------- sheets ---------- */
+var sheetWrap = $('#sheetWrap'), sheetEl = $('#sheet');
+function openSheet(html){
+  sheetEl.innerHTML = html;
+  sheetWrap.classList.add('open');
+}
+function closeAllWraps(){
+  sheetWrap.classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">相似相溶</div>' +
+    '<div class="paper"><b>老张的便条 · 相似相溶</b><br>油是非极性的东西，水和酒精都偏极性，溶不动它。得找同样是非极性的溶剂——比如那瓶溶剂油。</div>' +
+    '<p class="shentxt">便条边上补了一句：「洗洁精也能去油，可那不是溶，是把油扯成小液滴冲走——别搞混。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+
+function openBottleSheet(slot){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  var kind = state.slots[slot];
+  var nm = kindName(kind);
+  var html =
+    '<div class="sheetTitle">标签只剩「' + nm + '」的瓶</div>' +
+    '<p class="shentxt">' + LABEL[kind].desc + '</p>' +
+    '<p class="sheetnote">台上的搪瓷盘里摊着那块油布；门轴的锁芯也糊着油泥。</p>' +
+    '<button class="btn primary wide" data-soak="' + kind + '">把油布泡进去试试</button>' +
+    '<button class="btn wide" data-drip="' + kind + '" style="margin-top:8px">往门轴的锁芯滴几滴</button>' +
+    '<button class="btn wide" data-close style="margin-top:8px">先放回去</button>';
+  openSheet(html);
+}
+
+function showResultSheet(id, title, text, eq){
+  openSheet(
+    '<div class="sheetTitle">' + title + '</div>' +
+    '<p class="shentxt">' + text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 浸泡 ---------- */
+function soak(kind){
+  closeAllWraps();
+  if (state.solved) return;
+  state.clothIn = kind;
+  state.soaked[kind] = true;
+  state.ops++;
+  var rid = kind === 'W' ? 'd1' : kind === 'A' ? 'd2' : 'd3';
+  var f = FIND[rid];
+  var sc = $('#scene');
+  sc.classList.remove('soak-W','soak-A','soak-O');
+  sc.classList.add('soak-' + kind);
+  var liq = $('#dishLiquid');
+  liq.className.baseVal = 'soak' + ({W:'W',A:'A',O:'O'}[kind]);
+  beep(kind === 'O' ? 'dissolve' : 'tap');
+  showResultSheet(rid, f.title, f.text, f.eq[0]);
+  renderTray(); updateHud();
+}
+
+/* ---------- 滴门轴 ---------- */
+function drip(kind){
+  closeAllWraps();
+  if (state.solved) return;
+  state.ops++;
+  if (kind === 'O'){
+    if (state.keyClean){ showToast('油泥已经化开了，钥匙转得动', 1600); return; }
+    state.keyClean = true;
+    beep('dissolve');
+    grant('d4');
+    showToast('油泥一点点化开——钥匙“咔”地转了半圈', 2200);
+    renderTray(); updateHud();
+    startOpen();
+  } else {
+    beep('tap');
+    showToast(kind === 'W'
+      ? '水滴在油泥上，油泥一点没化——水和油不相溶'
+      : '酒精滴上去，油泥只软了一点，钥匙还是转不动', 2200);
+  }
+}
+
+/* ---------- 彩蛋 ---------- */
+function tapSoap(){
+  if (state.solved) return;
+  state.ops++;
+  $('#scene').classList.add('emulsify');
+  beep('tap');
+  var f = FIND.x1;
+  showResultSheet('x1', f.title, f.text, f.eq[0]);
+  renderTray(); updateHud();
+}
+function tapSoda(){
+  if (state.solved) return;
+  state.ops++;
+  $('#scene').classList.add('saponify');
+  beep('tap');
+  var f = FIND.x2;
+  showResultSheet('x2', f.title, f.text, f.eq[0]);
+  renderTray(); updateHud();
+}
+
+function tapCloth(){
+  if (state.solved) return;
+  if (state.clothIn) showToast('油布正泡在' + ({W:'水里',A:'酒精里',O:'溶剂油里'}[state.clothIn]), 1600);
+  else showToast('一块油得发亮的布，得找东西泡一泡', 1600);
+}
+function tapDoor(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  beep('tap');
+  showToast('锁芯被油泥糊死了，钥匙插进去转不动——先把油泥弄掉', 2400);
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  var sc = $('#scene');
+  setTimeout(function(){
+    sc.classList.add('solved');
+    $('#flash').classList.add('on');
+    beep('unlock');
+    showToast('“吱呀”——门开了', 1800);
+    finish();
+  }, 1500);
+}
+
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['01-04'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。乱点、乱试，也许会有。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '溶剂行家' : (normal >= 3 ? '去油好手' : '半路出家');
+  if (secrets >= 2) grade += ' · 民间科学家';
+  else if (secrets >= 1) grade += ' · 有点东西';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml;
+  if (n){
+    findHtml = state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('');
+  } else {
+    findHtml = '<div class="find locked"><div class="ftext">一个现象都没看，门就开了？下次先弄明白：什么才能真的溶掉油。</div></div>';
+  }
+  $('#endCard').innerHTML =
+    '<div class="tagline">01 车间 · 第 4 门</div>' +
+    '<div class="endtitle">门开了！</div>' +
+    '<p class="story">油泥化开，钥匙转了半圈，门“吱呀”一声开了。门锁背后贴着一张油乎乎的单子，是领用记录。</p>' +
+    '<p class="story">最上面一行被圈了出来：<br>「洗气用的饱和溶液——下道门要用，别拿错。」<br>下面落款还是一个字：张。</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<button class="btn primary big" data-again style="margin-top:10px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">返回厂区地图</a>' +
+    '<p class="fineprint">再探索一次时，三瓶溶剂的摆放顺序会重新打乱。<br>游戏效果经过夸张，请勿模仿；溶剂易燃，远离明火。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡（canvas 生成） ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 86px ' + F;
+  g.fillText('相似相溶', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('试剂库 B1 · 溶油 · 油泥化开钥匙转了', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  var line = st.secrets >= 2 ? '“洗洁精和纯碱都让你试出来了，比我还懂去油。”'
+    : (st.normal >= 4 ? '“认准非极性溶剂，一步到位。”'
+    : (st.normal >= 3 ? '“门是开了，酒精那套差点把你带沟里。”'
+    : '“钥匙转了就行——下次先弄明白什么叫相似相溶。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 972);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；溶剂易燃，远离明火。', 60, 1040);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_01-04.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function restart(){
+  shuffleSlots();
+  state.soaked = {};
+  state.clothIn = null;
+  state.soapDone = false;
+  state.sodaDone = false;
+  state.keyClean = false;
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  closeAllWraps();
+  $('#endWrap').classList.remove('open');
+  renderTray(); updateHud();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('三瓶溶剂重新摆过了位置', 2000);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'bottle') openBottleSheet(el.dataset.bottle);
+  else if (act === 'cloth') tapCloth();
+  else if (act === 'soap') tapSoap();
+  else if (act === 'soda') tapSoda();
+  else if (act === 'door') tapDoor();
+  else if (act === 'rule') openRuleSheet();
+});
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  var sk = e.target.closest ? e.target.closest('[data-soak]') : null;
+  if (sk){ soak(sk.dataset.soak); return; }
+  var dr = e.target.closest ? e.target.closest('[data-drip]') : null;
+  if (dr){ drip(dr.dataset.drip); return; }
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+sheetWrap.addEventListener('click', function(e){ if (e.target === sheetWrap) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('[data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+});
+
+/* init */
+shuffleSlots();
+renderTray(); updateHud();
+})();
+</script>
+</body>
+</html>
