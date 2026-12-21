@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>配电间 · 电导锁门 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 液体渐变 */
+.liq{transition:fill .45s ease,fill-opacity .45s ease}
+/* 瓶子选中 */
+.bottleSel .bottleRing{stroke:#f2b34a;stroke-width:3}
+.bottleSel .bottleLbl{fill:#ffe0a3}
+/* 电导灯 */
+.glow{transition:opacity .4s ease}
+.lampBulb{transition:fill .4s ease,stroke .4s ease}
+.lampTxt{transition:fill .4s ease}
+/* 电流表指针 */
+#needle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 电磁铁 */
+#armature{transition:transform .45s ease}
+#scene.magnetOn #armature{transform:translateY(15px)}
+.magGlow{transition:opacity .4s ease}
+#scene.magnetOn .magGlow{opacity:.85}
+/* 开门 */
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:12px;color:#7fa396;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:13px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 配电间 P1</div>
+        <div class="h2" id="hudSub">让电亮出来，还得亮够格</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="老式配电盘上有四瓶残片液体、铜电极槽、电闸和电流表电导灯，下方是电磁锁铁门">
+      <defs>
+        <linearGradient id="panelG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a453c"/>
+          <stop offset="1" stop-color="#142a23"/>
+        </linearGradient>
+        <linearGradient id="doorG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#335349"/>
+          <stop offset="1" stop-color="#1a3029"/>
+        </linearGradient>
+        <radialGradient id="behindG" cx="50%" cy="50%" r="60%">
+          <stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="glowAmber" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffd27a" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="glowGreen" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#7fe0a8" stop-opacity=".98"/>
+          <stop offset="1" stop-color="#7fe0a8" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="magG" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#7fe0a8" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#7fe0a8" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 门后透光 -->
+      <rect x="0" y="326" width="400" height="234" fill="#f4e3b0"/>
+      <ellipse id="doorLight" cx="200" cy="440" rx="190" ry="130" fill="url(#behindG)"/>
+
+      <!-- ===== 老张字条 ===== -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="12" y="8" width="376" height="40" fill="#ffffff" fill-opacity="0"/>
+        <rect x="14" y="10" width="372" height="36" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+        <text x="200" y="24" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配电间 P1</text>
+        <text x="200" y="39" text-anchor="middle" font-size="9" font-weight="700" fill="#6b3f26">电看不见——让它点亮灯，灯亮到绿区，锁自己开</text>
+      </g>
+
+      <!-- ===== 四瓶残片液体（身份随机，JS 洗牌） ===== -->
+      <text x="18" y="64" font-size="10" fill="#8fc0b0" letter-spacing="1">四瓶残片液体 · 标签锈没了，先挑一瓶</text>
+      <g class="hot bottle" id="bottle0" data-act="bottle" data-i="0">
+        <rect class="hit" x="12" y="70" width="88" height="86" fill="#ffffff" fill-opacity="0"/>
+        <rect class="bottleRing" x="30" y="72" width="54" height="76" rx="8" fill="none" stroke="#3f6b60" stroke-width="1.4"/>
+        <rect x="34" y="76" width="46" height="68" rx="6" fill="#0d2630" stroke="#5f8fa0" stroke-width="1"/>
+        <rect id="bottleLiq0" class="liq" x="36" y="96" width="42" height="46" rx="4" fill="#a9d8e8" fill-opacity=".5"/>
+        <rect x="34" y="72" width="46" height="9" rx="3" fill="#4d6f66"/>
+        <rect x="38" y="106" width="38" height="20" rx="3" fill="#e6dcc0" fill-opacity=".88"/>
+        <text class="bottleLbl" id="bottleLbl0" x="57" y="120" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4a4433">…馏水</text>
+      </g>
+      <g class="hot bottle" id="bottle1" data-act="bottle" data-i="1">
+        <rect class="hit" x="106" y="70" width="88" height="86" fill="#ffffff" fill-opacity="0"/>
+        <rect class="bottleRing" x="124" y="72" width="54" height="76" rx="8" fill="none" stroke="#3f6b60" stroke-width="1.4"/>
+        <rect x="128" y="76" width="46" height="68" rx="6" fill="#0d2630" stroke="#5f8fa0" stroke-width="1"/>
+        <rect id="bottleLiq1" class="liq" x="130" y="96" width="42" height="46" rx="4" fill="#e8e2cc" fill-opacity=".5"/>
+        <rect x="128" y="72" width="46" height="9" rx="3" fill="#4d6f66"/>
+        <rect x="132" y="106" width="38" height="20" rx="3" fill="#e6dcc0" fill-opacity=".88"/>
+        <text class="bottleLbl" id="bottleLbl1" x="151" y="120" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4a4433">…蔗糖</text>
+      </g>
+      <g class="hot bottle" id="bottle2" data-act="bottle" data-i="2">
+        <rect class="hit" x="200" y="70" width="88" height="86" fill="#ffffff" fill-opacity="0"/>
+        <rect class="bottleRing" x="218" y="72" width="54" height="76" rx="8" fill="none" stroke="#3f6b60" stroke-width="1.4"/>
+        <rect x="222" y="76" width="46" height="68" rx="6" fill="#0d2630" stroke="#5f8fa0" stroke-width="1"/>
+        <rect id="bottleLiq2" class="liq" x="224" y="96" width="42" height="46" rx="4" fill="#dff2ea" fill-opacity=".5"/>
+        <rect x="222" y="72" width="46" height="9" rx="3" fill="#4d6f66"/>
+        <rect x="226" y="106" width="38" height="20" rx="3" fill="#e6dcc0" fill-opacity=".88"/>
+        <text class="bottleLbl" id="bottleLbl2" x="245" y="120" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4a4433">…NaCl</text>
+      </g>
+      <g class="hot bottle" id="bottle3" data-act="bottle" data-i="3">
+        <rect class="hit" x="294" y="70" width="88" height="86" fill="#ffffff" fill-opacity="0"/>
+        <rect class="bottleRing" x="312" y="72" width="54" height="76" rx="8" fill="none" stroke="#3f6b60" stroke-width="1.4"/>
+        <rect x="316" y="76" width="46" height="68" rx="6" fill="#0d2630" stroke="#5f8fa0" stroke-width="1"/>
+        <rect id="bottleLiq3" class="liq" x="318" y="96" width="42" height="46" rx="4" fill="#f0d9a8" fill-opacity=".5"/>
+        <rect x="316" y="72" width="46" height="9" rx="3" fill="#4d6f66"/>
+        <rect x="320" y="106" width="38" height="20" rx="3" fill="#e6dcc0" fill-opacity=".88"/>
+        <text class="bottleLbl" id="bottleLbl3" x="339" y="120" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4a4433">…乙酸</text>
+      </g>
+
+      <!-- ===== 铜电极槽 ===== -->
+      <text x="18" y="172" font-size="10" fill="#8fc0b0" letter-spacing="1">铜电极槽 · 选一瓶，点槽倒进去</text>
+      <g class="hot" data-act="pour">
+        <rect class="hit" x="12" y="178" width="308" height="60" fill="#ffffff" fill-opacity="0"/>
+        <rect x="14" y="180" width="304" height="56" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+        <rect id="slotLiquid" class="liq" x="48" y="190" width="236" height="36" rx="5" fill="#a9d8e8" fill-opacity="0"/>
+        <rect x="96" y="184" width="11" height="48" rx="3" fill="#c98b5a" stroke="#e0b184" stroke-width=".8"/>
+        <rect x="224" y="184" width="11" height="48" rx="3" fill="#c98b5a" stroke="#e0b184" stroke-width=".8"/>
+        <text x="101" y="180" text-anchor="middle" font-size="7" fill="#e0b184">+</text>
+        <text x="229" y="180" text-anchor="middle" font-size="7" fill="#e0b184">−</text>
+        <text id="slotTxt" x="166" y="230" text-anchor="middle" font-size="8.5" fill="#7fa396">空槽 · 选一瓶倒入</text>
+      </g>
+
+      <!-- ===== 电闸 ===== -->
+      <g class="hot" data-act="switch" id="switchGrp">
+        <rect class="hit" x="328" y="176" width="64" height="64" fill="#ffffff" fill-opacity="0"/>
+        <rect x="332" y="180" width="56" height="56" rx="7" fill="#123028" stroke="#3f6b60" stroke-width="1.4"/>
+        <circle cx="346" cy="222" r="4.5" fill="#e09a2f"/>
+        <circle cx="374" cy="222" r="4.5" fill="#e09a2f"/>
+        <line id="knife" x1="346" y1="222" x2="370" y2="196" stroke="#c98b5a" stroke-width="4.5" stroke-linecap="round"/>
+        <text id="switchTxt" x="360" y="250" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8fc0b0">拉闸</text>
+      </g>
+
+      <!-- ===== 电流表 + 电导灯 ===== -->
+      <text x="18" y="256" font-size="10" fill="#8fc0b0" letter-spacing="1">电流表 · 电导灯</text>
+      <rect x="12" y="262" width="200" height="60" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+      <path d="M 40 312 A 72 72 0 0 1 184 312" fill="none" stroke="#3f6b60" stroke-width="2"/>
+      <path d="M 148 272 A 72 72 0 0 1 184 312" fill="none" stroke="#5fd39a" stroke-width="4"/>
+      <text x="190" y="280" text-anchor="end" font-size="8" fill="#7fe0a8">绿区</text>
+      <line id="needle" x1="112" y1="312" x2="112" y2="264" stroke="#f2b34a" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="112" cy="312" r="5" fill="#e09a2f" stroke="#f6c877" stroke-width="1"/>
+      <text x="112" y="326" text-anchor="middle" font-size="7.5" fill="#7fa396">电流表</text>
+      <circle id="glowA" class="glow" cx="332" cy="292" r="36" fill="url(#glowAmber)" opacity="0"/>
+      <circle id="glowG" class="glow" cx="332" cy="292" r="36" fill="url(#glowGreen)" opacity="0"/>
+      <circle id="lampBulb" class="lampBulb" cx="332" cy="292" r="19" fill="#263f38" stroke="#3f6b60" stroke-width="2"/>
+      <text id="lampTxt" class="lampTxt" x="332" y="296" text-anchor="middle" font-size="9" font-weight="700" fill="#8fb0a4">灯灭</text>
+      <text x="332" y="326" text-anchor="middle" font-size="7.5" fill="#7fa396">电导灯</text>
+
+      <!-- ===== 电磁锁铁门 ===== -->
+      <g id="doorPanel">
+        <rect x="0" y="326" width="400" height="234" fill="url(#doorG)"/>
+        <line x1="0" y1="326" x2="400" y2="326" stroke="#2c4f46" stroke-width="2"/>
+
+        <!-- 操作提示牌 -->
+        <g class="hot" data-act="rule">
+          <rect class="hit" x="14" y="334" width="372" height="34" fill="#ffffff" fill-opacity="0"/>
+          <rect x="16" y="336" width="368" height="30" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+          <text x="200" y="355" text-anchor="middle" font-size="9" font-weight="700" fill="#6b3f26">选瓶 → 倒入电极槽 → 拉电闸 → 看灯；亮到绿区，电磁铁才吸</text>
+        </g>
+
+        <!-- 电磁铁 -->
+        <text x="18" y="390" font-size="9" fill="#8fc0b0" letter-spacing="1">电磁铁 · 线圈通电才吸得住衔铁</text>
+        <rect x="16" y="398" width="150" height="72" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+        <circle class="magGlow" cx="91" cy="434" r="42" fill="url(#magG)" opacity="0"/>
+        <path d="M 34 424 q 8 -13 16 0 q 8 13 16 0 q 8 -13 16 0 q 8 13 16 0 q 8 -13 16 0" fill="none" stroke="#c98b5a" stroke-width="3.2"/>
+        <rect x="30" y="446" width="122" height="10" rx="3" fill="#5a7583" stroke="#7d9aa6" stroke-width=".8"/>
+        <rect id="armature" x="36" y="410" width="110" height="12" rx="4" fill="#8fa89f" stroke="#cfe4dc" stroke-width=".8"/>
+        <text id="magTxt" x="178" y="430" font-size="9" font-weight="700" fill="#8fb0a4">线圈没电 · 衔铁松着</text>
+
+        <!-- 推插销 -->
+        <g class="hot" data-act="latch">
+          <rect class="hit" x="150" y="482" width="100" height="42" fill="#ffffff" fill-opacity="0"/>
+          <circle class="ping" id="pingLatch" cx="200" cy="503" r="30"/>
+          <rect x="152" y="486" width="96" height="34" rx="7" fill="#375a50" stroke="#6f9488" stroke-width="1.6"/>
+          <text x="200" y="508" text-anchor="middle" font-size="12" font-weight="700" fill="#dff2ea">推插销 ▶</text>
+        </g>
+        <text x="200" y="546" text-anchor="middle" font-size="7.5" fill="#8fc0b0">灯亮绿区 → 电磁铁吸合 → 推插销 · 底下按钮可倒掉重来</text>
+      </g>
+
+      <!-- 洗瓶（门板左侧固定，门滑开也不动） -->
+      <g class="hot" data-act="rinse">
+        <rect class="hit" x="12" y="484" width="60" height="60" fill="#ffffff" fill-opacity="0"/>
+        <rect x="24" y="498" width="30" height="38" rx="5" fill="#7fb8d0" fill-opacity=".3" stroke="#8fc4b3" stroke-width="1.2"/>
+        <rect x="32" y="490" width="12" height="10" rx="2" fill="#4d7f92"/>
+        <text x="39" y="494" text-anchor="middle" font-size="7.5" font-weight="700" fill="#cfe4dc">洗瓶</text>
+        <text x="39" y="550" text-anchor="middle" font-size="7" fill="#8fc0b0">倒掉重来</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnRinse" class="btn">🫧 倒掉重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">02 车间 · 第 1 门</div>
+      <div class="ctitle">配电间 · 电导锁门</div>
+      <p class="story">门后是一整排配电柜，铁门被电磁锁吸得死死的。柜台上有四瓶残片液体，标签锈得只剩几个字。老张压了张条：<b style="color:#ffe0a3">「电看不见摸不着——让它点亮灯，灯亮到绿区，锁自己开。」</b></p>
+      <div class="tip">💡 <b>挑一瓶 → 点铜电极槽倒进去 → 拉电闸</b>，看电导灯亮不亮。有的液体里没有能移动的带电粒子，灯死活不亮；有的能亮，可只亮一丝，电磁铁吸不动。<b style="color:#ffe0a3">只有一瓶能让灯亮到绿区</b>——认出它，推插销走人。试错不要紧，洗瓶倒掉重来，不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var LIQ = {
+  water:{id:'water', name:'蒸馏水', label:'…馏水', cond:0, color:'#a9d8e8'},
+  sugar:{id:'sugar', name:'蔗糖水', label:'…蔗糖', cond:0, color:'#e8e2cc'},
+  salt: {id:'salt',  name:'食盐水', label:'…NaCl', cond:2, color:'#dff2ea'},
+  acid: {id:'acid',  name:'稀醋酸', label:'…乙酸', cond:1, color:'#f0d9a8'}
+};
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'认出食盐水',
+    text:'灯"唰"地亮到绿区，电流表指针猛地打过去。四瓶里只有食盐水这么能耐——NaCl 溶在水里完全拆成能自由移动的 Na⁺ 和 Cl⁻，离子一多，电流就足。这就是强电解质。',
+    eq:['NaCl → Na⁺ + Cl⁻（完全电离）','自由移动的离子多 → 导电强 → 灯亮绿区']},
+  d2:{title:'蔗糖的沉默',
+    text:'蔗糖水倒进去，合闸，灯纹丝不动。蔗糖溶在水里还是一个一个完整的分子，不电离，没有能自由移动的带电粒子——它是非电解质。看着和盐水一模一样，可电一下就把它俩分开了。',
+    eq:['蔗糖 → 仍是分子，不电离','没有自由移动的离子 → 不导电']},
+  d3:{title:'醋酸的微光',
+    text:'稀醋酸合闸，灯只亮了一丝，指针刚过零。醋酸是弱电解质，只有一小部分分子电离出 H⁺ 和 CH₃COO⁻，离子太少，电流弱，电磁铁根本吸不动。强和弱，灯替你分出来了。',
+    eq:['CH₃COOH ⇌ CH₃COO⁻ + H⁺（部分电离）','离子少 → 电流弱 → 灯微亮']},
+  d4:{title:'电磁铁吸合·门自开',
+    text:'灯亮着绿区，电磁铁"咔"地把衔铁吸了下去，插销一推就开。电本来看不见，可它让灯亮、让铁吸——老张说的"让它自己现形"，就是这个意思。',
+    eq:['强电解质溶液导电 → 电磁铁吸合 → 推插销开门']},
+  x1:{title:'最纯的水不导电',
+    text:'你倒了蒸馏水：最纯净的水，灯反而不亮。水本身极难电离，几乎没有能自由移动的离子——真正导电的是溶在水里的那些离子。越纯的水，越不导电。',
+    eq:['H₂O ⇌ H⁺ + OH⁻（极弱电离）','几乎无自由离子 → 不导电']},
+  x2:{title:'分不开的双胞胎',
+    text:'蔗糖水和食盐水，都是无色透明，标签锈得只剩残字，肉眼根本分不出谁是谁。可一合闸：一个灯亮绿区，一个纹丝不动。电解质和非电解质，靠眼睛分不出，靠电一试就露馅。',
+    eq:['外观相同 ≠ 导电性相同','食盐水导电｜蔗糖水不导电']}
+};
+
+var state = {
+  order:['water','sugar','salt','acid'],  // 四个瓶位各装什么（洗牌）
+  sel:null,               // 选中的瓶位 0-3
+  inSlot:null,            // 槽里的液体 id
+  switched:false,         // 是否合闸
+  readyToOpen:false,      // 电磁铁是否吸合到位
+  tried:{},               // 本局倒过哪些液体
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+/* ---------- 渲染 ---------- */
+function renderBottles(){
+  for (var i=0;i<4;i++){
+    var id = state.order[i], l = LIQ[id];
+    $('#bottleLbl'+i).textContent = l.label;
+    $('#bottleLiq'+i).setAttribute('fill', l.color);
+    $('#bottle'+i).classList.toggle('bottleSel', state.sel === i);
+  }
+}
+function renderSlot(){
+  var sl = $('#slotLiquid'), txt = $('#slotTxt');
+  if (state.inSlot){
+    var l = LIQ[state.inSlot];
+    sl.setAttribute('fill', l.color);
+    sl.setAttribute('fill-opacity', '.55');
+    txt.textContent = l.name + (state.switched ? ' · 已通电' : ' · 已就绪，拉电闸');
+    txt.setAttribute('fill', '#dff2ea');
+  } else {
+    sl.setAttribute('fill-opacity', '0');
+    txt.textContent = '空槽 · 选一瓶倒入';
+    txt.setAttribute('fill', '#7fa396');
+  }
+}
+function setLamp(cond){
+  var needle = $('#needle');
+  var deg = cond === 2 ? 55 : cond === 1 ? 2 : -58;
+  needle.style.transform = 'rotate(' + deg + 'deg)';
+  needle.setAttribute('transform', 'rotate(' + deg + ' 112 312)');
+  $('#glowA').setAttribute('opacity', cond === 1 ? '.45' : '0');
+  $('#glowG').setAttribute('opacity', cond === 2 ? '.8' : '0');
+  var bulb = $('#lampBulb'), lt = $('#lampTxt');
+  if (cond === 2){
+    bulb.setAttribute('fill', '#7fe0a8'); bulb.setAttribute('stroke', '#cff7e0');
+    lt.textContent = '绿区!'; lt.setAttribute('fill', '#0d2b1e');
+  } else if (cond === 1){
+    bulb.setAttribute('fill', '#c9a24a'); bulb.setAttribute('stroke', '#f6c877');
+    lt.textContent = '微亮'; lt.setAttribute('fill', '#3a2806');
+  } else {
+    bulb.setAttribute('fill', '#263f38'); bulb.setAttribute('stroke', '#3f6b60');
+    lt.textContent = '灯灭'; lt.setAttribute('fill', '#8fb0a4');
+  }
+}
+function renderSwitch(){
+  $('#knife').setAttribute('x2', state.switched ? '374' : '370');
+  $('#knife').setAttribute('y2', state.switched ? '222' : '196');
+  $('#switchTxt').textContent = state.switched ? '拉闸' : '合闸';
+}
+function renderMagnet(){
+  $('#scene').classList.toggle('magnetOn', state.readyToOpen);
+  $('#magTxt').textContent = state.readyToOpen ? '线圈通电 · 衔铁吸合' : '线圈没电 · 衔铁松着';
+  $('#magTxt').setAttribute('fill', state.readyToOpen ? '#7fe0a8' : '#8fb0a4');
+}
+function phaseDesc(){
+  if (state.solved) return '电，现形了';
+  if (state.readyToOpen) return '电磁铁吸合 · 推插销';
+  if (state.switched) return '闸合着 · 看灯读数';
+  if (state.inSlot) return '槽里有液体 · 拉电闸';
+  if (state.sel !== null) return '选中一瓶 · 倒进电极槽';
+  return '先挑一瓶残片液体';
+}
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#hudSub').textContent = phaseDesc();
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  chips += '<span class="chip' + (state.sel !== null ? ' on' : '') + '">挑的瓶 · ' + (state.sel === null ? '空' : LIQ[state.order[state.sel]].name) + '</span>';
+  chips += '<span class="chip' + (state.inSlot ? ' on' : '') + '">槽里 · ' + (state.inSlot ? LIQ[state.inSlot].name : '空') + '</span>';
+  chips += '<span class="chip' + (state.switched ? ' on' : '') + '">电闸 · ' + (state.switched ? '合' : '断') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+function renderAll(){ renderBottles(); renderSlot(); renderSwitch(); renderMagnet(); renderTray(); updateHud(); }
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>让电现形四步</b><br>① 挑一瓶残片液体，点铜电极槽倒进去。<br>② 拉电闸，看电导灯和电流表。<br>③ 不亮＝没有自由移动的离子；微亮＝离子少；亮到绿区＝离子多。<br>④ 只有盐水电量够，电磁铁吸合，推插销。</div>' +
+    '<p class="shentxt">牌背小字：「蒸馏水极纯，几乎不电离；蔗糖溶了还是分子；醋酸只电离一点点；食盐彻底拆成离子。越能电离，灯越亮。洗瓶倒掉重来，不扣分。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + f.text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 流程操作 ---------- */
+function tapBottle(i){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  state.sel = i;
+  beep('tap');
+  renderBottles(); renderTray(); updateHud();
+  showToast('挑了「' + LIQ[state.order[i]].label + '」——点铜电极槽倒进去', 1900);
+}
+function tapPour(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.sel === null){
+    beep('wrong');
+    showToast('先挑一瓶，再倒进槽', 1900);
+    return;
+  }
+  var id = state.order[state.sel];
+  state.tried[id] = true;
+  state.inSlot = id;
+  state.switched = false;
+  state.readyToOpen = false;
+  setLamp(0);
+  beep('pour');
+  renderSlot(); renderSwitch(); renderMagnet(); renderTray(); updateHud();
+  showToast(LIQ[id].name + '倒进槽了——拉电闸试试', 1900);
+  if (state.tried.sugar && state.tried.salt && !has('x2')) showResultSheet('x2');
+}
+function tapSwitch(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (!state.inSlot){
+    beep('wrong');
+    showToast('槽是空的——先倒一瓶进去', 1900);
+    return;
+  }
+  if (state.switched){
+    // 拉闸复位
+    state.switched = false;
+    state.readyToOpen = false;
+    setLamp(0); beep('tap');
+    renderSwitch(); renderMagnet(); renderTray(); updateHud();
+    showToast('拉闸了——灯灭，电磁铁松开', 1700);
+    return;
+  }
+  // 合闸
+  state.switched = true;
+  var id = state.inSlot, cond = LIQ[id].cond;
+  setLamp(cond);
+  renderSwitch(); renderTray(); updateHud();
+
+  if (cond === 2){
+    state.readyToOpen = true;
+    beep('zap');
+    renderMagnet();
+    if (!has('d1')) showResultSheet('d1');
+    else showToast('灯亮到绿区——电磁铁吸合了，推插销！', 2400);
+  } else if (cond === 1){
+    beep('zap');
+    if (!has('d3')) showResultSheet('d3');
+    else showToast('灯只微亮——离子太少，电磁铁吸不动', 2200);
+  } else {
+    beep('wrong');
+    if (id === 'water' && !has('x1')) showResultSheet('x1');
+    else if (id === 'sugar' && !has('d2')) showResultSheet('d2');
+    else showToast('灯不亮——这瓶里没有能自由移动的离子', 2200);
+  }
+}
+function tapRinse(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  var any = state.inSlot !== null;
+  state.inSlot = null;
+  state.switched = false;
+  state.readyToOpen = false;
+  state.sel = null;
+  setLamp(0);
+  beep('pour');
+  renderAll();
+  showToast(any ? '倒干净了——槽空了，重新挑一瓶' : '槽本来就是空的', 1800);
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (!state.readyToOpen){
+    beep('wrong');
+    showToast(state.inSlot ? '插销纹丝不动——电磁铁还没吸合，灯亮到绿区才行' : '先把液体倒进槽、拉闸让电磁铁吸合', 2500);
+    return;
+  }
+  grant('d4');
+  beep('unlock');
+  showToast('咔哒——电磁铁吸住，门开了', 2000);
+  startOpen();
+  updateHud(); renderTray();
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  setTimeout(function(){
+    $('#scene').classList.add('solved');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['02-01'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '导电神探' : (normal >= 3 ? '识电解质' : '摸电学徒');
+  if (secrets >= 2) grade += ' · 双彩蛋通';
+  else if (secrets >= 1) grade += ' · 有点门道';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml = n ? state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('')
+    : '<div class="find locked"><div class="ftext">门开了——下次按"选瓶→倒槽→拉闸看灯"的路子走一遍，看点真的现象。</div></div>';
+  $('#endCard').innerHTML =
+    '<div class="tagline">02 车间 · 第 1 门</div>' +
+    '<div class="endtitle">电，现形了！</div>' +
+    '<p class="story">电磁锁"咔"地松开，配电柜的仪表盘一盏盏亮起来。老张的字条压在电闸上：</p>' +
+    '<p class="story">「电让灯亮了，可它还能干更大的事。下一门，<b style="color:#ffe0a3">把电通进水里</b>，看电极上冒什么气泡——一边的气体能点着，一边能让木条复燃，体积还是二比一。」</p>' +
+    '<div class="tip">⚡ <b>02 配电间 · 第 1 门通过</b> —— 下一门：<b>电解水</b> · 氢二氧一。</div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="02-02.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：电解水 · 氢二氧一 →</a>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<p class="fineprint">再探索一次时，四瓶液体的位置会重新洗牌；台上的东西都能乱试。<br>游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('电，现形了', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('配电间 P1 · 电导锁门 · 电解质导电', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('02 配电间 · 第 1 门 → 下一门：电解水', 60, 950);
+  var line = st.secrets >= 2 ? '“蔗糖盐水一个样，电一试就分开了。行。”'
+    : (st.normal >= 4 ? '“盐水亮绿区、醋酸只微亮，看得明白。”'
+    : (st.normal >= 3 ? '“门开了，可强弱电解质，你没细究。”'
+    : '“蒙对了？下次按电解质能不能电离的路子走一遍。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_02-01.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function shuffleOrder(){
+  var a = ['water','sugar','salt','acid'], prev = state.order.join();
+  for (var k=0;k<12;k++){
+    for (var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    if (a.join() !== prev) break;
+  }
+  return a;
+}
+function restart(){
+  state.order = shuffleOrder();
+  state.sel = null;
+  state.inSlot = null;
+  state.switched = false;
+  state.readyToOpen = false;
+  state.tried = {};
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+  setLamp(0);
+
+  closeAllWraps();
+  renderAll();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('四瓶液体重新摆位了——再认一次谁能导电', 2100);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'bottle') tapBottle(parseInt(el.dataset.i, 10));
+  else if (act === 'pour') tapPour();
+  else if (act === 'switch') tapSwitch();
+  else if (act === 'latch') tapLatch();
+  else if (act === 'rinse') tapRinse();
+});
+$('#btnRinse').addEventListener('click', function(){ beep('tap'); tapRinse(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+});
+
+/* init */
+state.order = shuffleOrder();
+renderAll();
+})();
+</script>
+</body>
+</html>
