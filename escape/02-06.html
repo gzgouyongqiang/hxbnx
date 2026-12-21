@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>配电间 · 牺牲阳极 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 毫安表指针 */
+#needleG{transition:transform .9s cubic-bezier(.2,.8,.3,1);transform-box:view-box;transform-origin:130px 84px;transform:rotate(14deg)}
+#scene.live #needleG{transform:rotate(-30deg)}
+#scene.weak #needleG{transform:rotate(-6deg)}
+/* 通电导线 */
+#wireHot{opacity:0;transition:opacity .5s}
+#scene.live #wireHot,#scene.weak #wireHot{opacity:1}
+/* 锈斑 */
+#rustSpots{transition:opacity .4s}
+#scene.brushed #rustSpots{opacity:0}
+/* 锌块替身挨腐蚀变薄 */
+#blkZn{transition:transform 2.2s ease;transform-box:fill-box;transform-origin:center}
+#scene.live #blkZn{transform:scaleX(.66)}
+/* 保护灯 */
+#protectLamp{fill:#263f38;transition:fill .4s}
+#scene.protected #protectLamp{fill:#7fe0a8;filter:drop-shadow(0 0 6px rgba(127,224,168,.85))}
+#protectTxt{transition:fill .4s}
+#scene.protected #protectTxt{fill:#7fe0a8}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tool{
+  flex:1;min-width:72px;border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;border-radius:12px;
+  padding:9px 6px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;
+  transition:transform .08s,border-color .15s,background .15s;touch-action:manipulation;
+}
+.tool:active{transform:scale(.97)}
+.tool.sel{border-color:#f2b34a;background:#2b3d26;color:#ffe0a3;box-shadow:0 0 0 1px rgba(242,179,74,.4)}
+.tool.used{opacity:.38;filter:saturate(.4)}
+.bag{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
+.baglabel{font-size:11px;color:#7fa396;letter-spacing:1px;flex:none}
+.chip{font-size:11.5px;color:#8fb0a4;background:#122a24;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.chip.on{color:#ffe0a3;border-color:#f2b34a;background:#2b2b1a}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:12px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .tools{flex-direction:column}
+  #bar .tools .tool{min-width:0}
+  #bar .actions{flex-direction:column}
+  .bag{min-height:88px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .tool:hover{border-color:#3f7a69}
+  .tool.sel:hover{border-color:#f2b34a}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 配电间 P6</div>
+        <div class="h2" id="hudSub">牺牲阳极 · 替铁挨腐蚀</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="积水槽里泡着生锈的铁闸门轴，墙上挂着毫安表和保护灯。挂上一块比铁更活泼的锌块当替身，毫安表自己偏转——原电池的电流在保护铁轴，锌块替铁挨腐蚀">
+      <defs>
+        <linearGradient id="doorG6" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#335349"/>
+          <stop offset="1" stop-color="#1a3029"/>
+        </linearGradient>
+        <radialGradient id="behindG6" cx="50%" cy="50%" r="60%">
+          <stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3f8db8" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#1d4a63" stop-opacity=".8"/>
+        </linearGradient>
+        <linearGradient id="ironG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#aeb8bc"/>
+          <stop offset=".45" stop-color="#8a959b"/>
+          <stop offset="1" stop-color="#6f7b81"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 门后透光 -->
+      <rect x="0" y="340" width="400" height="220" fill="#f4e3b0"/>
+      <ellipse id="doorLight" cx="200" cy="450" rx="190" ry="120" fill="url(#behindG6)"/>
+
+      <!-- ===== 老张字条 ===== -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="12" y="6" width="376" height="40" fill="#ffffff" fill-opacity="0"/>
+        <rect x="14" y="8" width="372" height="36" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+        <text x="200" y="23" text-anchor="middle" font-size="9.5" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配电间 P6</text>
+        <text x="200" y="37" text-anchor="middle" font-size="8.5" font-weight="700" fill="#6b3f26">想护住铁，就挂一块替它挨腐蚀的——替身要比铁更活泼</text>
+      </g>
+
+      <!-- ===== 仪表行：毫安表 + 保护灯 ===== -->
+      <text x="18" y="60" font-size="10" fill="#8fc0b0" letter-spacing="1">验收仪表 · 毫安表 + 保护灯</text>
+      <g class="hot" data-act="meter">
+        <rect class="hit" x="100" y="62" width="66" height="42" fill="#ffffff" fill-opacity="0"/>
+        <circle cx="130" cy="84" r="24" fill="#0f2620" stroke="#3f6b60" stroke-width="1.5"/>
+        <path d="M114 70 A24 24 0 0 1 130 64" fill="none" stroke="#7fe0a8" stroke-width="3" opacity=".85"/>
+        <text x="130" y="100" text-anchor="middle" font-size="7" fill="#6f9488">mA</text>
+        <g id="needleG">
+          <line x1="130" y1="92" x2="130" y2="70" stroke="#ffd27a" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+        <circle cx="130" cy="92" r="3" fill="#8fb0a4"/>
+      </g>
+      <g class="hot" data-act="lamp">
+        <rect class="hit" x="196" y="62" width="70" height="42" fill="#ffffff" fill-opacity="0"/>
+        <rect x="200" y="66" width="62" height="36" rx="7" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.3"/>
+        <circle id="protectLamp" cx="220" cy="84" r="10" stroke="#3f6b60" stroke-width="1.4"/>
+        <text id="protectTxt" x="240" y="88" font-size="8" font-weight="700" fill="#7fa396">保护灯</text>
+      </g>
+      <text x="284" y="80" font-size="8" fill="#6f9488">表针自己动</text>
+      <text x="284" y="92" font-size="8" fill="#6f9488">= 有电流护铁</text>
+
+      <!-- ===== 导线 ===== -->
+      <path d="M106 76 C100 84 110 94 110 104" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path d="M154 76 L182 76 L182 108 L196 108" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path id="wireHot" d="M106 76 C100 84 110 94 110 104 M154 76 L182 76 L182 108 L196 108" fill="none" stroke="#ffd27a" stroke-width="2.2" opacity="0"/>
+
+      <!-- ===== 积水槽（水下剖面） ===== -->
+      <text x="18" y="120" font-size="10" fill="#8fc0b0" letter-spacing="1">积水槽 · 铁闸门轴（泡在水里生锈中）</text>
+      <rect x="40" y="126" width="320" height="212" rx="10" fill="#0c1d18" stroke="#6f9488" stroke-width="2"/>
+      <rect x="44" y="150" width="312" height="184" rx="6" fill="url(#waterG)"/>
+      <path d="M44 150 Q74 144 104 150 T164 150 T224 150 T284 150 T344 150 L356 150" fill="none" stroke="#9fd8e8" stroke-width="2" opacity=".65"/>
+      <ellipse cx="120" cy="162" rx="52" ry="5" fill="#ffffff" opacity=".12"/>
+
+      <!-- 铁轴（可点） -->
+      <g class="hot" data-act="axis">
+        <rect class="hit" x="180" y="118" width="44" height="216" fill="#ffffff" fill-opacity="0"/>
+        <rect x="154" y="114" width="92" height="9" rx="3" fill="#54666d" stroke="#3f6b60" stroke-width="1"/>
+        <rect x="192" y="123" width="16" height="206" rx="3" fill="url(#ironG)"/>
+        <rect x="196" y="126" width="3" height="198" fill="#ffffff" opacity=".22"/>
+        <g id="rustSpots">
+          <rect x="193" y="156" width="14" height="11" rx="2" fill="#7a4a26"/>
+          <rect x="195" y="205" width="11" height="13" rx="2" fill="#8a5a30"/>
+          <rect x="192" y="252" width="15" height="10" rx="2" fill="#7a4a26"/>
+          <rect x="195" y="296" width="12" height="12" rx="2" fill="#8a5a30"/>
+        </g>
+        <text id="axisName" x="200" y="352" text-anchor="middle" font-size="8" fill="#7fa396">铁闸门轴 · 锈着，点一点看看</text>
+      </g>
+
+      <!-- 替身挂架（可点） -->
+      <g class="hot" data-act="hanger">
+        <rect class="hit" x="78" y="120" width="64" height="170" fill="#ffffff" fill-opacity="0"/>
+        <line x1="110" y1="126" x2="110" y2="148" stroke="#8fb0a4" stroke-width="2"/>
+        <circle cx="110" cy="150" r="4" fill="none" stroke="#8fb0a4" stroke-width="1.6"/>
+        <rect x="92" y="146" width="36" height="8" rx="2" fill="#22423a" stroke="#3f6b60" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>
+        <!-- 四种替身块（渲染时切换） -->
+        <g id="blkZn" opacity="0">
+          <rect x="94" y="154" width="32" height="52" rx="4" fill="#b8c4c8" stroke="#8fa4ab" stroke-width="1.4"/>
+          <rect x="98" y="158" width="10" height="44" fill="#ffffff" opacity=".3"/>
+          <text x="110" y="184" text-anchor="middle" font-size="11" font-weight="800" fill="#4a5a60">Zn</text>
+        </g>
+        <g id="blkCu" opacity="0">
+          <rect x="94" y="154" width="32" height="52" rx="4" fill="#c1502e" stroke="#9a3d22" stroke-width="1.4"/>
+          <rect x="98" y="158" width="10" height="44" fill="#ffffff" opacity=".22"/>
+          <text x="110" y="184" text-anchor="middle" font-size="11" font-weight="800" fill="#5c2412">Cu</text>
+        </g>
+        <g id="blkC" opacity="0">
+          <rect x="94" y="154" width="32" height="52" rx="4" fill="#3a3f42" stroke="#23282b" stroke-width="1.4"/>
+          <rect x="98" y="158" width="10" height="44" fill="#ffffff" opacity=".16"/>
+          <text x="110" y="184" text-anchor="middle" font-size="11" font-weight="800" fill="#cfd8dc">C</text>
+        </g>
+        <g id="blkFe" opacity="0">
+          <rect x="94" y="154" width="32" height="52" rx="4" fill="#8a9498" stroke="#6f7b81" stroke-width="1.4"/>
+          <rect x="98" y="158" width="10" height="44" fill="#ffffff" opacity=".25"/>
+          <text x="110" y="184" text-anchor="middle" font-size="11" font-weight="800" fill="#3d464a">Fe</text>
+        </g>
+        <text id="hangerName" x="110" y="220" text-anchor="middle" font-size="8" fill="#7fa396">替身挂架 · 空着</text>
+      </g>
+
+      <!-- 小鱼（装饰，可点） -->
+      <g class="hot" data-act="fish">
+        <rect class="hit" x="270" y="270" width="70" height="40" fill="#ffffff" fill-opacity="0"/>
+        <path d="M282 290 C292 278 312 278 320 290 C312 302 292 302 282 290 Z" fill="#4fa08b" opacity=".8"/>
+        <path d="M320 290 L332 282 L332 298 Z" fill="#3d8471" opacity=".8"/>
+        <circle cx="294" cy="287" r="1.8" fill="#0c1d18"/>
+      </g>
+
+      <!-- ===== 门：验收单 + 插销 ===== -->
+      <g id="doorPanel">
+        <rect x="0" y="366" width="400" height="194" fill="url(#doorG6)"/>
+        <line x1="0" y1="366" x2="400" y2="366" stroke="#2c4f46" stroke-width="2"/>
+
+        <!-- 操作提示牌 -->
+        <g class="hot" data-act="rule">
+          <rect class="hit" x="14" y="374" width="372" height="28" fill="#ffffff" fill-opacity="0"/>
+          <rect x="16" y="376" width="368" height="24" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+          <text x="200" y="393" text-anchor="middle" font-size="9" font-weight="700" fill="#6b3f26">钢丝刷擦净旧锈 → 锌块挂上架 → 保护灯亮 → 推插销</text>
+        </g>
+
+        <!-- 验收单 -->
+        <g class="hot" data-act="rule">
+          <rect class="hit" x="16" y="410" width="188" height="88" fill="#ffffff" fill-opacity="0"/>
+          <rect x="18" y="412" width="184" height="84" rx="9" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+          <text x="110" y="430" text-anchor="middle" font-size="9" font-weight="700" fill="#8fb0a4">验收单 · 牺牲阳极保护</text>
+          <text id="chk1" x="30" y="450" font-size="8.5" fill="#7fa396">· ① 旧锈擦净，露出铁面</text>
+          <text id="chk2" x="30" y="468" font-size="8.5" fill="#7fa396">· ② 替身挂上（要比铁活泼）</text>
+          <text id="chk3" x="30" y="486" font-size="8.5" fill="#7fa396">· ③ 保护灯亮，表针偏转</text>
+        </g>
+
+        <!-- 推插销 -->
+        <g class="hot" data-act="latch">
+          <rect class="hit" x="272" y="470" width="112" height="50" fill="#ffffff" fill-opacity="0"/>
+          <circle class="ping" id="pingLatch" cx="328" cy="495" r="28"/>
+          <rect x="274" y="474" width="108" height="42" rx="8" fill="#375a50" stroke="#6f9488" stroke-width="1.6"/>
+          <text x="328" y="500" text-anchor="middle" font-size="12" font-weight="700" fill="#dff2ea">推插销 ▶</text>
+        </g>
+        <text x="130" y="520" text-anchor="middle" font-size="7.5" fill="#8fc0b0">谁活泼谁当负极挨腐蚀 · 替身错了铁锈得更凶 · 点挂架取下</text>
+        <text x="130" y="536" text-anchor="middle" font-size="7.5" fill="#6f9488">快捷键：1 锌 2 铜 3 石墨 4 铁 · B 钢丝刷</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="tools">
+      <button class="tool" data-tool="zn">⚪ 锌块 Zn（活泼）</button>
+      <button class="tool" data-tool="cu">🟠 铜块 Cu</button>
+      <button class="tool" data-tool="c">⬛ 石墨棒 C</button>
+      <button class="tool" data-tool="fe">🟨 铁块 Fe</button>
+      <button class="tool" data-tool="brush">🟾 钢丝刷（除锈）</button>
+    </div>
+    <div class="actions">
+      <button id="btnRinse" class="btn">🔄 全部取下重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">02 车间 · 第 6 门</div>
+      <div class="ctitle">配电间 · 牺牲阳极</div>
+      <p class="story">验收单钉在门上：<b style="color:#7fe0c9">「铁闸门轴泡在水里，锈得快断了。想让它继续干活，就给它挂一块替身——替它挨腐蚀。」</b>墙上毫安表静静地指着零，托盘里摆着四块候选的料。老张的字条压在验收单角上：<b style="color:#ffe0a3">「别急着挂——先想清楚，谁才配替铁挨这一刀？」</b></p>
+      <div class="tip">💡 <b>先刷净、再挑对、看灯亮</b>——钢丝刷把旧锈擦掉（锈层不导电）；从四块料里挑替身挂上；表针自己动、保护灯亮，验收才算过。挑错了也别怕，点挂架取下来换，不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实防腐工程请按规范施工。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'旧锈擦净了 · 露出铁面',
+    text:'钢丝刷过处，锈皮簌簌往下掉，门轴露出银灰色的铁面。为什么非擦不可？铁锈（主要是 Fe₂O₃·xH₂O）疏松多孔、还不导电——它隔在替身和铁之间，电流根本走不通。防腐的第一步永远是先把旧锈处理干净。',
+    eq:['铁锈：Fe₂O₃·xH₂O，疏松、不导电','装替身前先除锈——接触不良，保护就失效']},
+  d2:{title:'表针自己动了 · 原电池！',
+    text:'锌块一挂上，毫安表的指针唰地偏了——这一回没接任何电源，电流是自己冒出来的！锌比铁活泼，抢着失电子变成 Zn²⁺ 进水里，电子顺着导线流向铁轴。这就是原电池：活泼金属当负极，一路挨腐蚀；铁当正极，坐享其成。',
+    eq:['负极（阳极）：Zn − 2e⁻ → Zn²⁺（替身挨腐蚀）','正极（阴极）：铁轴表面 O₂ + 2H₂O + 4e⁻ → 4OH⁻','不接电源、自发进行的氧化还原 —— 原电池']},
+  d3:{title:'铁不锈了 · 替身顶上',
+    text:'盯着门轴看——锈斑不再蔓延了！电子全由锌块送过来，铁轮不到自己失电子，腐蚀就停了。这套"挂一块更活泼的金属替铁挨腐蚀"的办法，课本上叫<b>牺牲阳极的阴极保护法</b>——船底、闸门、油管边上，都挂着这样的"替身"。',
+    eq:['有替身挨刀，铁就"罢工"，不再腐蚀','牺牲阳极的阴极保护法：比铁活泼的金属当替身']},
+  d4:{title:'验收合格 · 门开了',
+    text:'三项全勾：旧锈擦净、替身挂对、保护灯亮。插销弹开，水槽里锌块还在默默挨腐蚀，铁轴安安稳稳。你干的事叫金属的防护——不跟腐蚀硬碰硬，而是找个更活泼的"替身"把刀全接了。',
+    eq:['防护思路：让更活泼的金属当负极（阳极）被腐蚀','被保护金属作正极（阴极），得到电子被保护']},
+  x1:{title:'替身挑错了 · 铁锈得更凶',
+    text:'挂上铜块（或石墨棒）——表针也动了，可铁锈反而长得更凶！铜、石墨都不如铁活泼，原电池里<b>铁</b>被迫当了负极，失电子挨腐蚀的是铁自己，它们反倒在一边看戏。替身必须比被保护的金属更活泼——选错了等于给腐蚀"加速"。',
+    eq:['Cu / C 不如 Fe 活泼 → Fe 当负极被加速腐蚀','口诀：谁活泼，谁当负极（阳极），谁挨腐蚀']},
+  x2:{title:'替身在挨刀 · 锌块变薄',
+    text:'点一点挂架上的锌块——肉眼可见地瘦了！它一直在失电子变成 Zn²⁺ 溶进水里，替铁把"挨腐蚀"这件事全包了。所以船底的锌块要定期检查更换——替身是会"阵亡"的，这就是"牺牲"两个字的分量。',
+    eq:['Zn − 2e⁻ → Zn²⁺：替身持续溶解、变薄','替身要定期检查更换——它替铁"阵亡"']}
+};
+
+var TOOLS = {
+  zn:{name:'锌块 Zn（比铁活泼）', short:'锌块'},
+  cu:{name:'铜块 Cu（不如铁活泼）', short:'铜块'},
+  c:{name:'石墨棒 C（惰性导电）', short:'石墨棒'},
+  fe:{name:'铁块 Fe（和门轴同种）', short:'铁块'}
+};
+
+var state = {
+  slot:null,                // 挂架上的替身：null / 'zn' / 'cu' / 'c' / 'fe'
+  pending:null,             // 手里拿着的替身
+  usedTools:[],
+  brushed:false,            // 旧锈是否已擦净
+  protected:false,          // 保护灯是否已亮（点轴发现后）
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else if (kind === 'pop'){ o.type='triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(260, t+0.1); dur = 0.12; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+/* ---------- 判定 ---------- */
+// 替身类型：'good'=锌（护铁） / 'bad'=铜或石墨（铁挨腐蚀） / 'none'=铁（没电势差） / 'open'=没挂
+function slotKind(){
+  if (!state.slot) return 'open';
+  if (state.slot === 'zn') return 'good';
+  if (state.slot === 'cu' || state.slot === 'c') return 'bad';
+  return 'none';
+}
+function currentOn(){ return slotKind() === 'good' && state.brushed; }   // 保护回路真通电
+function weakOn(){ return slotKind() === 'bad' && state.brushed; }       // 错误替身也有微电流
+
+/* ---------- 渲染 ---------- */
+function renderHanger(){
+  ['zn','cu','c','fe'].forEach(function(k){
+    $('#blk' + k.charAt(0).toUpperCase() + k.charAt(1)).setAttribute('opacity', state.slot === k ? '1' : '0');
+  });
+  var names = {zn:'锌块 Zn', cu:'铜块 Cu', c:'石墨棒 C', fe:'铁块 Fe'};
+  $('#hangerName').textContent = state.slot
+    ? '替身挂架 · ' + names[state.slot] + (state.slot === 'zn' ? '（点看挨刀）' : '（点取下）')
+    : '替身挂架 · 空着，点架挂块';
+  var an = $('#axisName');
+  an.textContent = state.protected ? '铁闸门轴 · 不再生锈 ✓'
+    : (state.brushed ? '铁闸门轴 · 已擦亮' : '铁闸门轴 · 锈着，点一点看看');
+  $$('.tool[data-tool]').forEach(function(b){
+    var rid = b.dataset.tool;
+    if (rid === 'brush') return;
+    var used = state.usedTools.indexOf(rid) >= 0;
+    b.classList.toggle('used', used && state.pending !== rid);
+    b.classList.toggle('sel', state.pending === rid);
+  });
+}
+function renderScene(){
+  var sc = $('#scene');
+  sc.classList.toggle('brushed', state.brushed);
+  sc.classList.toggle('live', currentOn());
+  sc.classList.toggle('weak', weakOn());
+  sc.classList.toggle('protected', state.protected);
+  sc.classList.toggle('solved', state.solved);
+}
+function renderChecklist(){
+  var c1 = $('#chk1'), c2 = $('#chk2'), c3 = $('#chk3');
+  c1.textContent = (state.brushed ? '✓' : '·') + ' ① 旧锈擦净，露出铁面';
+  c1.setAttribute('fill', state.brushed ? '#7fe0a8' : '#7fa396');
+  var znOn = state.slot === 'zn';
+  c2.textContent = (znOn ? '✓' : '·') + ' ② 替身挂上（要比铁活泼）';
+  c2.setAttribute('fill', znOn ? '#7fe0a8' : '#7fa396');
+  c3.textContent = (state.protected ? '✓' : '·') + ' ③ 保护灯亮，表针偏转';
+  c3.setAttribute('fill', state.protected ? '#7fe0a8' : '#7fa396');
+}
+function phaseDesc(){
+  if (state.solved) return '验收合格，门开了';
+  if (state.protected) return '铁被保护住了 · 推插销验收';
+  if (state.slot === 'zn' && !state.brushed) return '锌挂上了可表针不动 · 旧锈隔电，先刷净';
+  if (currentOn()) return '保护回路通电了 · 点门轴看看';
+  if (weakOn()) return '替身挑错了 · 铁锈得更凶，点架取下换';
+  if (slotKind() === 'none') return '同种金属没电势差 · 点架取下换';
+  if (state.pending) return '拿着' + TOOLS[state.pending].short + ' · 点挂架挂上去';
+  if (state.brushed) return '门轴擦亮了 · 挑一块替身挂上';
+  return '先拿钢丝刷擦净门轴的旧锈';
+}
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#hudSub').textContent = phaseDesc();
+}
+function renderTray(){
+  var names = {zn:'锌 Zn', cu:'铜 Cu', c:'石墨 C', fe:'铁 Fe'};
+  var chips = '<span class="baglabel">本局进度</span>';
+  chips += '<span class="chip' + (state.brushed ? ' on' : '') + '">门轴 · ' + (state.brushed ? '已擦亮' : '锈') + '</span>';
+  chips += '<span class="chip' + (state.slot ? ' on' : '') + '">替身 · ' + (state.slot ? names[state.slot] : '空') + '</span>';
+  chips += '<span class="chip' + (currentOn() ? ' on' : '') + '">表针 · ' + (currentOn() ? '偏转' : (weakOn() ? '微动' : '不动')) + '</span>';
+  chips += '<span class="chip' + (state.protected ? ' on' : '') + '">保护灯 · ' + (state.protected ? '亮' : '灭') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+function renderAll(){ renderHanger(); renderScene(); renderChecklist(); renderTray(); updateHud(); }
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>牺牲阳极 · 三步验收</b><br>① 钢丝刷把门轴的旧锈擦净——锈不导电，隔着锈等于没装。<br>② 挑一块<b>比铁更活泼</b>的金属挂上架——它当负极，替铁挨腐蚀。<br>③ 表针自己偏转、保护灯亮，三项勾齐，推插销。</div>' +
+    '<p class="shentxt">牌背小字：「这回不用接电源——活泼的金属自己就会把电子送过来。挂错了也没事，点挂架取下来再换；就是别让铁自己当负极，那是在给腐蚀递刀。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + f.text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 流程操作 ---------- */
+function pickTool(rid){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (rid === 'brush'){ doBrush(); return; }
+  if (state.usedTools.indexOf(rid) >= 0){
+    showToast('它已经挂上架了——点挂架取下来再换', 2100);
+    return;
+  }
+  state.pending = (state.pending === rid) ? null : rid;
+  beep('pop');
+  renderHanger(); updateHud(); renderTray();
+  showToast(state.pending ? '拿着' + TOOLS[rid].name + '——点挂架挂上去' : '放回去了', 1900);
+}
+function doBrush(){
+  if (state.brushed){
+    showToast('已经擦亮了——银灰铁面露着呢', 1800);
+    return;
+  }
+  state.brushed = true;
+  beep('pop');
+  renderAll();
+  showToast('旧锈擦净了——铁面露出来，导电了', 2200);
+  if (!has('d1')) setTimeout(function(){ showResultSheet('d1'); }, 350);
+}
+function tapHanger(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  // 锌块通电后点挂架 = 看替身挨刀
+  if (state.slot === 'zn' && currentOn()){
+    if (!has('x2')){ showResultSheet('x2'); }
+    else { showToast('Zn − 2e⁻ → Zn²⁺——替身还在继续变薄', 2100); }
+    return;
+  }
+  if (state.pending){
+    if (state.slot){
+      state.usedTools = state.usedTools.filter(function(r){ return r !== state.slot; });
+    }
+    var put = state.pending;
+    state.slot = put;
+    state.usedTools.push(put);
+    state.pending = null;
+    state.protected = false;
+    beep('pop');
+    renderAll();
+    afterHang(put);
+    return;
+  }
+  if (state.slot){
+    var old = state.slot;
+    state.slot = null;
+    state.protected = false;
+    state.usedTools = state.usedTools.filter(function(r){ return r !== old; });
+    beep('pop');
+    renderAll();
+    showToast('取下了' + TOOLS[old].short + '——重新挑一块', 1900);
+    return;
+  }
+  showToast('挂架空着——先从下面挑一块替身', 1900);
+}
+function afterHang(put){
+  var kind = slotKind();
+  if (put === 'zn'){
+    if (!state.brushed){
+      showToast('锌挂上了，表针纹丝不动——旧锈层隔着电呢', 2400);
+      return;
+    }
+    showToast('表针偏了——没接电源，电流自己冒出来了！', 2400);
+    if (!has('d2')) setTimeout(function(){ showResultSheet('d2'); }, 400);
+    return;
+  }
+  if (put === 'cu' || put === 'c'){
+    if (!state.brushed){
+      showToast(put === 'cu' ? '铜挂上了，锈照旧——旧锈还隔着电呢' : '石墨挂上了，锈照旧——旧锈还隔着电呢', 2300);
+      return;
+    }
+    showToast('表针微动，可锈长得更凶了——铁当上负极挨腐蚀呢', 2500);
+    return;
+  }
+  if (put === 'fe'){
+    showToast('同一种金属，谁也不欠谁——锈照旧长', 2300);
+    return;
+  }
+}
+function tapAxis(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  var kind = slotKind();
+  if (currentOn()){
+    state.protected = true;
+    beep('pop');
+    renderAll();
+    showToast('锈斑停了——替身把腐蚀全接走了', 2300);
+    if (!has('d3')) setTimeout(function(){ showResultSheet('d3'); }, 400);
+    return;
+  }
+  if (kind === 'bad' && state.brushed){
+    showToast('锈在疯长——铁自己当了负极，快换替身', 2400);
+    if (!has('x1')) setTimeout(function(){ showResultSheet('x1'); }, 400);
+    return;
+  }
+  if (kind === 'none'){
+    showToast('铁块和门轴一样，没电势差——保护不了它', 2300);
+    return;
+  }
+  if (state.slot === 'zn' && !state.brushed){
+    showToast('锌是好替身，可旧锈隔着电——先拿钢丝刷刷净', 2400);
+    return;
+  }
+  if (state.brushed){
+    showToast('轴擦亮了——挑一块替身挂上架', 2000);
+    return;
+  }
+  showToast('轴还锈着——先拿钢丝刷擦净', 2000);
+}
+function tapMeter(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  if (currentOn()){ showToast('指针稳稳偏着——原电池在给铁送电子', 2200); return; }
+  if (weakOn()){ showToast('指针在动，可这电流是铁挨腐蚀的方向', 2300); return; }
+  showToast('表针指着零——保护回路还没接通', 2100);
+}
+function tapLamp(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  if (state.protected){ showToast('灯亮着——三项验收全勾，推插销走人', 2200); return; }
+  showToast('灯还灭着——按验收单三步来', 2000);
+}
+function tapFish(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  showToast('小鱼绕着铁轴游：这条轴撑到你们来，可多亏替身', 2400);
+}
+function tapRinse(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  var any = state.slot || state.pending || state.brushed;
+  state.slot = null;
+  state.pending = null;
+  state.usedTools = [];
+  state.brushed = false;
+  state.protected = false;
+  beep('pop');
+  renderAll();
+  showToast(any ? '替身取下、锈又长回来了——从头再来' : '本来就没动过', 1900);
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (!state.protected){
+    beep('wrong');
+    var miss = [];
+    if (!state.brushed) miss.push('旧锈还没擦净');
+    if (!state.slot) miss.push('替身还没挂上');
+    else if (slotKind() !== 'good') miss.push('替身挑错了（要比铁活泼）');
+    else miss.push('点门轴确认保护生效');
+    showToast('插销纹丝不动——' + miss.join('，'), 2500);
+    return;
+  }
+  grant('d4');
+  beep('unlock');
+  showToast('咔哒——验收合格，插销弹开了', 2000);
+  startOpen();
+  updateHud(); renderTray();
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  setTimeout(function(){
+    $('#scene').classList.add('solved');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['02-06'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。挑块别的挂上去、点门轴试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '防腐行家' : (normal >= 3 ? '护铁好手' : '防腐学徒');
+  if (secrets >= 2) grade += ' · 双彩蛋通';
+  else if (secrets >= 1) grade += ' · 有点门道';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  if (!state.solved) return; // 再探索重开后，取消残留的结局定时器
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml = n ? state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('')
+    : '<div class="find locked"><div class="ftext">门开了——下次按"刷净→挑对→看灯亮"的路子走一遍，看点真的现象。</div></div>';
+  $('#endCard').innerHTML =
+    '<div class="tagline">02 车间 · 第 6 门</div>' +
+    '<div class="endtitle">铁有人替它挨刀了！</div>' +
+    '<p class="story">插销弹开，门轴上的锈斑不再蔓延，水里的锌块还在一点点变薄。老张的字条压在验收单上：</p>' +
+    '<p class="story">「替身护住了铁——可电到底是从哪来、往哪去？下一门给槽里灌<b style="color:#ffe0a3">饱和食盐水</b>，接上真正的电源：两边的电极各收各的货，一边冒黄绿气，一边冒能点着的气。氯碱分家，各走各路。」</p>' +
+    '<div class="tip">⚡ <b>02 配电间 · 第 6 门通过</b> —— 下一门：<b>氯碱分家</b> · 电解饱和食盐水。</div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="02-07.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：氯碱分家 →</a>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<p class="fineprint">再探索一次时，替身取下、门轴重新生锈；四块料都能乱试。<br>游戏效果经过夸张，请勿模仿；真实防腐工程请按规范施工。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('牺牲阳极', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('配电间 P6 · 金属防护 · 活泼替身挨腐蚀 铁被保护', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('02 配电间 · 第 6 门 → 下一门：氯碱分家', 60, 950);
+  var line = st.secrets >= 2 ? '“替身挑错铁锈得更凶、锌块肉眼可见变薄——牺牲二字你掂出分量了。”'
+    : (st.normal >= 4 ? '“谁活泼谁当负极挨腐蚀——这句口诀，你想明白没？”'
+    : (st.normal >= 3 ? '“门开了，可为什么表针没接电源也会动？”'
+    : '“蒙对的？下次按刷净、挑对、看灯亮的路子一步步走。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实防腐工程请按规范施工。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_02-06.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function restart(){
+  state.slot = null;
+  state.pending = null;
+  state.usedTools = [];
+  state.brushed = false;
+  state.protected = false;
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+
+  $('#endWrap').classList.remove('open'); // 修复：再探索后结局卡不关闭，浮层挡住重开整局
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  closeAllWraps();
+  renderAll();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('锈又长回去了——重新验收一遍', 2100);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'axis') tapAxis();
+  else if (act === 'hanger') tapHanger();
+  else if (act === 'meter') tapMeter();
+  else if (act === 'lamp') tapLamp();
+  else if (act === 'fish') tapFish();
+  else if (act === 'latch') tapLatch();
+});
+$$('.tool[data-tool]').forEach(function(b){
+  b.addEventListener('click', function(){
+    beep('tap');
+    pickTool(b.dataset.tool);
+  });
+});
+$('#btnRinse').addEventListener('click', function(){ beep('tap'); tapRinse(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+  // 快捷键：1 锌 2 铜 3 石墨 4 铁 B 钢丝刷
+  var keys = {'1':'zn', '2':'cu', '3':'c', '4':'fe', 'b':'brush', 'B':'brush'};
+  if (keys[e.key]){
+    var b = document.querySelector('.tool[data-tool="' + keys[e.key] + '"]');
+    if (b) b.click();
+  }
+});
+
+/* init */
+renderAll();
+})();
+</script>
+</body>
+</html>
