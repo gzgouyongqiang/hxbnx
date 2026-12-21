@@ -269,9 +269,9 @@ body{
         </g>
         <!-- 凹液面高光弧 -->
         <path id="meniscus" d="M182,414 Q195,420 208,414" fill="none" stroke="#bfe6ff" stroke-width="2" opacity=".9"/>
-        <!-- 瓶颈刻度线 -->
-        <line x1="180" y1="190" x2="210" y2="190" stroke="#ffd27a" stroke-width="2"/>
-        <text x="214" y="193" font-size="9" font-weight="700" fill="#ffd27a">刻度</text>
+        <!-- 瓶颈刻度线（凹液面最低点切此处才算配好） -->
+        <line id="markLine" x1="180" y1="190" x2="210" y2="190" stroke="#ffd27a" stroke-width="2"/>
+        <text id="markTxt" x="214" y="193" font-size="9" font-weight="700" fill="#ffd27a">刻度</text>
         <!-- 瓶口 -->
         <rect x="178" y="126" width="34" height="9" rx="3" fill="#507a6d" stroke="#a9d8c9" stroke-width="1.4"/>
         <text x="195" y="440" text-anchor="middle" font-size="8.5" fill="#8fc0b0" letter-spacing="2">100 mL 容量瓶</text>
@@ -536,7 +536,7 @@ function grant(id){
 function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
 
 /* ---------- 液面 / 表盘 ---------- */
-function liquidY(){ return 414 - state.fill * 2.24; } // fill0->414, fill100->190
+function liquidY(){ return 414 - state.fill * 2.24; } // 凹液面最低点(读数点)：fill0->414, fill100->190=刻度线
 function calcConc(){
   var vol = state.fill;
   if (state.eye === 'down') vol -= 12;       // 俯视：实际水少
@@ -545,19 +545,31 @@ function calcConc(){
   var nFactor = 1 - (2 - state.washes) * 0.06; // 洗涤不足 → 溶质损失
   return 0.100 * nFactor * (100 / vol);
 }
+// 平视且凹液面最低点正好切在刻度线(y=190) → 读数才算数
+function onMark(){
+  return state.eye === 'flat' && Math.abs(liquidY() - 190) <= 1.5;
+}
 function renderLevel(){
-  var ly = liquidY();
-  if (ly < 150) ly = 150;
-  $('#solution').setAttribute('y', ly);
-  $('#solution').setAttribute('height', Math.max(0, 414 - ly));
-  $('#solutionShine').setAttribute('y', ly);
-  $('#solutionShine').setAttribute('height', Math.max(0, 414 - ly));
-  $('#meniscus').setAttribute('d', 'M182,' + ly + ' Q195,' + (ly + 6) + ' 208,' + ly);
+  var lowY = liquidY();              // 凹液面最低点
+  if (lowY < 153) lowY = 153;        // 过线封顶
+  var edgeY = lowY - 3;              // 凹液面两侧边缘（比最低点高 3px）
+  $('#solution').setAttribute('y', edgeY);
+  $('#solution').setAttribute('height', Math.max(0, 414 - edgeY));
+  $('#solutionShine').setAttribute('y', edgeY);
+  $('#solutionShine').setAttribute('height', Math.max(0, 414 - edgeY));
+  // 二次贝塞尔：两端 edgeY、控制点 lowY+3 → 中点(最低点)恰为 lowY
+  $('#meniscus').setAttribute('d', 'M182,' + edgeY + ' Q195,' + (lowY + 3) + ' 208,' + edgeY);
   var eyeY = state.eye === 'down' ? 150 : state.eye === 'up' ? 230 : 190;
   $('#sight').setAttribute('x1', 112);
   $('#sight').setAttribute('y1', eyeY);
   $('#sight').setAttribute('x2', 195);
-  $('#sight').setAttribute('y2', ly);
+  $('#sight').setAttribute('y2', lowY);   // 视线落到凹液面最低点（读数点）
+  // 相切高亮：平视且切中刻度线时，刻度与凹面变绿，给"读数有效"的直观反馈
+  var hit = onMark();
+  $('#markLine').setAttribute('stroke', hit ? '#7fe0a8' : '#ffd27a');
+  $('#markTxt').setAttribute('fill', hit ? '#7fe0a8' : '#ffd27a');
+  $('#meniscus').setAttribute('stroke', hit ? '#7fe0a8' : '#bfe6ff');
+  $('#meniscus').setAttribute('stroke-width', hit ? 3 : 2);
   ['down','flat','up'].forEach(function(e){
     var el = document.querySelector('[data-act="eye"][data-e="' + e + '"]');
     if (el) el.classList.toggle('sel', state.eye === e);
@@ -705,7 +717,9 @@ function tapWash(){
     state.fill = Math.min(116, state.fill + 20);
     beep('pour');
     if (state.fill > 100) showToast('液面过线了！——这杯得倒掉重配', 2000);
+    else if (onMark()) showToast('凹液面最低点正好切在刻度线上——塞塞摇匀吧', 2200);
     else if (state.fill > 82) showToast('接近刻度线了，换滴管逐滴加更稳', 1900);
+    else showToast('加水定容中——眼睛选平视', 1600);
     renderLevel(); updateHud(); renderTray();
     return;
   }
@@ -722,6 +736,8 @@ function tapDropper(){
   state.fill = Math.min(116, state.fill + 5);
   beep('tap');
   if (state.fill > 100) showToast('过线了！——倒掉重配吧', 1900);
+  else if (onMark()) showToast('切中了！凹液面最低点正对刻度线——塞塞摇匀', 2200);
+  else if (state.fill > 82) showToast('还差一点——平视盯住凹液面最低点，继续逐滴加', 1800);
   renderLevel(); updateHud(); renderTray();
 }
 function tapEye(e){
@@ -766,7 +782,9 @@ function tapPort(){
   renderLevel();
 
   setTimeout(function(){
-    var ok = Math.abs(c - 0.100) <= 0.002;
+    // 硬条件：必须平视 + 凹液面最低点切中刻度线(190)，再看浓度
+    var hit = onMark();
+    var ok = hit && Math.abs(c - 0.100) <= 0.002;
     if (ok){
       grant('d3');
       state.readyToOpen = true;
@@ -774,16 +792,17 @@ function tapPort(){
       $('#portTxt').textContent = '0.100 · 锁认了';
       $('#portTxt').setAttribute('fill', '#7fe0a8');
       beep('found');
-      showToast('表盘停在 0.100——锁认了，推插销', 2400);
+      showToast('平视切刻度线、表盘 0.100——锁认了，推插销', 2400);
       updateHud(); renderTray();
     } else {
       beep('wrong');
       var why = '';
       if (state.washes < 2) why = '烧杯没洗干净，溶质丢了——浓度偏低。';
       else if (state.fill > 100) why = '液面过线了，这杯只能重配。';
-      else if (state.eye === 'down') why = '俯视惹的祸——看着到线，水其实少了，浓度偏高。';
-      else if (state.eye === 'up') why = '仰视惹的祸——看着到线，水其实多了，浓度偏低。';
-      else why = '差了一点——水面没正好切在刻度线上。';
+      else if (state.eye === 'down') why = '俯视惹的祸——看着到线，其实没切准，浓度偏高。';
+      else if (state.eye === 'up') why = '仰视惹的祸——看着到线，其实没切准，浓度偏低。';
+      else if (!hit) why = '凹液面最低点还没正好切在刻度线上——再逐滴加。';
+      else why = '浓度差了一点，再核对一下配方。';
       if (state.eye !== 'flat') grant('x1');
       if (state.fill > 100) grant('x2');
       showToast('锁不认：' + why + ' 点「倒掉重配」再来', 3000);
