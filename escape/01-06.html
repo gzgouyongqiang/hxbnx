@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>试剂库 · 胆矾结晶水 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+.lampglow{animation:flick 6s infinite}
+.cone{animation:flick 6s infinite}
+@keyframes flick{0%,100%{opacity:.9}46%{opacity:.9}48%{opacity:.32}50%{opacity:.82}62%{opacity:.5}64%{opacity:.9}}
+
+/* 烘炉火焰 */
+#flameG{opacity:0;transition:opacity .5s}
+#scene.heating #flameG{opacity:1}
+#flameG .flame{animation:blaze .95s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+#flameG .flame2{animation-delay:.3s}
+#flameG .flame3{animation-delay:.6s}
+@keyframes blaze{from{transform:scaleY(1) scaleX(1)}to{transform:scaleY(1.14) scaleX(.93)}}
+#furnaceGlow{opacity:0;transition:opacity .5s}
+#scene.heating #furnaceGlow{opacity:1}
+
+/* 胆矾：蓝 → 白 */
+#crystalBlue{transition:opacity .7s}
+#scene.hot #crystalBlue{opacity:0}
+#crystalWhite{opacity:0;transition:opacity .7s}
+#scene.hot #crystalWhite{opacity:1}
+
+/* 冷凝水珠 */
+#dewG{opacity:0;transition:opacity .5s}
+#scene.dew #dewG{opacity:1}
+#dewG circle{animation:drip 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes drip{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+
+/* 门上白痕显蓝字 */
+#markBlue{opacity:0;transition:opacity .6s}
+#scene.revealed #markBlue{opacity:1}
+#markWhite{transition:opacity .6s}
+#scene.revealed #markWhite{opacity:.35}
+
+/* 门 / 拨盘 */
+#doorPanel{transition:transform .8s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-24px)}
+#doorLight{opacity:0;transition:opacity .5s .45s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingDoor{display:none}
+#dialArrow{animation:dialb 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes dialb{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* 铁钉置换铜 */
+#ironCopper{opacity:0;transition:opacity .7s}
+#scene.iron #ironCopper{opacity:1}
+
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:12px;color:#7fa396;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:13px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 试剂库 B1</div>
+        <div class="h2" id="hudSub">门上刻着：胆矾带几个水？</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="试剂库烘炉：立式烘炉里的胆矾、冷凝导管、门上白痕与数字拨盘">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#17392f"/>
+          <stop offset="1" stop-color="#0d221d"/>
+        </linearGradient>
+        <linearGradient id="floorG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0c1d18"/>
+          <stop offset="1" stop-color="#07120f"/>
+        </linearGradient>
+        <radialGradient id="glowG" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffd98a" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="coneG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe1a1" stop-opacity=".42"/>
+          <stop offset="1" stop-color="#ffe1a1" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="fireGlowG" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ff8a2b" stop-opacity=".5"/>
+          <stop offset="1" stop-color="#ff8a2b" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="brickG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6b5340"/>
+          <stop offset="1" stop-color="#47382b"/>
+        </linearGradient>
+        <linearGradient id="brassG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e7c274"/>
+          <stop offset="1" stop-color="#a67c34"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 墙 / 地 -->
+      <rect x="0" y="0" width="400" height="380" fill="url(#wallG)"/>
+      <polygon points="0,380 400,380 400,560 0,560" fill="url(#floorG)"/>
+      <line x1="0" y1="380" x2="400" y2="380" stroke="#2c4f46" stroke-width="2" opacity=".7"/>
+      <ellipse cx="200" cy="500" rx="170" ry="15" fill="#0c201b" opacity=".7"/>
+
+      <!-- 吊灯 -->
+      <rect x="0" y="12" width="400" height="7" fill="#1a352e"/>
+      <rect x="58" y="8" width="10" height="15" rx="2" fill="#27493f"/>
+      <rect x="298" y="8" width="10" height="15" rx="2" fill="#27493f"/>
+      <line x1="200" y1="19" x2="200" y2="30" stroke="#3a5a52" stroke-width="2"/>
+      <rect x="164" y="28" width="72" height="10" rx="4" fill="#22352f" stroke="#35534b" stroke-width="1"/>
+      <rect x="150" y="35" width="100" height="9" rx="4.5" fill="#ffe4a6"/>
+      <polygon class="cone" points="150,43 250,43 330,380 70,380" fill="url(#coneG)"/>
+      <ellipse class="lampglow" cx="200" cy="40" rx="150" ry="24" fill="url(#glowG)"/>
+
+      <!-- 老张检修牌（开门条件：问题） -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="18" y="54" width="136" height="62" fill="#ffffff" fill-opacity="0"/>
+        <rect x="22" y="58" width="128" height="54" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
+        <text x="86" y="74" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 入内一问</text>
+        <text x="86" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b3f26">胆矾带几个水？</text>
+        <text x="30" y="104" font-size="7" fill="#8a7d5a">答对了，锁自己认。—— 张</text>
+      </g>
+
+      <!-- ===== 立式烘炉（纵向构图，区别于横向管路） ===== -->
+      <g>
+        <!-- 炉体砖墙 -->
+        <rect x="26" y="150" width="138" height="242" rx="6" fill="url(#brickG)" stroke="#2b2119" stroke-width="2"/>
+        <g stroke="#342820" stroke-width="1" opacity=".55">
+          <line x1="26" y1="192" x2="164" y2="192"/><line x1="26" y1="234" x2="164" y2="234"/>
+          <line x1="26" y1="276" x2="164" y2="276"/><line x1="26" y1="318" x2="164" y2="318"/>
+          <line x1="26" y1="360" x2="164" y2="360"/>
+          <line x1="95" y1="150" x2="95" y2="192"/><line x1="61" y1="192" x2="61" y2="234"/><line x1="129" y1="192" x2="129" y2="234"/>
+          <line x1="95" y1="234" x2="95" y2="276"/><line x1="61" y1="276" x2="61" y2="318"/><line x1="129" y1="276" x2="129" y2="318"/>
+          <line x1="95" y1="318" x2="95" y2="360"/>
+        </g>
+        <!-- 炉膛 -->
+        <path d="M52 350 L52 236 Q52 214 95 214 Q138 214 138 236 L138 350 Z" fill="#0a1410" stroke="#241a13" stroke-width="2"/>
+        <g id="furnaceGlow"><ellipse cx="95" cy="330" rx="46" ry="40" fill="url(#fireGlowG)"/></g>
+        <!-- 坩埚 + 胆矾（蓝 / 白） -->
+        <path d="M70 262 L120 262 L112 302 Q95 308 78 302 Z" fill="#2a2a26" stroke="#48443c" stroke-width="1.4"/>
+        <ellipse cx="95" cy="262" rx="25" ry="6" fill="#1d1d1a" stroke="#48443c" stroke-width="1"/>
+        <g id="crystalBlue">
+          <path d="M78 260 L82 248 L88 258 L93 245 L99 258 L104 249 L110 260 Z" fill="#3f8fd0"/>
+          <path d="M80 260 L84 252 L89 260 Z" fill="#69b3e8"/>
+          <path d="M95 260 L99 250 L105 260 Z" fill="#69b3e8"/>
+          <circle cx="90" cy="257" r="1.6" fill="#bfe4ff"/>
+        </g>
+        <g id="crystalWhite">
+          <path d="M78 260 L82 252 L88 259 L94 250 L100 259 L105 253 L111 260 Z" fill="#e9e7de"/>
+          <path d="M80 259 L85 253 L90 259 Z" fill="#ffffff"/>
+          <path d="M96 259 L100 252 L106 259 Z" fill="#ffffff"/>
+        </g>
+        <text x="95" y="336" text-anchor="middle" font-size="7.5" fill="#7fa396">坩埚 · 胆矾</text>
+        <!-- 炉门横梁 -->
+        <rect x="48" y="346" width="94" height="8" rx="2" fill="#3a2c20" stroke="#241a13" stroke-width="1"/>
+      </g>
+
+      <!-- 酒精灯（可点，点火） -->
+      <g class="hot" data-act="lamp">
+        <rect class="hit" x="72" y="366" width="46" height="34" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingLamp" cx="95" cy="383" r="21"/>
+        <rect x="80" y="376" width="30" height="20" rx="5" fill="#8fc4b3" fill-opacity=".3" stroke="#7fa89a" stroke-width="1.3"/>
+        <rect x="90" y="370" width="10" height="8" rx="2" fill="#2f4f46"/>
+        <path d="M95 370 L95 363" stroke="#3a5a52" stroke-width="2"/>
+        <g id="flameG">
+          <path class="flame" d="M95 364 Q89 352 95 340 Q101 352 95 364 Z" fill="#ff7a28"/>
+          <path class="flame2" d="M95 363 Q92 354 95 346 Q98 354 95 363 Z" fill="#ffb43c"/>
+          <path class="flame3" d="M95 362 Q93 356 95 350 Q97 356 95 362 Z" fill="#ffe08a"/>
+        </g>
+        <text x="95" y="404" text-anchor="middle" font-size="7.5" fill="#7fa396">酒精灯</text>
+      </g>
+
+      <!-- 冷凝导管：炉膛上方引出 → 向上 → 向右 → 向下，末端挂水珠 -->
+      <path d="M150 186 L150 132 Q150 124 158 124 L204 124 Q212 124 212 134 L212 174" stroke="#7fa89a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M150 186 L150 132 Q150 124 158 124 L204 124 Q212 124 212 134 L212 174" stroke="#bfe0d6" stroke-width="1.4" fill="none" opacity=".6"/>
+      <text x="176" y="118" text-anchor="middle" font-size="7" fill="#8fc0b0">冷凝管</text>
+      <!-- 冷凝水珠（需滴管收集） -->
+      <g class="hot" data-act="dew">
+        <rect class="hit" x="194" y="168" width="36" height="34" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingDew" cx="212" cy="184" r="17"/>
+        <g id="dewG">
+          <circle cx="212" cy="180" r="5" fill="#9fd8e8"/>
+          <circle cx="210" cy="178" r="1.5" fill="#eaf8ff"/>
+        </g>
+      </g>
+
+      <!-- ===== 铁门（右侧） ===== -->
+      <g class="hot" data-act="door">
+        <rect class="hit" x="252" y="126" width="140" height="276" fill="#ffffff" fill-opacity="0"/>
+        <rect x="256" y="128" width="132" height="272" rx="5" fill="#1b3a32" stroke="#37635a" stroke-width="2.5"/>
+        <rect id="doorLight" x="264" y="136" width="116" height="256" rx="3" fill="#ffe9b0"/>
+        <g id="doorPanel">
+          <rect x="264" y="136" width="116" height="256" rx="3" fill="#16302a" stroke="#2a4f46" stroke-width="1.5"/>
+          <!-- 门铆钉 -->
+          <g fill="#3f6b60">
+            <circle cx="272" cy="144" r="2"/><circle cx="372" cy="144" r="2"/>
+            <circle cx="272" cy="384" r="2"/><circle cx="372" cy="384" r="2"/>
+          </g>
+          <!-- 门上问题 -->
+          <text x="322" y="164" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffd7a3">胆矾带几个水？</text>
+
+          <!-- 白痕（无水硫酸铜隐字）：沾水显蓝 -->
+          <g class="hot" data-act="mark">
+            <rect class="hit" x="284" y="180" width="76" height="66" fill="#ffffff" fill-opacity="0"/>
+            <circle class="ping" id="pingMark" cx="322" cy="212" r="30"/>
+            <g id="markWhite" opacity=".9">
+              <path d="M292 196 Q306 190 322 195 Q340 191 352 197 L350 236 Q334 242 322 237 Q306 242 294 236 Z" fill="#dcd9cc" opacity=".55"/>
+              <path d="M300 204 L340 202 M300 214 L336 213 M302 224 L330 223" stroke="#c9c5b6" stroke-width="1.4" opacity=".5"/>
+            </g>
+            <g id="markBlue">
+              <text x="322" y="212" text-anchor="middle" font-size="8" fill="#5db8e8" transform="rotate(-4 322 212)">沾水显字</text>
+              <text x="322" y="232" text-anchor="middle" font-size="21" font-weight="800" fill="#2f9fe0" transform="rotate(-4 322 232)">5H₂O</text>
+            </g>
+          </g>
+
+          <!-- 黄铜数字拨盘（≠ 01-02 三色转盘） -->
+          <g class="hot" data-act="dial">
+            <rect class="hit" x="284" y="256" width="76" height="76" fill="#ffffff" fill-opacity="0"/>
+            <circle cx="322" cy="294" r="34" fill="url(#brassG)" stroke="#7a5a24" stroke-width="2"/>
+            <circle cx="322" cy="294" r="27" fill="#1c2b26" stroke="#5c4520" stroke-width="1.6"/>
+            <text id="dialNum" x="322" y="306" text-anchor="middle" font-size="34" font-weight="800" fill="#ffe0a3" font-family="monospace">0</text>
+            <g id="dialArrow" fill="#ffe0a3">
+              <path d="M318 268 L326 268 L322 262 Z"/>
+              <path d="M318 320 L326 320 L322 326 Z"/>
+            </g>
+            <text x="322" y="340" text-anchor="middle" font-size="7.5" fill="#8fc0b0">点盘面拨数</text>
+          </g>
+
+          <!-- 插销（确认开锁） -->
+          <g class="hot" data-act="latch">
+            <rect class="hit" x="292" y="352" width="60" height="30" fill="#ffffff" fill-opacity="0"/>
+            <rect x="296" y="356" width="52" height="22" rx="5" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
+            <text x="322" y="371" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">插销 ▶</text>
+          </g>
+
+          <!-- 门缝光（开门后） -->
+          <g id="doorSeam"><rect x="264" y="376" width="116" height="14" fill="#ffe9b0" opacity="0"/></g>
+        </g>
+        <circle class="ping" id="pingDoor" cx="322" cy="294" r="40"/>
+      </g>
+
+      <!-- ===== 台面物件（底部横排） ===== -->
+      <!-- 滴管 -->
+      <g class="hot" data-act="dropper">
+        <rect class="hit" x="34" y="424" width="56" height="70" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingDropper" cx="62" cy="458" r="25"/>
+        <rect x="59" y="432" width="6" height="30" rx="3" fill="#bcd9cf" fill-opacity=".6" stroke="#8fc4b3" stroke-width="1"/>
+        <rect x="57" y="430" width="10" height="9" rx="3" fill="#7fa89a"/>
+        <path d="M59 462 L62 480 L65 462 Z" fill="#bcd9cf" fill-opacity=".5" stroke="#8fc4b3" stroke-width=".8"/>
+        <text x="62" y="494" text-anchor="middle" font-size="7.5" fill="#8fc0b0">滴管</text>
+      </g>
+      <!-- 酒精瓶（彩蛋 x1） -->
+      <g class="hot" data-act="alcohol">
+        <rect class="hit" x="98" y="424" width="52" height="70" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingAlcohol" cx="124" cy="458" r="25"/>
+        <rect x="116" y="434" width="16" height="7" rx="2" fill="#2f4f46"/>
+        <rect x="112" y="441" width="24" height="40" rx="6" fill="#cdeee2" fill-opacity=".16" stroke="#8fc4b3" stroke-width="1.4"/>
+        <rect x="115" y="455" width="18" height="22" rx="3" fill="#d8eef0" opacity=".4"/>
+        <text x="124" y="470" text-anchor="middle" font-size="7" font-weight="700" fill="#eaf6f0">酒精</text>
+        <text x="124" y="494" text-anchor="middle" font-size="7.5" fill="#8fc0b0">95%</text>
+      </g>
+      <!-- 台面上一小撮白粉（无水硫酸铜，彩蛋 x1 落点） -->
+      <g opacity=".9">
+        <ellipse cx="186" cy="480" rx="16" ry="5" fill="#dcd9cc" opacity=".55"/>
+        <text x="186" y="496" text-anchor="middle" font-size="7" fill="#7fa396">白粉</text>
+      </g>
+      <!-- 硫酸铜溶液杯（彩蛋 x2 用） -->
+      <g class="hot" data-act="solution">
+        <rect class="hit" x="226" y="424" width="60" height="70" fill="#ffffff" fill-opacity="0"/>
+        <path d="M232 442 L280 442 L274 486 Q256 490 238 486 Z" fill="#3f7a69" fill-opacity=".2" stroke="#7fa89a" stroke-width="1.4"/>
+        <path d="M236 458 L276 458 L272 484 Q256 488 240 484 Z" fill="#3f8fd0" opacity=".65"/>
+        <text x="256" y="478" text-anchor="middle" font-size="7" font-weight="700" fill="#eaf6f0">CuSO₄</text>
+        <text x="256" y="500" text-anchor="middle" font-size="7.5" fill="#8fc0b0">蓝溶液</text>
+      </g>
+      <!-- 铁钉（彩蛋 x2） -->
+      <g class="hot" data-act="iron">
+        <rect class="hit" x="304" y="424" width="56" height="70" fill="#ffffff" fill-opacity="0"/>
+        <circle class="ping" id="pingIron" cx="332" cy="458" r="25"/>
+        <rect x="329" y="434" width="6" height="38" rx="2" fill="#9aa8a2" stroke="#6f9488" stroke-width="1"/>
+        <path d="M329 434 L335 434 L335 430 L329 430 Z" fill="#b8c4be"/>
+        <g id="ironCopper">
+          <rect x="329" y="448" width="6" height="24" rx="2" fill="#c0632f" opacity=".92"/>
+        </g>
+        <text x="332" y="494" text-anchor="middle" font-size="7.5" fill="#8fc0b0">铁钉</text>
+      </g>
+
+      <!-- 门后字条（结局后可见的小暗示） -->
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">01 车间 · 第 6 门</div>
+      <div class="ctitle">试剂库 · 胆矾结晶水</div>
+      <p class="story">往里那道铁门，门板上刻着一个问题：<b style="color:#ffe0a3">胆矾带几个水？</b>门边一只黄铜拨盘，还有一块擦不掉的白色粉痕。</p>
+      <p class="story">角落立着一台小烘炉，坩埚里搁着蓝色胆矾，上方接一根冷凝管。老张的检修牌写着：「答对了，锁自己认。」</p>
+      <div class="tip">💡 先把炉子点着，看胆矾和冷凝管有什么变化；用滴管接下管口的水，再往门上白痕滴一滴。台上的酒精、铁钉和蓝溶液也值得点。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；涉及明火，真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var state = {
+  heating: false,       // 炉子点着了
+  heated: false,        // 胆矾已烤白
+  dew: false,           // 冷凝管口凝出水珠
+  hasDropper: false,    // 拿着滴管
+  hasWater: false,      // 滴管里吸了结晶水
+  revealed: false,      // 白痕显出蓝字
+  dial: 0,              // 拨盘当前数字
+  alcoholDone: false,   // 彩蛋 x1
+  ironDone: false,      // 彩蛋 x2
+  solving: false,
+  ops: 0,
+  found: [],
+  started: false,
+  solved: false,
+  t0: 0,
+  tEnd: 0
+};
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+
+/* ---------- 现象文案 ---------- */
+var FIND = {
+  d1: {title:'胆矾烤白了',
+    text:'炉子烧起来，坩埚里的蓝色晶体一点点褪成白色。蓝色的是五水硫酸铜 CuSO₄·5H₂O，加热把结晶水赶走，剩下的白色粉末是无水硫酸铜 CuSO₄。老张说过：「蓝的带水，白的是干身子。」',
+    eq:['CuSO₄·5H₂O（蓝） —Δ→ CuSO₄（白） + 5H₂O']},
+  d2: {title:'管子口挂出水珠',
+    text:'炉膛上方的冷凝管口，慢慢挂出一颗小水珠。这不是外面沾的水，是刚从胆矾里赶出来的结晶水，遇冷又变回液态。晶体里的水是「按方子结合」的——一个胆矾，正好带五个水，不多不少。',
+    eq:['结晶水受热逸出 → 遇冷凝结；每个 CuSO₄·5H₂O 含 5 个 H₂O']},
+  d3: {title:'白痕显出蓝字',
+    text:'滴管里的水滴到门上那块白印子——「唰」地泛起蓝色，浮出四个字：5H₂O。原来白痕是无水硫酸铜写的：它干了是白的，看不出来；一沾水就变回蓝色，把字显出来。老张是拿它当「隐形墨水」用的。',
+    eq:['CuSO₄（白） + 5H₂O → CuSO₄·5H₂O（蓝）（无水硫酸铜遇水变蓝）']},
+  d4: {title:'拨到 5，门开了',
+    text:'门上刻着问题：胆矾带几个水？显出来的蓝字明明白白写着 5H₂O——五个。把拨盘拨到 5，插销「咔」地弹开，门开了。',
+    eq:['胆矾 = 五水硫酸铜 CuSO₄·5H₂O，含 5 个结晶水']},
+  x1: {title:'酒精滴上去，没反应',
+    text:'台上还有一小撮白粉。你滴了点酒精上去——纹丝不动，还是白的。无水硫酸铜只认水：酒精里没有能让它变蓝的水，油也一样。想让它显色，得是真的水。',
+    eq:['无水 CuSO₄ 遇水变蓝；乙醇、油脂中无此水，不变色']},
+  x2: {title:'铁钉表面镀了层红铜',
+    text:'那杯蓝的是硫酸铜溶液。把铁钉丢进去泡一会儿，捞出来一看——表面蒙了一层红铜色。铁比铜活泼，把溶液里的铜「换」了出来，自己溶解进去。',
+    eq:['Fe + CuSO₄ → FeSO₄ + Cu（置换反应）']}
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'fire'){ o.type='sawtooth'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(300, t+0.4); dur = 0.45; }
+    else if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+
+/* ---------- hud / tray ---------- */
+function bagState(){
+  if (state.hasWater) return '滴管 · 结晶水';
+  if (state.hasDropper) return '滴管 · 空';
+  if (state.heated) return '胆矾 · 已烤白';
+  return '胆矾 · 蓝色';
+}
+function updateHud(){
+  var total = DISCOVERY_ORDER.length;
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + total;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + total;
+  $('#hudSub').textContent = state.solved ? '门锁弹开，下一间在门后'
+    : (state.revealed ? '白痕显字：五个水——拨 5'
+    : (state.hasWater ? '滴管里有结晶水了，去点白痕'
+    : (state.dew ? '管口挂水了，拿滴管接一下'
+    : (state.heated ? '胆矾白了，等管口凝水'
+    : '门上刻着：胆矾带几个水？'))));
+  updatePings();
+}
+function updatePings(){
+  var m = {
+    pingLamp: !state.heating,
+    pingDew: state.dew && !state.hasWater,
+    pingDropper: state.dew && !state.hasDropper,
+    pingMark: !state.revealed && state.hasWater,
+    pingDoor: !state.solved,
+    pingAlcohol: !state.alcoholDone,
+    pingIron: !state.ironDone
+  };
+  Object.keys(m).forEach(function(k){
+    var el = document.getElementById(k);
+    if (el) el.classList.toggle('off', !m[k]);
+  });
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  chips += '<span class="chip' + (state.hasWater ? ' on' : '') + '">' + bagState() + '</span>';
+  chips += '<span class="chip' + (state.revealed ? ' on' : '') + '">白痕 · ' + (state.revealed ? '显出 5H₂O' : '一片白') + '</span>';
+  chips += '<span class="chip' + (state.solved ? ' on' : '') + '">门锁 · ' + (state.solved ? '开了' : '拨盘 ' + state.dial) + '</span>';
+  $('#bag').innerHTML = chips;
+}
+
+/* ---------- sheets ---------- */
+var sheetWrap = $('#sheetWrap'), sheetEl = $('#sheet');
+function openSheet(html){
+  sheetEl.innerHTML = html;
+  sheetWrap.classList.add('open');
+}
+function closeAllWraps(){
+  sheetWrap.classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>入内一问</b><br>胆矾带几个水？<br>答对了，锁自己认。</div>' +
+    '<p class="shentxt">牌背还有一行小字：「白粉是我留的记号——它认水，不认别的。真水一沾，字就回来了。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id, title, text, eq){
+  openSheet(
+    '<div class="sheetTitle">' + title + '</div>' +
+    '<p class="shentxt">' + text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 烘炉 / 结晶水 ---------- */
+function tapLamp(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  if (state.heating){ showToast('炉子已经烧着了，盯着坩埚和冷凝管', 1800); return; }
+  state.ops++;
+  state.heating = true;
+  $('#scene').classList.add('heating');
+  beep('fire');
+  showToast('炉子点着了——胆矾在变…', 1800);
+  updateHud(); renderTray(); updatePings();
+  // 胆矾烤白
+  setTimeout(function(){
+    state.heated = true;
+    $('#scene').classList.add('hot');
+    var f = FIND.d1;
+    showResultSheet('d1', f.title, f.text, f.eq[0]);
+    updateHud(); renderTray();
+  }, 1200);
+  // 冷凝管口水珠
+  setTimeout(function(){
+    state.dew = true;
+    $('#scene').classList.add('dew');
+    grant('d2');
+    showToast('冷凝管口挂出一颗水珠——结晶水出来了', 2400);
+    updateHud(); renderTray(); updatePings();
+  }, 2400);
+}
+function tapDropper(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (!state.hasDropper){
+    state.hasDropper = true;
+    beep('tap');
+    showToast('拿起滴管——管口那颗水珠可以接', 1800);
+  } else if (state.hasWater){
+    showToast('滴管里已经吸着结晶水了，去点门上白痕', 1800);
+  } else {
+    showToast('滴管空着——去冷凝管口接水', 1800);
+  }
+  updateHud(); renderTray(); updatePings();
+}
+function tapDew(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (!state.dew){ showToast('管子还是干的——先把炉子点着，把胆矾里的水赶出来', 2400); return; }
+  if (!state.hasDropper){ showToast('得先拿滴管，把这颗水珠接住', 2000); return; }
+  if (state.hasWater){ showToast('滴管已经吸满了结晶水', 1600); return; }
+  state.hasWater = true;
+  $('#dewG').style.opacity = '0';
+  beep('found');
+  showToast('滴管吸到了结晶水——拿它去点门上白痕', 2400);
+  updateHud(); renderTray(); updatePings();
+}
+
+/* ---------- 白痕 / 拨盘 / 插销 ---------- */
+function tapMark(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  if (state.revealed){ showToast('白痕上显着一串蓝字：5H₂O', 1800); return; }
+  if (!state.hasWater){ showToast('一块白印子，白白的啥也看不清——沾点水试试', 2200); return; }
+  state.revealed = true;
+  $('#scene').classList.add('revealed');
+  beep('found');
+  var f = FIND.d3;
+  showResultSheet('d3', f.title, f.text, f.eq[0]);
+  updateHud(); renderTray(); updatePings();
+}
+function tapDial(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  state.dial = (state.dial + 1) % 10;
+  $('#dialNum').textContent = String(state.dial);
+  beep('tap');
+  if (!state.revealed) showToast('拨盘咔哒响——可你还没看清该拨几', 1700);
+  renderTray();
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (state.dial === 5){
+    var f = FIND.d4;
+    grant('d4');
+    beep('unlock');
+    showToast('插销「咔」地弹开——门开了', 2000);
+    startOpen();
+  } else {
+    beep('wrong');
+    showToast('锁芯纹丝不动——门上那块白痕，也许藏着答案', 2200);
+  }
+  updateHud(); renderTray();
+}
+function tapDoor(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  showToast(state.revealed ? '显出来是五个水，拨到 5 再推插销' : '门上刻着问题，白痕和拨盘都别放过', 2000);
+}
+
+/* ---------- 彩蛋 ---------- */
+function tapAlcohol(){
+  if (state.solved) return;
+  state.ops++;
+  if (state.alcoholDone){ showToast('酒精滴在白粉上，还是白的', 1600); return; }
+  state.alcoholDone = true;
+  beep('tap');
+  var f = FIND.x1;
+  showResultSheet('x1', f.title, f.text, f.eq[0]);
+  updateHud(); renderTray(); updatePings();
+}
+function tapIron(){
+  if (state.solved) return;
+  state.ops++;
+  if (state.ironDone){ showToast('铁钉上已经镀了一层红铜', 1600); return; }
+  state.ironDone = true;
+  $('#scene').classList.add('iron');
+  beep('found');
+  var f = FIND.x2;
+  showResultSheet('x2', f.title, f.text, f.eq[0]);
+  updateHud(); renderTray(); updatePings();
+}
+function tapSolution(){
+  if (state.solved) return;
+  showToast(state.ironDone ? '铁钉丢进去，表面换上了一层铜' : '一杯蓝溶液——旁边那根铁钉，要不要试试', 1900);
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  var sc = $('#scene');
+  setTimeout(function(){
+    sc.classList.add('solved');
+    $('#doorSeam') && ($('#doorSeam').firstElementChild.style.opacity = '1');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['01-06'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。乱点、乱试，也许会有。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '结晶行家' : (normal >= 3 ? '看水好手' : '半路出家');
+  if (secrets >= 2) grade += ' · 民间科学家';
+  else if (secrets >= 1) grade += ' · 有点东西';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml;
+  if (n){
+    findHtml = state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('');
+  } else {
+    findHtml = '<div class="find locked"><div class="ftext">门开了——下次试试把胆矾里的水赶出来，看点真的现象。</div></div>';
+  }
+  $('#endCard').innerHTML =
+    '<div class="tagline">01 车间 · 第 6 门</div>' +
+    '<div class="endtitle">门开了！</div>' +
+    '<p class="story">插销弹开，门后是一张长工作台：几支滴管、一排小试剂瓶，还有一张压在玻璃片下的字条。</p>' +
+    '<p class="story">「验铁离子——那种一遇就血红的。配方在下一道门。<br>这楼里的水，比你想的金贵。—— 老张」</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="01-07.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：试剂库 · 铁盐检验 →</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">返回厂区地图</a>' +
+    '<p class="fineprint">再探索一次时，拨盘的起点会重新随机停在一个数。<br>游戏效果经过夸张，请勿模仿；涉及明火，真实实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡（canvas 生成） ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 86px ' + F;
+  g.fillText('结晶破门', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('试剂库 B1 · 胆矾失水 · 无水硫酸铜显字', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  var line = st.secrets >= 2 ? '“酒精油盐都试过了，行。”'
+    : (st.normal >= 4 ? '“五个水，一个数——利索。”'
+    : (st.normal >= 3 ? '“门开了，可白痕怎么显的字，你没细看。”'
+    : '“蒙对了 5？下次把胆矾的水赶出来看看。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 972);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；涉及明火，注意安全。', 60, 1040);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_01-06.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function randomDial(){
+  var d;
+  do { d = Math.floor(Math.random() * 10); } while (d === 5);
+  return d;
+}
+function restart(){
+  state.heating = false;
+  state.heated = false;
+  state.dew = false;
+  state.hasDropper = false;
+  state.hasWater = false;
+  state.revealed = false;
+  state.dial = randomDial();
+  state.alcoholDone = false;
+  state.ironDone = false;
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+  var dewEl = document.getElementById('dewG');
+  if (dewEl) dewEl.style.opacity = '';
+  $('#dialNum').textContent = String(state.dial);
+  var seam = document.querySelector('#doorSeam rect');
+  if (seam) seam.style.opacity = '0';
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  closeAllWraps();
+  $('#endWrap').classList.remove('open');
+  renderTray(); updateHud();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('拨盘重新转了个起点——再来一遍', 2000);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'lamp') tapLamp();
+  else if (act === 'dropper') tapDropper();
+  else if (act === 'dew') tapDew();
+  else if (act === 'mark') tapMark();
+  else if (act === 'dial') tapDial();
+  else if (act === 'latch') tapLatch();
+  else if (act === 'door') tapDoor();
+  else if (act === 'alcohol') tapAlcohol();
+  else if (act === 'iron') tapIron();
+  else if (act === 'solution') tapSolution();
+});
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+sheetWrap.addEventListener('click', function(e){ if (e.target === sheetWrap) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+});
+
+/* init */
+state.dial = randomDial();
+$('#dialNum').textContent = String(state.dial);
+renderTray(); updateHud();
+})();
+</script>
+</body>
+</html>
