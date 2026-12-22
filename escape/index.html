@@ -284,7 +284,7 @@ body{
     <div class="site">
       <div id="road"></div>
     </div>
-    <div class="foot">每开一道门，就多一页《老张的记录》。<br>集齐 20 页，拼出他没写完的那句话。<br><button id="btnIntroFoot">🎬 重看引子</button><br><span style="font-size:13px;color:#8cb0a3">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</span></div>
+    <div class="foot">每开一道门，就多一页《老张的记录》。<br>角落里的残字，会慢慢拼出他没说完的话。<br><button id="btnIntroFoot">🎬 重看引子</button><br><span style="font-size:13px;color:#8cb0a3">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</span></div>
   </main>
 </div>
 
@@ -342,7 +342,7 @@ body{
     {id:'10', name:'天台',     flavor:'综合 · 出口'}
   ];
   /* 已经做好的关卡：编号 -> 页面 */
-  var LIVE = {'01-01':'01-01.html', '01-02':'01-02.html', '01-03':'01-03.html', '01-04':'01-04.html', '01-05':'01-05.html', '01-06':'01-06.html', '01-07':'01-07.html', '01-08':'01-08.html', '01-09':'01-09.html', '01-10':'01-10.html', '02-01':'02-01.html', '02-02':'02-02.html', '02-03':'02-03.html', '02-04':'02-04.html', '02-05':'02-05.html', '02-06':'02-06.html', '02-07':'02-07.html', '02-08':'02-08.html', '02-09':'02-09.html', '02-10':'02-10.html'};
+  var LIVE = {'01-01':'01-01.html', '01-02':'01-02.html', '01-03':'01-03.html', '01-04':'01-04.html', '01-05':'01-05.html', '01-06':'01-06.html', '01-07':'01-07.html', '01-08':'01-08.html', '01-09':'01-09.html', '01-10':'01-10.html', '02-01':'02-01.html', '02-02':'02-02.html', '02-03':'02-03.html', '02-04':'02-04.html', '02-05':'02-05.html', '02-06':'02-06.html', '02-07':'02-07.html', '02-08':'02-08.html', '02-09':'02-09.html', '02-10':'02-10.html', '03-01':'03-01.html'};
 
   function isCleared(id){ return !!(prog.cleared && prog.cleared[id]); }
   function wsClearedCount(ws){
@@ -490,9 +490,20 @@ body{
     {id:'02-07', t:'三路货', m:'留', p:'隔膜一隔，各走各的。人和东西一样，分开了才不打架。'},
     {id:'02-08', t:'三节电池', m:'的', p:'一节推不动，三节首尾接上就行。别装反，装反了更没劲。'},
     {id:'02-09', t:'阳极泥', m:'钥', p:'槽底那层黑泥我留着没扔。里头有金子，也有我十几年的班次。'},
-    {id:'02-10', t:'总闸', m:'匙', p:'把总闸合上，蒸馏塔那边就亮了。天亮前，别上顶楼。—— 老张'}
+    {id:'02-10', t:'总闸', m:'匙', p:'把总闸合上，蒸馏塔那边就亮了。天亮前，别上顶楼。—— 老张'},
+    {id:'03-01', t:'两层', m:'三', p:'塔底那盏灯亮起来的时候，我手心的灰都在发亮。蓝的沉、黄的浮，跟这厂子一个德行。'},
+    {id:'03-02', t:'馏分', m:'层', p:'温度计我挪过无数回。对准那道口，才知道该留哪一段、该放哪一段。人也是。'},
+    {id:'03-03', t:'空暗格', m:'空', p:'三层那格我撬开过。里头只有半张纸——钥匙早让我带上去了。'},
+    {id:'03-04', t:'冷凝水', m:'着', p:'水管接反，夹套灌不满，蒸汽就从顶上跑光。这毛病我修了一整夜。'},
+    {id:'03-05', t:'沸石', m:'钥', p:'忘了扔那几粒石头，烧瓶能吓得跳起来。别笑，我玻璃换过三回。'},
+    {id:'03-06', t:'摇瓶', m:'匙', p:'摇到手酸，放气要轻。颜色一跑过去，就知道这趟没白折腾。'},
+    {id:'03-07', t:'热滤', m:'在', p:'趁热滤，冷了就堵在纸上。有些事得赶着做，凉了就再也拧不开。'},
+    {id:'03-08', t:'前沿', m:'塔', p:'滤纸跑得太快会冲过头，得在到顶之前拎出来。我总差那么半秒。'},
+    {id:'03-09', t:'三瓶', m:'顶', p:'闻味别凑上去吸，用手扇。三瓶摆一块儿，谁是谁，鼻子比标签老实。'},
+    {id:'03-10', t:'塔顶的钥匙', m:'拿', p:'钥匙在塔顶压着，没上顶楼。别听他们传，顶楼那扇门，我到现在也没敢开。去晶体室，第三排柜子底下还有东西。—— 老张'}
   ];
-  var CIPHER = '天亮前别上顶楼先去蒸馏塔三层找我留的钥匙';
+  var CIPHER1 = '天亮前别上顶楼先去蒸馏塔三层找我留的钥匙';
+  var CIPHER = CIPHER1 + '三层空着钥匙在塔顶拿';
 
   /* ---------- 成就墙：全部从存档实时计算，兼容旧版 ach ---------- */
   var ACH_GROUPS = ['开门本事', '探查本事', '厂区进度'];
@@ -559,19 +570,20 @@ body{
   }
 
   function renderFrag(focusId){
+    var total = FRAGS.length;
     var got = FRAGS.filter(function(f){ return isCleared(f.id); }).length;
     var cipherHtml = FRAGS.map(function(f){
       return '<i class="' + (isCleared(f.id) ? 'on' : '') + '">' + (isCleared(f.id) ? f.m : '·') + '</i>';
     }).join('');
-    var html = '<div class="fragTop"><div class="ft1"><b>撕下来的记录纸</b><span>' + got + ' / 20 页</span></div>' +
+    var html = '<div class="fragTop"><div class="ft1"><b>撕下来的记录纸</b><span>' + got + ' / ' + total + ' 页</span></div>' +
       '<div class="cipher">' + cipherHtml + '</div>' +
-      '<div class="cipherNote">' + (got === 20 ? '20 个残字拼齐了 ↓' : '每页角落有一个残字，集齐 20 页拼出老张没写完的话。') + '</div>';
-    if (got === 20){
-      html += '<div class="secretCard"><b>🗝️ 拼出来了</b><p>' + CIPHER + '</p>' +
-        '<small>「看到这儿，灯应该全亮了。我没骗你吧？<br>别上顶楼，先来蒸馏塔三层找我。天快亮了，动作快点。」—— 老张</small></div>';
+      '<div class="cipherNote">' + (got >= total ? (total + ' 个残字拼齐了 ↓') : (got >= 20 ? '前 20 字拼齐了，还有 10 页在蒸馏塔 ↓' : '每页角落有一个残字，集齐 20 页拼出老张没写完的话。')) + '</div>';
+    if (got >= 20){
+      html += '<div class="secretCard"><b>🗝️ 拼出来了' + (got >= total ? ' · 全句' : ' · 前半句') + '</b><p>' + (got >= total ? CIPHER : CIPHER1) + '</p>' +
+        '<small>' + (got >= total ? '「三层是空的，钥匙在塔顶。顶楼那扇门别碰，天亮前先去晶体室。」—— 老张' : '「看到这儿，灯应该全亮了。我没骗你吧？<br>别上顶楼，先来蒸馏塔三层找我。天快亮了，动作快点。」—— 老张') + '</small></div>';
     }
     html += '</div>';
-    for (var w = 1; w <= 2; w++){
+    for (var w = 1; w <= Math.ceil(total / 10); w++){
       var p = pad(w), wn = 0;
       FRAGS.forEach(function(f){ if (f.id.slice(0, 2) === p && isCleared(f.id)) wn++; });
       html += '<div class="gTitle">' + p + ' ' + WORKSHOPS[w - 1].name + '　<span style="color:#ffd27a;font-variant-numeric:tabular-nums">' + wn + '/10</span></div>';
@@ -626,7 +638,7 @@ body{
     document.getElementById('paneFrag').classList.toggle('on', tab === 'frag');
     document.getElementById('panelTitle').innerHTML = tab === 'ach'
       ? '<b>🏅 成就墙</b><span>厂区里的每一手小本事</span>'
-      : '<b>📓 老张的记录</b><span>20 页散落的夜班纸条</span>';
+      : '<b>📓 老张的记录</b><span>散落的夜班纸条</span>';
   }
   function openPanel(tab, focusId){
     prog = loadProg();
