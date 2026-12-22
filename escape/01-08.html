@@ -252,9 +252,9 @@ body{
       <g class="hot" data-act="rule">
         <rect class="hit" x="16" y="52" width="188" height="60" fill="#ffffff" fill-opacity="0"/>
         <rect x="20" y="56" width="180" height="52" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
-        <text x="110" y="72" text-anchor="middle" font-size="9" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配方条</text>
+        <text x="110" y="72" text-anchor="middle" font-size="12" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配方条</text>
         <text x="110" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b3f26">100 mL　0.100 mol/L　CuSO₄</text>
-        <text x="28" y="102" font-size="7" fill="#8a7d5a">眼睛跟刻度线一般高。差一点，不算数。—— 张</text>
+        <text x="28" y="102" font-size="10.5" fill="#8a7d5a">平视对线，差一点不算——张</text>
       </g>
 
       <!-- ===== 中央大容量瓶 ===== -->
@@ -271,14 +271,14 @@ body{
         <path id="meniscus" d="M182,414 Q195,420 208,414" fill="none" stroke="#bfe6ff" stroke-width="2" opacity=".9"/>
         <!-- 瓶颈刻度线（凹液面最低点切此处才算配好） -->
         <line id="markLine" x1="180" y1="190" x2="210" y2="190" stroke="#ffd27a" stroke-width="2"/>
-        <text id="markTxt" x="214" y="193" font-size="9" font-weight="700" fill="#ffd27a">刻度</text>
+        <text id="markTxt" x="214" y="193" font-size="12" font-weight="700" fill="#ffd27a">刻度</text>
         <!-- 瓶口 -->
         <rect x="178" y="126" width="34" height="9" rx="3" fill="#507a6d" stroke="#a9d8c9" stroke-width="1.4"/>
-        <text x="195" y="440" text-anchor="middle" font-size="8.5" fill="#8fc0b0" letter-spacing="2">100 mL 容量瓶</text>
+        <text x="195" y="440" text-anchor="middle" font-size="11.5" fill="#8fc0b0" letter-spacing="2">100 mL 容量瓶</text>
       </g>
 
       <!-- ===== 左侧：眼位切换（围绕刻度线 y=190：俯视在上 / 平视齐平 / 仰视在下） ===== -->
-      <text x="66" y="124" text-anchor="middle" font-size="8" fill="#8fc0b0" letter-spacing="1">眼 位</text>
+      <text x="66" y="124" text-anchor="middle" font-size="11" fill="#8fc0b0" letter-spacing="1">眼 位</text>
       <!-- 视线虚线（JS 更新端点）：平视时与刻度线齐平，视线水平 -->
       <line id="sight" x1="112" y1="190" x2="195" y2="414" stroke="#f2b34a" stroke-width="1.4" stroke-dasharray="4 5" opacity=".8" pointer-events="none"/>
 
@@ -306,57 +306,57 @@ body{
         <line x1="30" y1="236" x2="50" y2="240" stroke="#8fb0a4" stroke-width="1"/>
         <text class="eyeLbl" x="64" y="234" font-size="12" font-weight="700" fill="#cfe4dc">仰视</text>
       </g>
-      <text x="66" y="266" text-anchor="middle" font-size="7.5" fill="#6f9488">眼睛放平，看得才准</text>
+      <text x="66" y="266" text-anchor="middle" font-size="11" fill="#6f9488">眼睛放平，看得才准</text>
 
       <!-- ===== 底部工具列 ===== -->
       <!-- 烧杯（溶解） -->
       <g class="hot" data-act="beaker">
         <rect class="hit" x="16" y="462" width="74" height="84" fill="#ffffff" fill-opacity="0"/>
         <circle class="ping" id="pingBeaker" cx="53" cy="500" r="26"/>
-        <text x="53" y="476" text-anchor="middle" font-size="8" fill="#8fc0b0">烧杯</text>
+        <text x="53" y="476" text-anchor="middle" font-size="11" fill="#8fc0b0">烧杯</text>
         <path d="M30 486 L34 530 Q53 534 72 530 L76 486 Z" fill="#cdeee2" fill-opacity=".12" stroke="#8fc4b3" stroke-width="1.4"/>
         <path id="beakerLiq" d="M34 512 L35 529 Q53 533 71 529 L72 512 Z" fill="#d9a52a" opacity=".7"/>
-        <text id="beakerTxt" x="53" y="523" text-anchor="middle" font-size="7.5" fill="#e8f3ee">胆矾</text>
+        <text id="beakerTxt" x="53" y="523" text-anchor="middle" font-size="11" fill="#e8f3ee">胆矾</text>
       </g>
       <!-- 玻璃棒（引流） -->
       <g class="hot" data-act="rod">
         <rect class="hit" x="100" y="462" width="58" height="84" fill="#ffffff" fill-opacity="0"/>
         <circle class="ping" id="pingRod" cx="129" cy="502" r="24"/>
-        <text x="129" y="476" text-anchor="middle" font-size="8" fill="#8fc0b0">玻璃棒</text>
+        <text x="129" y="476" text-anchor="middle" font-size="11" fill="#8fc0b0">玻璃棒</text>
         <rect x="124" y="486" width="6" height="42" rx="3" fill="#bcd9cf" fill-opacity=".7" stroke="#8fc4b3" stroke-width="1"/>
-        <text x="129" y="540" text-anchor="middle" font-size="7" fill="#8fc0b0">引流</text>
+        <text x="129" y="540" text-anchor="middle" font-size="10.5" fill="#8fc0b0">引流</text>
       </g>
       <!-- 洗瓶 -->
       <g class="hot" data-act="wash">
         <rect class="hit" x="168" y="462" width="58" height="84" fill="#ffffff" fill-opacity="0"/>
         <circle class="ping" id="pingWash" cx="197" cy="502" r="24"/>
-        <text x="197" y="476" text-anchor="middle" font-size="8" fill="#8fc0b0">洗瓶</text>
+        <text x="197" y="476" text-anchor="middle" font-size="11" fill="#8fc0b0">洗瓶</text>
         <rect x="184" y="490" width="26" height="36" rx="5" fill="#7fb8d0" fill-opacity=".35" stroke="#8fc4b3" stroke-width="1.4"/>
         <rect x="192" y="482" width="9" height="10" rx="2" fill="#4d7f92"/>
-        <text x="197" y="540" text-anchor="middle" font-size="7" fill="#8fc0b0">加水/洗</text>
+        <text x="197" y="540" text-anchor="middle" font-size="10.5" fill="#8fc0b0">加水/洗</text>
       </g>
       <!-- 胶头滴管（微调） -->
       <g class="hot" data-act="dropper">
         <rect class="hit" x="236" y="462" width="58" height="84" fill="#ffffff" fill-opacity="0"/>
         <circle class="ping" id="pingDropper" cx="265" cy="502" r="24"/>
-        <text x="265" y="476" text-anchor="middle" font-size="8" fill="#8fc0b0">滴管</text>
+        <text x="265" y="476" text-anchor="middle" font-size="11" fill="#8fc0b0">滴管</text>
         <rect x="261" y="488" width="8" height="30" rx="3" fill="#bcd9cf" fill-opacity=".7" stroke="#8fc4b3" stroke-width="1"/>
         <rect x="259" y="484" width="12" height="8" rx="3" fill="#7fa89a"/>
         <path d="M261 518 L265 528 L269 518 Z" fill="#bcd9cf" fill-opacity=".5"/>
-        <text x="265" y="540" text-anchor="middle" font-size="7" fill="#8fc0b0">逐滴</text>
+        <text x="265" y="540" text-anchor="middle" font-size="10.5" fill="#8fc0b0">逐滴</text>
       </g>
 
       <!-- 摇匀（瓶塞） -->
       <g class="hot" data-act="shake">
         <rect class="hit" x="300" y="464" width="88" height="34" fill="#ffffff" fill-opacity="0"/>
         <rect x="302" y="468" width="84" height="26" rx="6" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
-        <text x="344" y="485" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">塞塞·摇匀</text>
+        <text x="344" y="485" text-anchor="middle" font-size="13" font-weight="700" fill="#dff2ea">塞塞·摇匀</text>
       </g>
       <!-- 倒掉重配 -->
       <g class="hot" data-act="dump">
         <rect class="hit" x="300" y="506" width="88" height="34" fill="#ffffff" fill-opacity="0"/>
         <rect x="302" y="510" width="84" height="26" rx="6" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
-        <text x="344" y="527" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">倒掉重配</text>
+        <text x="344" y="527" text-anchor="middle" font-size="13" font-weight="700" fill="#dff2ea">倒掉重配</text>
       </g>
 
       <!-- ===== 电导感应锁门（右侧） ===== -->
@@ -366,7 +366,7 @@ body{
         <rect id="doorLight" x="311" y="127" width="74" height="312" rx="3" fill="#ffe9b0"/>
         <g id="doorPanel">
           <rect x="311" y="127" width="74" height="312" rx="3" fill="#16302a" stroke="#2a4f46" stroke-width="1.5"/>
-          <text x="348" y="145" text-anchor="middle" font-size="8" font-weight="700" fill="#ffd7a3">电导感应锁</text>
+          <text x="348" y="145" text-anchor="middle" font-size="11" font-weight="700" fill="#ffd7a3">电导感应锁</text>
 
           <!-- 浓度表盘 -->
           <rect x="316" y="156" width="64" height="54" rx="5" fill="#0b1a16" stroke="#3f6b60" stroke-width="1.4"/>
@@ -379,8 +379,8 @@ body{
             <line x1="348" y1="197" x2="348" y2="180" stroke="#ff8a5c" stroke-width="2"/>
             <circle cx="348" cy="197" r="3" fill="#ff8a5c"/>
           </g>
-          <text id="meterVal" x="348" y="206" text-anchor="middle" font-size="10" font-weight="700" fill="#ffe0a3">——</text>
-          <text x="348" y="217" text-anchor="middle" font-size="7" fill="#8fc0b0">mol/L</text>
+          <text id="meterVal" x="348" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#ffe0a3">——</text>
+          <text x="348" y="217" text-anchor="middle" font-size="10.5" fill="#8fc0b0">mol/L</text>
 
           <!-- 注液口 -->
           <g class="hot" data-act="port">
@@ -388,18 +388,18 @@ body{
             <circle class="ping" id="pingPort" cx="348" cy="254" r="26"/>
             <rect x="322" y="234" width="52" height="40" rx="4" fill="#2a2620" stroke="#8f8259" stroke-width="1.6"/>
             <path d="M330 244 L366 244" stroke="#4a4638" stroke-width="2"/>
-            <text id="portTxt" x="348" y="260" text-anchor="middle" font-size="8" fill="#ffd7a3">倒入配好的溶液</text>
-            <text x="348" y="270" text-anchor="middle" font-size="7" fill="#8fc0b0">点此注液</text>
+            <text id="portTxt" x="348" y="260" text-anchor="middle" font-size="11" fill="#ffd7a3">倒入配好的溶液</text>
+            <text x="348" y="270" text-anchor="middle" font-size="10.5" fill="#8fc0b0">点此注液</text>
           </g>
 
           <!-- 插销 -->
           <g class="hot" data-act="latch">
             <rect class="hit" x="318" y="318" width="60" height="30" fill="#ffffff" fill-opacity="0"/>
             <rect x="322" y="322" width="52" height="22" rx="5" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
-            <text x="348" y="337" text-anchor="middle" font-size="10" font-weight="700" fill="#dff2ea">推插销 ▶</text>
+            <text x="348" y="337" text-anchor="middle" font-size="13" font-weight="700" fill="#dff2ea">推插销 ▶</text>
           </g>
 
-          <text x="348" y="372" text-anchor="middle" font-size="7.5" fill="#8fc0b0">浓度对了，门自认</text>
+          <text x="348" y="372" text-anchor="middle" font-size="11" fill="#8fc0b0">浓度对了，门自认</text>
         </g>
         <circle class="ping" id="pingDoor" cx="348" cy="254" r="40"/>
       </g>
