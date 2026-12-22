@@ -176,6 +176,41 @@ body{
   .chip:hover{border-color:#3f7a69}
 }
 :focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:13px;color:#8fb0a4}
+.badge span{font-size:11px;color:#5f8377;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:10px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#5f8377}
+.more{margin:6px 0 0}
+.more summary{font-size:12px;color:#7fa396;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:12.5px;color:#8fb0a4;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:13px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -585,18 +620,17 @@ function closeAllWraps(){
 function openRuleSheet(){
   openSheet(
     '<div class="sheetTitle">老张的检修牌</div>' +
-    '<div class="paper"><b>认离子三步</b><br>① BaCl₂ 一滴：两浑一清，清的是 Cl⁻。<br>② 往浑的滴稀盐酸：化开冒泡的是 CO₃²⁻，仍浑的是 SO₄²⁻。<br>③ 三支归到对的槽，推插销。</div>' +
-    '<p class="shentxt">牌背小字：「Cl⁻ 加了钡还是清；SO₄²⁻ 白沉不溶酸；CO₃²⁻ 白沉遇酸化开冒泡。银盐三支都沉，分不开——别用它。」</p>' +
-    '<button class="btn primary wide" data-close>记住了</button>'
+    '<div class="paper">' + "三支看不见的离子。谁浑谁清，滴一下就知道。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
   );
 }
 function showResultSheet(id){
   var f = FIND[id];
-  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
   openSheet(
     '<div class="sheetTitle">' + f.title + '</div>' +
-    '<p class="shentxt">' + f.text + '</p>' +
-    '<div class="paper">' + eq + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
     '<button class="btn primary wide" data-close>记下了</button>'
   );
   grant(id);
@@ -698,7 +732,7 @@ function tapLatch(){
 }
 
 /* ---------- 开门 ---------- */
-function startOpen(){
+function startOpenReal(){
   if (state.solving) return;
   state.solving = true;
   setTimeout(function(){
@@ -736,8 +770,7 @@ function openAlbum(){
       (isSecret ? '还没撞见的隐藏现象。换个试剂乱试试。' : '还没撞见的现象。') + '</div></div>';
     return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
       (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
-      '</div><div class="ftext">' + f.text + '</div>' +
-      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
   }).join('');
   $('#album').innerHTML =
     '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
@@ -756,20 +789,20 @@ function statsSnapshot(){
   return {secs: secs, normal: normal, secrets: secrets, grade: grade};
 }
 function showEnd(){
+  awardAch();
   var st = statsSnapshot();
   var total = DISCOVERY_ORDER.length;
   var n = state.found.length;
   var findHtml = n ? state.found.map(function(f){
       var secret = f.id.charAt(0) === 'x';
-      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
-        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
     }).join('')
     : '<div class="find locked"><div class="ftext">门开了——下次按钡盐分组、盐酸辨真伪的路子走一遍，看点真的现象。</div></div>';
   $('#endCard').innerHTML =
     '<div class="tagline">01 车间 · 第 10 门 · 收官</div>' +
     '<div class="endtitle">十门全通！</div>' +
-    '<p class="story">白沉的感应灯还亮着。门后不是又一条走廊，是一整排<b style="color:#ffe0a3">配电柜</b>，仪表盘幽幽地闪。老张的字条压在最上面：</p>' +
-    '<p class="story">「试剂库这十道门，你走完了。下一间是<b style="color:#ffe0a3">配电间</b>——电看不见摸不着，得靠导电和电解，让它自己现形。歇口气，接着走。—— 老张」</p>' +
+    '<p class="story">白沉的感应灯还亮着，门后是一整排配电柜。</p>' +
+    '<p class="story">「试剂库十门走完了。下一间：电看不见，得让它自己现形。」</p>' +
     '<div class="tip">🔓 <b>01 试剂库 · 十门全通</b> —— 返回厂区地图，<b>02 配电间</b> 已解锁。</div>' +
     '<div class="stats">' +
       '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
@@ -778,6 +811,7 @@ function showEnd(){
       '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
     '</div>' +
     '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
     '<div class="endlist">' + findHtml + '</div>' +
     '<a class="btn primary big" href="02-01.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：电导锁门 · 让电现形 →</a>' +
     '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图 · 02 配电间已解锁</a>' +
@@ -981,6 +1015,152 @@ document.addEventListener('keydown', function(e){
 /* init */
 state.order = shuffleOrder();
 renderTubes(); renderDrops(); renderSlots(); renderTray(); updateHud();
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "这一瓶一加，白沉沉得像雪", "d2": "三支里两支浑，一支清清亮亮", "d3": "滴点酸，白沉又化没了", "d4": "三支摆对，门自己开了", "x1": "先滴酸再滴它，浑一下又清了", "x2": "看着都白，可不是同一种白"};
+var MINI_CFG = {"mode": "timing", "title": "趁灯亮，合！", "sub": "游标进绿区点一下，别手抖", "btn": "合！", "lo": 35, "hi": 65, "speed": 1.8, "clean": 18, "swift": 90, "code": "01-10"};
+var ACH4 = {"swift": {"name": "手比脑子快", "desc": "90 秒内开门"}, "clean": {"name": "一气呵成", "desc": "18 步以内开门"}, "full": {"name": "火眼金睛", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if (rec.found >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = (rec.found >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+function startOpen(){
+  if (state.solving || state.solved) return;
+  miniStart(function(){ startOpenReal(); });
+}
 })();
 </script>
 </body>

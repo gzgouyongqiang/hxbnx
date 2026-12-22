@@ -188,6 +188,41 @@ body{
   .tool.sel:hover{border-color:#f2b34a}
 }
 :focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:13px;color:#8fb0a4}
+.badge span{font-size:11px;color:#5f8377;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:10px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#5f8377}
+.more{margin:6px 0 0}
+.more summary{font-size:12px;color:#7fa396;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:12.5px;color:#8fb0a4;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:13px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -242,7 +277,7 @@ body{
         <rect class="hit" x="12" y="8" width="376" height="42" fill="#ffffff" fill-opacity="0"/>
         <rect x="14" y="10" width="372" height="38" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
         <text x="200" y="25" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配电间 P4</text>
-        <text x="200" y="41" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b3f26">通电逼离子放电——阴极看铜、阳极验氯，验明正身门才开</text>
+        <text x="200" y="41" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b3f26">通电后两极各留了什么？验给它看</text>
       </g>
 
       <!-- ===== 直流电源盒 + 电闸 ===== -->
@@ -330,7 +365,7 @@ body{
         <g class="hot" data-act="rule">
           <rect class="hit" x="14" y="348" width="372" height="30" fill="#ffffff" fill-opacity="0"/>
           <rect x="16" y="350" width="368" height="26" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
-          <text x="200" y="368" text-anchor="middle" font-size="12" font-weight="700" fill="#6b3f26">两支碳棒插进槽 → 合闸 → 阴极点铜、试纸测阳极 → 推插销</text>
+          <text x="200" y="368" text-anchor="middle" font-size="12" font-weight="700" fill="#6b3f26">通电，验两极</text>
         </g>
 
         <!-- 铜锁（阴极产物） -->
@@ -623,18 +658,17 @@ function closeAllWraps(){
 function openRuleSheet(){
   openSheet(
     '<div class="sheetTitle">老张的检修牌</div>' +
-    '<div class="paper"><b>电解四步</b><br>① 先点一点溶液——认识 Cu²⁺ 的颜色。<br>② 两支碳棒插进槽（左阴极 −、右阳极 +）。<br>③ 合闸通电——点阴极看红铜，拿试纸靠阳极验氯。<br>④ 两把验证锁全亮，推插销。</div>' +
-    '<p class="shentxt">牌背小字：「阳离子奔阴极拿电子，阴离子奔阳极交电子——谁先上，看"抢电子"的本事。电极要用不掺和的惰性碳棒，用铜棒它自己先被拆了。」</p>' +
-    '<button class="btn primary wide" data-close>记住了</button>'
+    '<div class="paper">' + "蓝绿溶液通上电，两个电极各留了什么？验给它看。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
   );
 }
 function showResultSheet(id){
   var f = FIND[id];
-  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
   openSheet(
     '<div class="sheetTitle">' + f.title + '</div>' +
-    '<p class="shentxt">' + f.text + '</p>' +
-    '<div class="paper">' + eq + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
     '<button class="btn primary wide" data-close>记下了</button>'
   );
   grant(id);
@@ -855,7 +889,7 @@ function tapLatch(){
 }
 
 /* ---------- 开门 ---------- */
-function startOpen(){
+function startOpenReal(){
   if (state.solving) return;
   state.solving = true;
   setTimeout(function(){
@@ -893,8 +927,7 @@ function openAlbum(){
       (isSecret ? '还没撞见的隐藏现象。换个电极、合闸乱试试试。' : '还没撞见的现象。') + '</div></div>';
     return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
       (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
-      '</div><div class="ftext">' + f.text + '</div>' +
-      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
   }).join('');
   $('#album').innerHTML =
     '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
@@ -913,21 +946,21 @@ function statsSnapshot(){
   return {secs: secs, normal: normal, secrets: secrets, grade: grade};
 }
 function showEnd(){
+  awardAch();
   var st = statsSnapshot();
   var total = DISCOVERY_ORDER.length;
   var n = state.found.length;
   var findHtml = n ? state.found.map(function(f){
       var secret = f.id.charAt(0) === 'x';
-      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
-        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
     }).join('')
     : '<div class="find locked"><div class="ftext">门开了——下次按"认识溶液→插碳棒→通电→验铜验氯"的路子走一遍，看点真的现象。</div></div>';
   $('#endCard').innerHTML =
     '<div class="tagline">02 车间 · 第 4 门</div>' +
     '<div class="endtitle">两极产物，门开了！</div>' +
-    '<p class="story">插销弹开，槽里的蓝绿已经淡了一圈。老张的字条压在电源盒下：</p>' +
-    '<p class="story">「阴极收铜、阳极收氯——你看见了：电能把离子<b style="color:#ffe0a3">拆开搬家</b>。那反过来想：要是阳极放的不是惰性碳棒，而是一块<b style="color:#ffe0a3">想要搬走的金属</b>呢？它会自己溶解，跑到阴极那儿重新析出。这个搬法有个正经名字——下一门，用它把门锁上磨断的触点补回来。」</p>' +
-    '<div class="tip">⚡ <b>02 配电间 · 第 4 门通过</b> —— 下一门：<b>电镀修复</b> · 用电解把断触点"长"回来。</div>' +
+    '<p class="story">插销弹开，槽里的蓝绿淡了一圈。</p>' +
+    '<p class="story">「要是阳极放的不是碳棒，而是一块想搬走的金属呢？」</p>' +
+    '<div class="tip">⚡ <b>02 配电间 · 第 4 门通过</b> —— 下一门：<b>电镀修复</b></div>' +
     '<div class="stats">' +
       '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
       '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
@@ -935,6 +968,7 @@ function showEnd(){
       '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
     '</div>' +
     '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
     '<div class="endlist">' + findHtml + '</div>' +
     '<a class="btn primary big" href="02-05.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：电镀修复 · 触点长回来 →</a>' +
     '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图</a>' +
@@ -1151,6 +1185,152 @@ document.addEventListener('keydown', function(e){
 
 /* init */
 renderAll();
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "蓝绿蓝绿的，颜色自己会说话", "d2": "一边悄悄长出一层红铜", "d3": "试纸一挨就变蓝，跑不掉", "d4": "两极验明，门开了", "x1": "没通上电，电极干瞪眼", "x2": "电极太活泼，自己抢着反应"};
+var MINI_CFG = {"mode": "timing", "title": "趁电在，推！", "sub": "游标进绿区点一下，两极验明", "btn": "推！", "lo": 36, "hi": 64, "speed": 2.1, "clean": 18, "swift": 90, "code": "02-04"};
+var ACH4 = {"swift": {"name": "手比脑子快", "desc": "90 秒内开门"}, "clean": {"name": "一气呵成", "desc": "18 步以内开门"}, "full": {"name": "火眼金睛", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if (rec.found >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = (rec.found >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+function startOpen(){
+  if (state.solving || state.solved) return;
+  miniStart(function(){ startOpenReal(); });
+}
 })();
 </script>
 </body>

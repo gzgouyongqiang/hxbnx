@@ -174,6 +174,41 @@ body{
   .chip:hover{border-color:#3f7a69}
 }
 :focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:13px;color:#8fb0a4}
+.badge span{font-size:11px;color:#5f8377;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:10px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#5f8377}
+.more{margin:6px 0 0}
+.more summary{font-size:12px;color:#7fa396;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:12.5px;color:#8fb0a4;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:13px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -320,7 +355,7 @@ body{
         <g class="hot" data-act="rule">
           <rect class="hit" x="14" y="334" width="372" height="34" fill="#ffffff" fill-opacity="0"/>
           <rect x="16" y="336" width="368" height="30" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
-          <text x="200" y="355" text-anchor="middle" font-size="12" font-weight="700" fill="#6b3f26">选瓶 → 倒入电极槽 → 拉电闸 → 看灯；亮到绿区，电磁铁才吸</text>
+          <text x="200" y="355" text-anchor="middle" font-size="12" font-weight="700" fill="#6b3f26">挑一瓶，看看灯</text>
         </g>
 
         <!-- 电磁铁 -->
@@ -339,7 +374,7 @@ body{
           <rect x="152" y="486" width="96" height="34" rx="7" fill="#375a50" stroke="#6f9488" stroke-width="1.6"/>
           <text x="200" y="508" text-anchor="middle" font-size="12" font-weight="700" fill="#dff2ea">推插销 ▶</text>
         </g>
-        <text x="200" y="546" text-anchor="middle" font-size="11" fill="#8fc0b0">灯亮绿区 → 电磁铁吸合 → 推插销</text>
+        <text x="200" y="546" text-anchor="middle" font-size="11" fill="#8fc0b0">灯亮绿区，锁自己认</text>
       </g>
 
       <!-- 洗瓶（门板左侧固定，门滑开也不动） -->
@@ -566,18 +601,17 @@ function closeAllWraps(){
 function openRuleSheet(){
   openSheet(
     '<div class="sheetTitle">老张的检修牌</div>' +
-    '<div class="paper"><b>让电现形四步</b><br>① 挑一瓶残片液体，点铜电极槽倒进去。<br>② 拉电闸，看电导灯和电流表。<br>③ 不亮＝没有自由移动的离子；微亮＝离子少；亮到绿区＝离子多。<br>④ 只有盐水电量够，电磁铁吸合，推插销。</div>' +
-    '<p class="shentxt">牌背小字：「蒸馏水极纯，几乎不电离；蔗糖溶了还是分子；醋酸只电离一点点；食盐彻底拆成离子。越能电离，灯越亮。洗瓶倒掉重来，不扣分。」</p>' +
-    '<button class="btn primary wide" data-close>记住了</button>'
+    '<div class="paper">' + "四瓶看着一样。让电自己现形，挑出最带电的那瓶。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
   );
 }
 function showResultSheet(id){
   var f = FIND[id];
-  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
   openSheet(
     '<div class="sheetTitle">' + f.title + '</div>' +
-    '<p class="shentxt">' + f.text + '</p>' +
-    '<div class="paper">' + eq + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
     '<button class="btn primary wide" data-close>记下了</button>'
   );
   grant(id);
@@ -680,7 +714,7 @@ function tapLatch(){
 }
 
 /* ---------- 开门 ---------- */
-function startOpen(){
+function startOpenReal(){
   if (state.solving) return;
   state.solving = true;
   setTimeout(function(){
@@ -718,8 +752,7 @@ function openAlbum(){
       (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
     return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
       (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
-      '</div><div class="ftext">' + f.text + '</div>' +
-      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
   }).join('');
   $('#album').innerHTML =
     '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
@@ -738,21 +771,21 @@ function statsSnapshot(){
   return {secs: secs, normal: normal, secrets: secrets, grade: grade};
 }
 function showEnd(){
+  awardAch();
   var st = statsSnapshot();
   var total = DISCOVERY_ORDER.length;
   var n = state.found.length;
   var findHtml = n ? state.found.map(function(f){
       var secret = f.id.charAt(0) === 'x';
-      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
-        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
     }).join('')
     : '<div class="find locked"><div class="ftext">门开了——下次按"选瓶→倒槽→拉闸看灯"的路子走一遍，看点真的现象。</div></div>';
   $('#endCard').innerHTML =
     '<div class="tagline">02 车间 · 第 1 门</div>' +
     '<div class="endtitle">电，现形了！</div>' +
-    '<p class="story">电磁锁"咔"地松开，配电柜的仪表盘一盏盏亮起来。老张的字条压在电闸上：</p>' +
-    '<p class="story">「电让灯亮了，可它还能干更大的事。下一门，<b style="color:#ffe0a3">把电通进水里</b>，看电极上冒什么气泡——一边的气体能点着，一边能让木条复燃，体积还是二比一。」</p>' +
-    '<div class="tip">⚡ <b>02 配电间 · 第 1 门通过</b> —— 下一门：<b>电解水</b> · 氢二氧一。</div>' +
+    '<p class="story">电磁锁咔地松开，仪表盘一盏盏亮起来。</p>' +
+    '<p class="story">字条：「电还能干更大的事。下一门，把它通进水里。」</p>' +
+    '<div class="tip">⚡ <b>02 配电间 · 第 1 门通过</b> —— 下一门：<b>电解水</b></div>' +
     '<div class="stats">' +
       '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
       '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
@@ -760,6 +793,7 @@ function showEnd(){
       '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
     '</div>' +
     '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
     '<div class="endlist">' + findHtml + '</div>' +
     '<a class="btn primary big" href="02-02.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：电解水 · 氢二氧一 →</a>' +
     '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图</a>' +
@@ -968,6 +1002,152 @@ document.addEventListener('keydown', function(e){
 /* init */
 state.order = shuffleOrder();
 renderAll();
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "灯唰地亮绿，就它最带电", "d2": "看着一样，合闸纹丝不动", "d3": "灯只亮一丝，电磁铁懒得动", "d4": "咔哒一声，铁被吸住了", "x1": "最纯的水，反倒最不导电", "x2": "肉眼分不出，一合闸就露馅"};
+var MINI_CFG = {"mode": "mash", "title": "趁铁咬住，推！", "sub": "电磁铁正好吸住——连点推到底", "btn": "推！", "steps": 5, "clean": 18, "swift": 90, "code": "02-01"};
+var ACH4 = {"swift": {"name": "手比脑子快", "desc": "90 秒内开门"}, "clean": {"name": "一气呵成", "desc": "18 步以内开门"}, "full": {"name": "火眼金睛", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if (rec.found >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = (rec.found >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+function startOpen(){
+  if (state.solving || state.solved) return;
+  miniStart(function(){ startOpenReal(); });
+}
 })();
 </script>
 </body>
