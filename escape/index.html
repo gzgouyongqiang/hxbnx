@@ -127,6 +127,88 @@ body{
 .btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
 .icta{margin-top:28px}
 
+/* ---------- 顶部图标按钮 ---------- */
+.ico{width:34px;height:34px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;position:relative;line-height:1}
+.ico-t{display:none}
+.ico .dot{position:absolute;top:-2px;right:-2px;min-width:15px;height:15px;border-radius:999px;background:#e07d3c;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 3px;border:1px solid #0b1a16}
+.ico .dot.hide{display:none}
+#top .tl2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btnIntro{font-size:14px}
+.foot button{display:inline-block;border:1px solid #2f5a4e;background:#123028;color:#a9d8c9;border-radius:999px;padding:6px 13px;font-size:12px;font-family:inherit;cursor:pointer;margin-top:10px}
+.foot button:active{transform:scale(.96)}
+
+/* ---------- 档案面板（成就墙 / 老张记录） ---------- */
+#panel{
+  position:fixed;inset:0;z-index:70;display:none;flex-direction:column;
+  background:linear-gradient(180deg,#0e251f 0%,#05100d 100%);
+}
+#panel.open{display:flex}
+#panelHead{flex:none;display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid #1c3a32}
+#panelTitle{flex:1;min-width:0}
+#panelTitle b{display:block;font-size:17px;color:#f1f8f5;letter-spacing:.5px}
+#panelTitle span{display:block;font-size:11.5px;color:#7fa396;margin-top:2px}
+#panelClose{border:1px solid #2f5a4e;background:#16342c;color:#cfe4dc;border-radius:50%;width:34px;height:34px;font-size:18px;line-height:1;font-family:inherit;cursor:pointer;flex:none}
+#tabs{flex:none;display:flex;gap:8px;padding:11px 16px 0}
+.tab{flex:1;border:1px solid #24483e;background:#0d221d;color:#7fa396;border-radius:12px 12px 0 0;padding:10px 6px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;border-bottom:none}
+.tab.on{background:#16362d;border-color:#3c6c5e;color:#ffd27a}
+#panelBody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 14px calc(28px + env(safe-area-inset-bottom))}
+.tabpane{display:none}
+.tabpane.on{display:block;animation:ibeat .25s ease both}
+
+/* 成就总览 */
+.ov{background:linear-gradient(180deg,#1a3d33,#102b24);border:1px solid #3c6c5e;border-radius:16px;padding:14px 15px;margin:12px 0 16px;display:flex;align-items:center;gap:14px}
+.ovNum{font-size:32px;font-weight:800;color:#ffd27a;font-variant-numeric:tabular-nums;line-height:1}
+.ovNum small{font-size:14px;color:#9fd8c5;font-weight:600}
+.ovTxt{flex:1;min-width:0}
+.ovTxt b{display:block;font-size:13.5px;color:#f1f8f5}
+.ovTxt span{display:block;font-size:11.5px;color:#8fb0a4;margin-top:3px}
+.ovBar{height:7px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-top:8px}
+.ovBar i{display:block;height:100%;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .4s}
+.gTitle{display:flex;align-items:center;gap:8px;margin:18px 2px 10px;font-size:12px;color:#8fb0a4;letter-spacing:1px}
+.gTitle:after{content:"";flex:1;height:1px;background:repeating-linear-gradient(90deg,#2f5a4e 0 5px,transparent 5px 10px)}
+.achGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.ach{border:1px solid #24483e;background:#0c1e19;border-radius:14px;padding:11px 10px;position:relative;opacity:.68}
+.ach.got{opacity:1;border:1px solid rgba(242,179,74,.55);background:linear-gradient(180deg,rgba(242,179,74,.12),rgba(16,43,36,.9));box-shadow:0 0 0 1px rgba(242,179,74,.08)}
+.ach .ai{font-size:21px;line-height:1;margin-bottom:6px;display:block}
+.ach b{display:block;font-size:13.5px;color:#cfe4dc}
+.ach.got b{color:#ffd27a}
+.ach span{display:block;font-size:11px;color:#7fa396;line-height:1.45;margin-top:4px}
+.ach .ap{display:block;font-size:10.5px;color:#9fd8c5;margin-top:6px;font-variant-numeric:tabular-nums}
+.ach .new{position:absolute;top:8px;right:8px;font-size:9.5px;background:#ffd27a;color:#3a2806;border-radius:999px;padding:1px 6px;font-weight:800}
+
+/* 老张碎片 */
+.fragTop{background:linear-gradient(180deg,#1a3d33,#102b24);border:1px solid #3c6c5e;border-radius:16px;padding:14px;margin:12px 0 16px}
+.fragTop .ft1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.fragTop .ft1 b{font-size:14px;color:#f1f8f5}
+.fragTop .ft1 span{font-size:12px;color:#ffd27a;font-variant-numeric:tabular-nums}
+.cipher{display:flex;flex-wrap:wrap;gap:4px;margin-top:11px}
+.cipher i{font-style:normal;width:21px;height:24px;border-radius:5px;border:1px dashed #2f5a4e;background:#0b1e19;color:#3b6155;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.cipher i.on{border-style:solid;border-color:#7a6032;background:linear-gradient(180deg,#f3d79b,#d9b26a);color:#3a2806;box-shadow:0 1px 0 #8a6a34}
+.cipherNote{font-size:11px;color:#8fb0a4;margin-top:9px;line-height:1.5}
+.secretCard{margin-top:12px;border:1px solid #f2b34a;border-radius:12px;background:linear-gradient(135deg,rgba(242,179,74,.16),rgba(242,179,74,.04));padding:12px 13px;animation:ibeat .4s ease both}
+.secretCard b{display:block;font-size:13px;color:#ffd27a;margin-bottom:5px}
+.secretCard p{font-size:14px;color:#ffe8c2;line-height:1.8;margin:0;letter-spacing:1px}
+.secretCard small{display:block;font-size:11.5px;color:#a9d8c9;margin-top:7px;line-height:1.6}
+.note{
+  position:relative;border-radius:11px;padding:13px 14px 14px;margin-bottom:11px;
+  background:linear-gradient(160deg,#f2e5c4 0%,#e5d2a4 100%);
+  color:#3c2f1c;border:1px solid #c3a874;box-shadow:0 3px 0 rgba(0,0,0,.28);
+  transform:rotate(-.35deg);
+}
+.note:nth-child(even){transform:rotate(.35deg)}
+.note:before{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(-2deg);width:48px;height:13px;background:rgba(235,220,180,.7);border:1px solid rgba(160,135,90,.35)}
+.note .nh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#8a6f48;font-variant-numeric:tabular-nums}
+.note .nh b{font-size:14px;color:#3c2f1c;letter-spacing:.4px}
+.note p{font-size:13.5px;line-height:1.8;margin:7px 0 0;color:#493922;padding-right:30px}
+.note .mark{position:absolute;right:12px;bottom:9px;width:26px;height:26px;border:1.5px solid rgba(178,66,48,.65);border-radius:4px;color:#b24230;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;transform:rotate(-7deg);opacity:.85}
+.note.flash{animation:noteFlash 1.5s ease}
+@keyframes noteFlash{0%{box-shadow:0 0 0 0 rgba(255,210,122,0)}30%{box-shadow:0 0 0 6px rgba(255,210,122,.5)}100%{box-shadow:0 3px 0 rgba(0,0,0,.28)}}
+.note.lock{background:#0c1e19;border:1px dashed #2f5a4e;color:#5f8377;box-shadow:none;transform:none}
+.note.lock:before{display:none}
+.note.lock .nh b{color:#6f9488;font-size:13px}
+.note.lock p{margin:5px 0 8px;color:#5f8377;font-size:12px}
+.note.lock .go{display:inline-block;border:1px solid #3c6c5e;background:#16342c;color:#ffd27a;border-radius:8px;padding:5px 10px;font-size:11.5px;text-decoration:none;font-family:inherit}
+
 /* ---------- 电脑端（≥760px）：两列车间卡 ---------- */
 @media (min-width:760px){
   #app{max-width:980px;border-left:1px solid #17332c;border-right:1px solid #17332c}
@@ -151,6 +233,15 @@ body{
   .ib-sign{font-size:15px}
   .btn.big{padding:16px 18px;font-size:17px}
   .icta{margin-top:34px}
+  .ico{width:auto;height:auto;border-radius:999px;padding:7px 13px;font-size:13px;gap:5px}
+  .ico-t{display:inline}
+  .ico .dot{top:-4px;right:-3px}
+  #panelHead{padding:20px 30px 14px}
+  #tabs{padding:14px 30px 0;max-width:680px;margin:0 auto;width:100%}
+  #panelBody{padding:0 30px 40px}
+  #panelBody .tabpane{max-width:680px;margin:0 auto}
+  .achGrid{grid-template-columns:repeat(3,1fr);gap:11px}
+  .note p{font-size:14px}
 }
 
 /* 鼠标设备才给悬停高亮（触屏本不靠 UA 判断） */
@@ -174,7 +265,9 @@ body{
     </div>
     <div class="tr">
       <div class="prog">已通过 <b id="cnt">0</b>/100</div>
-      <button class="mini" id="btnIntro">引子</button>
+      <button class="mini ico" id="btnAch" title="成就墙" aria-label="成就墙">🏅<span class="ico-t">成就</span><span class="dot hide" id="achDot">0</span></button>
+      <button class="mini ico" id="btnFrag" title="老张的记录" aria-label="老张的记录">📓<span class="ico-t">老张</span><span class="dot hide" id="fragDot">0</span></button>
+      <button class="mini ico" id="btnIntro" title="重看引子" aria-label="重看引子">🎬</button>
     </div>
   </header>
 
@@ -191,8 +284,23 @@ body{
     <div class="site">
       <div id="road"></div>
     </div>
-    <div class="foot">每走完一个车间的 10 道门，就多一页《老张的记录》。<br>游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</div>
+    <div class="foot">每开一道门，就多一页《老张的记录》。<br>集齐 20 页，拼出他没写完的那句话。<br><button id="btnIntroFoot">🎬 重看引子</button><br><span style="font-size:11px;color:#54796d">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</span></div>
   </main>
+</div>
+
+<div id="panel">
+  <div id="panelHead">
+    <div id="panelTitle"><b>厂区档案</b><span>成就与老张的记录</span></div>
+    <button id="panelClose" aria-label="关闭">×</button>
+  </div>
+  <div id="tabs">
+    <button class="tab on" data-tab="ach">🏅 成就墙</button>
+    <button class="tab" data-tab="frag">📓 老张的记录</button>
+  </div>
+  <div id="panelBody">
+    <div class="tabpane on" id="paneAch"></div>
+    <div class="tabpane" id="paneFrag"></div>
+  </div>
 </div>
 
 <div id="intro">
@@ -236,7 +344,7 @@ body{
   /* 已经做好的关卡：编号 -> 页面 */
   var LIVE = {'01-01':'01-01.html', '01-02':'01-02.html', '01-03':'01-03.html', '01-04':'01-04.html', '01-05':'01-05.html', '01-06':'01-06.html', '01-07':'01-07.html', '01-08':'01-08.html', '01-09':'01-09.html', '01-10':'01-10.html', '02-01':'02-01.html', '02-02':'02-02.html', '02-03':'02-03.html', '02-04':'02-04.html', '02-05':'02-05.html', '02-06':'02-06.html', '02-07':'02-07.html', '02-08':'02-08.html', '02-09':'02-09.html', '02-10':'02-10.html'};
 
-  function isCleared(id){ return !!prog.cleared[id]; }
+  function isCleared(id){ return !!(prog.cleared && prog.cleared[id]); }
   function wsClearedCount(ws){
     var c = 0;
     for (var i = 1; i <= 10; i++){ if (isCleared(ws.id + '-' + pad(i))) c++; }
@@ -361,14 +469,223 @@ body{
   });
   document.getElementById('btnIntro').addEventListener('click', showIntro);
 
-  /* ---------- 初始化 ---------- */
-  render();
-  if (!prog.started && location.hash !== '#map') showIntro();
+  /* ---------- 老张的记录：20 页碎片，每页一个残字 ---------- */
+  var FRAGS = [
+    {id:'01-01', t:'登记板', m:'天', p:'我把自己的名字划掉了。天亮以后，值班表上不该有我。别怕，跟着我的记录走。'},
+    {id:'01-02', t:'第 2 只柜子', m:'亮', p:'三瓶标签泡烂了，我懒得重写。能认出它们的人，比锁更可靠。'},
+    {id:'01-03', t:'断掉的钥匙', m:'前', p:'这把钥匙我掰断过一次。能接回去的，不只有铁。'},
+    {id:'01-04', t:'油泥', m:'别', p:'没人真正洗得干净这台机器。它自己认得谁的手劲对。'},
+    {id:'01-05', t:'白雾', m:'上', p:'那口气我憋了三年，今晚总算放出来了。'},
+    {id:'01-06', t:'白粉写字', m:'顶', p:'加热才看得见的东西，多半是藏得太久了。'},
+    {id:'01-07', t:'窗上的红灯', m:'楼', p:'别紧张，不是血。是我留给夜班的一盏红灯。'},
+    {id:'01-08', t:'平视', m:'先', p:'量东西跟看人一样，站歪了，读数就骗你。'},
+    {id:'01-09', t:'三格颜色', m:'去', p:'酸红、碱蓝，中间那格是我最爱的紫。别弄混。'},
+    {id:'01-10', t:'三支管子', m:'蒸', p:'试剂库的门我锁了十年。钥匙在隔壁，配电间第三排。'},
+    {id:'02-01', t:'灯绿了', m:'馏', p:'纯水不导电，人也是——不沾点咸的，谁都懒得动。'},
+    {id:'02-02', t:'两管气', m:'塔', p:'一管能烧，一管让火烧得更凶。我总把这两件事搞反。'},
+    {id:'02-03', t:'柠檬', m:'三', p:'食堂顺来的，插两根不同金属就能点灯。老李笑我瞎折腾。'},
+    {id:'02-04', t:'两极', m:'层', p:'阳极掉色，阴极长铜。像极了这厂子：一边在耗，一边在补。'},
+    {id:'02-05', t:'新触点', m:'找', p:'断掉的触点，我给它镀了一层铜。比原来还亮。'},
+    {id:'02-06', t:'锌块', m:'我', p:'铁轴是我装上去的，锌块也是。总得有人替它挨那几刀。'},
+    {id:'02-07', t:'三路货', m:'留', p:'隔膜一隔，各走各的。人和东西一样，分开了才不打架。'},
+    {id:'02-08', t:'三节电池', m:'的', p:'一节推不动，三节首尾接上就行。别装反，装反了更没劲。'},
+    {id:'02-09', t:'阳极泥', m:'钥', p:'槽底那层黑泥我留着没扔。里头有金子，也有我十几年的班次。'},
+    {id:'02-10', t:'总闸', m:'匙', p:'把总闸合上，蒸馏塔那边就亮了。天亮前，别上顶楼。—— 老张'}
+  ];
+  var CIPHER = '天亮前别上顶楼先去蒸馏塔三层找我留的钥匙';
 
+  /* ---------- 成就墙：全部从存档实时计算，兼容旧版 ach ---------- */
+  var ACH_GROUPS = ['开门本事', '探查本事', '厂区进度'];
+  function calcAch(){
+    var cl = prog.cleared || {}, keys = Object.keys(cl), n = keys.length;
+    var old = prog.ach || {};
+    var tBest = 9999, fast = 0, secrets = 0, bestFound = 0, bestStreak = 0, cur = 0;
+    var byTime = keys.slice().sort(function(a, b){ return (cl[a].at || 0) - (cl[b].at || 0); });
+    byTime.forEach(function(k){
+      var r = cl[k]; if (!r) return;
+      if (r.t < tBest) tBest = r.t;
+      if (r.t <= 60) fast++;
+      secrets += (r.secrets || 0);
+      if (r.found > bestFound) bestFound = r.found;
+      if (r.found >= 6){ cur++; if (cur > bestStreak) bestStreak = cur; }
+      else cur = 0;
+    });
+    var frags = FRAGS.filter(function(f){ return !!cl[f.id]; }).length;
+    function wsCount(p){
+      var c = 0;
+      for (var i = 1; i <= 10; i++) if (isCleared(p + '-' + pad(i))) c++;
+      return c;
+    }
+    var w1 = wsCount('01'), w2 = wsCount('02');
+    var seen = prog.achSeen || [];
+    var list = [
+      {id:'first', g:0, icon:'🚪', name:'推开第一道门', desc:'通过任意一道门', val:n, goal:1, hint:'已开 ' + n + ' 道门', done:n >= 1},
+      {id:'swift', g:0, icon:'⚡', name:'手比脑子快', desc:'90 秒内推开一道门', val:(tBest <= 90 || !!old.swift) ? 1 : 0, goal:1, hint:tBest < 9999 ? '最快 ' + tBest + ' 秒' : '快到门反应不过来', done:(tBest <= 90 || !!old.swift)},
+      {id:'clean', g:0, icon:'🎯', name:'一气呵成', desc:'少走弯路一次过关', val:!!old.clean ? 1 : 0, goal:1, hint:!!old.clean ? '首获：' + (old.clean.lvl || '厂区') : '别来回瞎试', done:!!old.clean},
+      {id:'fast5', g:0, icon:'⏱️', name:'闪电五连', desc:'5 道门都在 60 秒内通过', val:fast, goal:5, hint:fast + '/5 道', done:fast >= 5},
+
+      {id:'full', g:1, icon:'🔍', name:'火眼金睛', desc:'单局收齐全部现象', val:(bestFound >= 6 || !!old.full) ? 1 : 0, goal:1, hint:'最多收齐 ' + bestFound + ' 条', done:(bestFound >= 6 || !!old.full)},
+      {id:'streak', g:1, icon:'🔥', name:'连中三局', desc:'连续 3 局收齐全部现象', val:Math.max(bestStreak, prog.streak || 0), goal:3, hint:'当前最长 ' + Math.max(bestStreak, prog.streak || 0) + '/3', done:(bestStreak >= 3 || (prog.streak || 0) >= 3 || !!old.streak)},
+      {id:'secret4', g:1, icon:'✦', name:'藏宝猎人', desc:'累计挖出 4 个隐藏现象', val:secrets, goal:4, hint:secrets + '/4 个', done:secrets >= 4},
+      {id:'secret10', g:1, icon:'🧫', name:'民间科学家', desc:'累计挖出 10 个隐藏现象', val:secrets, goal:10, hint:secrets + '/10 个', done:secrets >= 10},
+
+      {id:'ws1', g:2, icon:'🧪', name:'试剂库毕业', desc:'01 试剂库 10 门全通', val:w1, goal:10, hint:w1 + '/10 门', done:w1 >= 10},
+      {id:'ws2', g:2, icon:'🔌', name:'配电间毕业', desc:'02 配电间 10 门全通', val:w2, goal:10, hint:w2 + '/10 门', done:w2 >= 10},
+      {id:'frag5', g:2, icon:'📓', name:'老张的影子', desc:'收集 5 页老张的记录', val:frags, goal:5, hint:frags + '/5 页', done:frags >= 5},
+      {id:'final', g:2, icon:'🗝️', name:'天亮之前', desc:'20 门全通且收齐 20 页记录', val:Math.min(n, frags), goal:20, hint:n + ' 门 · ' + frags + ' 页', done:(n >= 20 && frags >= 20)}
+    ];
+    list.forEach(function(a){ a.isNew = a.done && seen.indexOf(a.id) === -1; });
+    return list;
+  }
+
+  function renderAch(){
+    var list = calcAch(), got = list.filter(function(a){ return a.done; }).length;
+    var html = '<div class="ov"><div class="ovNum">' + got + '<small>/' + list.length + '</small></div>' +
+      '<div class="ovTxt"><b>' + (got === 0 ? '还没拿到徽章' : (got === list.length ? '全徽章收集！' : '已解锁 ' + got + ' 枚徽章')) + '</b>' +
+      '<span>' + (got === 0 ? '去推开第一道门吧' : '每道门都有没被发现的小本事') + '</span>' +
+      '<div class="ovBar"><i style="width:' + Math.round(got / list.length * 100) + '%"></i></div></div></div>';
+    for (var g = 0; g < ACH_GROUPS.length; g++){
+      html += '<div class="gTitle">' + ACH_GROUPS[g] + '</div><div class="achGrid">';
+      list.filter(function(a){ return a.g === g; }).forEach(function(a){
+        html += '<div class="ach' + (a.done ? ' got' : '') + '">' +
+          (a.isNew ? '<span class="new">新！</span>' : '') +
+          '<span class="ai">' + (a.done ? a.icon : '🔒') + '</span>' +
+          '<b>' + a.name + '</b><span>' + (a.done ? a.desc : '还没拿到 · ' + a.desc) + '</span>' +
+          '<span class="ap">' + (a.done ? '✓ ' + a.hint : a.hint) + '</span></div>';
+      });
+      html += '</div>';
+    }
+    document.getElementById('paneAch').innerHTML = html;
+  }
+
+  function renderFrag(focusId){
+    var got = FRAGS.filter(function(f){ return isCleared(f.id); }).length;
+    var cipherHtml = FRAGS.map(function(f){
+      return '<i class="' + (isCleared(f.id) ? 'on' : '') + '">' + (isCleared(f.id) ? f.m : '·') + '</i>';
+    }).join('');
+    var html = '<div class="fragTop"><div class="ft1"><b>撕下来的记录纸</b><span>' + got + ' / 20 页</span></div>' +
+      '<div class="cipher">' + cipherHtml + '</div>' +
+      '<div class="cipherNote">' + (got === 20 ? '20 个残字拼齐了 ↓' : '每页角落有一个残字，集齐 20 页拼出老张没写完的话。') + '</div>';
+    if (got === 20){
+      html += '<div class="secretCard"><b>🗝️ 拼出来了</b><p>' + CIPHER + '</p>' +
+        '<small>「看到这儿，灯应该全亮了。我没骗你吧？<br>别上顶楼，先来蒸馏塔三层找我。天快亮了，动作快点。」—— 老张</small></div>';
+    }
+    html += '</div>';
+    for (var w = 1; w <= 2; w++){
+      var p = pad(w), wn = 0;
+      FRAGS.forEach(function(f){ if (f.id.slice(0, 2) === p && isCleared(f.id)) wn++; });
+      html += '<div class="gTitle">' + p + ' ' + WORKSHOPS[w - 1].name + '　<span style="color:#ffd27a;font-variant-numeric:tabular-nums">' + wn + '/10</span></div>';
+      FRAGS.filter(function(f){ return f.id.slice(0, 2) === p; }).forEach(function(f, i){
+        var no = pad((w - 1) * 10 + i + 1);
+        if (isCleared(f.id)){
+          html += '<div class="note' + (focusId === f.id ? ' flash' : '') + '" id="frag-' + f.id + '">' +
+            '<div class="nh"><span>No.' + no + ' · ' + f.id + '</span><b>' + f.t + '</b></div>' +
+            '<p>' + f.p + '</p><span class="mark">' + f.m + '</span></div>';
+        } else {
+          html += '<div class="note lock" id="frag-' + f.id + '">' +
+            '<div class="nh"><span>No.' + no + '</span><b>还锁在 ' + f.id + ' 门后</b></div>' +
+            '<p>这一页还没撕下来。</p>' +
+            (LIVE[f.id] ? '<a class="go" href="' + LIVE[f.id] + '">去开门 →</a>' : '') + '</div>';
+        }
+      });
+    }
+    document.getElementById('paneFrag').innerHTML = html;
+  }
+
+  /* ---------- 面板交互 ---------- */
+  var panel = document.getElementById('panel');
+  var curTab = 'ach';
+  function saveProgQuiet(p){
+    try{ localStorage.setItem(STORE, JSON.stringify(p)); }catch(e){}
+  }
+  function markSeen(){
+    var list = calcAch(), p = loadProg();
+    p.achSeen = p.achSeen || [];
+    list.forEach(function(a){ if (a.done && p.achSeen.indexOf(a.id) === -1) p.achSeen.push(a.id); });
+    p.fragRead = p.fragRead || [];
+    FRAGS.forEach(function(f){ if (isCleared(f.id) && p.fragRead.indexOf(f.id) === -1) p.fragRead.push(f.id); });
+    saveProgQuiet(p);
+    prog = p;
+    prog.cleared = prog.cleared || {};
+    updateDots();
+  }
+  function updateDots(){
+    var list = calcAch(), p = loadProg();
+    var newAch = list.filter(function(a){ return a.isNew; }).length;
+    var read = p.fragRead || [];
+    var newFrag = FRAGS.filter(function(f){ return isCleared(f.id) && read.indexOf(f.id) === -1; }).length;
+    var ad = document.getElementById('achDot'), fd = document.getElementById('fragDot');
+    ad.textContent = newAch; ad.classList.toggle('hide', newAch === 0);
+    fd.textContent = newFrag; fd.classList.toggle('hide', newFrag === 0);
+  }
+  function switchTab(tab){
+    curTab = tab;
+    var tabs = document.querySelectorAll('#tabs .tab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === tab);
+    document.getElementById('paneAch').classList.toggle('on', tab === 'ach');
+    document.getElementById('paneFrag').classList.toggle('on', tab === 'frag');
+    document.getElementById('panelTitle').innerHTML = tab === 'ach'
+      ? '<b>🏅 成就墙</b><span>厂区里的每一手小本事</span>'
+      : '<b>📓 老张的记录</b><span>20 页散落的夜班纸条</span>';
+  }
+  function openPanel(tab, focusId){
+    prog = loadProg();
+    if (!prog || typeof prog !== 'object') prog = {};
+    prog.cleared = prog.cleared || {};
+    renderAch(); renderFrag(focusId);
+    switchTab(tab || 'ach');
+    panel.classList.add('open');
+    document.getElementById('panelBody').scrollTop = 0;
+    if (focusId){
+      var el = document.getElementById('frag-' + focusId);
+      if (el) setTimeout(function(){ el.scrollIntoView({block:'center', behavior:'smooth'}); }, 120);
+    }
+    markSeen();
+  }
+  function closePanel(){
+    panel.classList.remove('open');
+    if (location.hash.indexOf('#frag=') === 0) history.replaceState(null, '', location.pathname + location.search + '#map');
+  }
+  document.getElementById('btnAch').addEventListener('click', function(){ openPanel('ach'); });
+  document.getElementById('btnFrag').addEventListener('click', function(){ openPanel('frag'); });
+  document.getElementById('panelClose').addEventListener('click', closePanel);
+  document.getElementById('tabs').addEventListener('click', function(e){
+    var t = e.target.closest('.tab'); if (!t) return;
+    switchTab(t.getAttribute('data-tab'));
+    markSeen();
+  });
+  document.getElementById('btnIntroFoot').addEventListener('click', showIntro);
+
+  /* ---------- 初始化 ---------- */
+  function handleHash(){
+    if (location.hash.indexOf('#frag=') !== 0) return false;
+    var fid = location.hash.slice(6);
+    if (FRAGS.some(function(f){ return f.id === fid; })){ openPanel('frag', fid); return true; }
+    return false;
+  }
+  render();
+  updateDots();
+  if (!prog.started && location.hash !== '#map' && location.hash.indexOf('#frag=') !== 0) showIntro();
+  if (!handleHash()) {
+    var nc = calcAch().filter(function(a){ return a.isNew; }).length;
+    var read = (loadProg().fragRead || []);
+    var nf = FRAGS.filter(function(f){ return isCleared(f.id) && read.indexOf(f.id) === -1; }).length;
+    if (nc || nf){
+      var tips = [];
+      if (nc) tips.push('🏅 ' + nc + ' 枚新徽章');
+      if (nf) tips.push('📓 ' + nf + ' 页新记录');
+      setTimeout(function(){ toast(tips.join(' · ') + '，点右上角查看'); }, 700);
+    }
+  }
+
+  window.addEventListener('hashchange', function(){
+    if (!handleHash() && panel.classList.contains('open')) closePanel();
+  });
   window.addEventListener('pageshow', function(){
     prog = loadProg();
     prog.cleared = prog.cleared || {};
     render();
+    updateDots();
   });
 })();
 </script>
