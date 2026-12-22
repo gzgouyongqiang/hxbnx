@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1a16">
 <title>试剂库 · 胆矾结晶水 ｜ 废弃化工厂密室</title>
 <style>
@@ -30,10 +30,10 @@ body{
 .lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
 @keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
 .h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
 .hright{text-align:right;flex:none}
 #timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
-.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
 
 /* ---------- stage / scene ---------- */
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
@@ -92,14 +92,14 @@ body{
 #flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
 #flash.on{animation:flash 1.6s ease-out forwards}
 @keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
-#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- footer / tray ---------- */
 #bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
 .bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
-.baglabel{font-size:12px;color:#7fa396;flex:none}
-.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:13px;color:#d7eee5;white-space:nowrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
 .chip.on{border-color:#f2b34a;color:#ffe0a3}
 .actions{display:flex;gap:10px}
 .actions .btn{flex:1}
@@ -136,10 +136,10 @@ body{
 }
 .overlay.open .sheet{transform:none}
 .sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
-.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
 .shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
-.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
-.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
 .paper b{color:#2f2a1a}
 
 /* ---------- cards ---------- */
@@ -155,23 +155,23 @@ body{
   transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
 }
 .overlay.open .card{transform:none}
-.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
 .ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
 .endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
 .story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
-.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
-.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
 .stats{display:flex;gap:8px;margin:12px 0 10px}
 .stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
 .stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
-.stat span{font-size:11px;color:#8fb0a4}
+.stat span{font-size:13px;color:#bcd8cd}
 .grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
 .endlist{margin-bottom:4px}
 .find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
 .find.locked{opacity:.6;border-style:dashed}
 .ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
-.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
-.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
 #cardWrap{z-index:55}
 .cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
 
@@ -187,10 +187,10 @@ body{
   }
   #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
   .h1{font-size:16px}
-  .h2{font-size:12.5px}
+  .h2{font-size:14px}
   #stage{grid-area:stage;padding:0 8px 6px}
   #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
-  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
   #bar .actions{flex-direction:column}
   #bag{min-height:120px;align-content:flex-start}
   .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
@@ -208,14 +208,14 @@ body{
 /* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
-.badge b{display:block;font-size:13px;color:#8fb0a4}
-.badge span{font-size:11px;color:#5f8377;line-height:1.4;display:block;margin-top:2px}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
 .badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
 .badge.on b{color:#ffd27a}
-.badge .new{font-size:10px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
-.badge.locked b{color:#5f8377}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
 .more{margin:6px 0 0}
-.more summary{font-size:12px;color:#7fa396;cursor:pointer;padding:4px 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
 .more[open] summary{color:#9fd8c5}
 .more .paper{margin:6px 0 0}
 #miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
@@ -226,7 +226,7 @@ body{
   text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
 @keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 .miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
-.miniSub{font-size:12.5px;color:#8fb0a4;margin-bottom:16px;line-height:1.5}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
 .miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
 .miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
   border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
@@ -237,7 +237,7 @@ body{
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
 .miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
-.miniCount{font-size:13px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
 
 </style>
 </head>
@@ -310,10 +310,10 @@ body{
       <!-- 老张检修牌（开门条件：问题） -->
       <g class="hot" data-act="rule">
         <rect class="hit" x="18" y="54" width="136" height="62" fill="#ffffff" fill-opacity="0"/>
-        <rect x="22" y="58" width="128" height="54" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
-        <text x="86" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 入内一问</text>
-        <text x="86" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6b3f26">胆矾带几个水？</text>
-        <text x="30" y="104" font-size="10.5" fill="#8a7d5a">答对，锁自认——张</text>
+        <rect x="22" y="58" width="128" height="65" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
+        <text x="86" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#3f3822" letter-spacing="1">检修牌 · 入内一问</text>
+        <text x="86" y="95" text-anchor="middle" font-size="14" font-weight="700" fill="#5a331e">胆矾带几个水？</text>
+        <text x="30" y="116" font-size="14" fill="#6b5c3a">答对，锁自认——张</text>
       </g>
 
       <!-- ===== 立式烘炉（纵向构图，区别于横向管路） ===== -->
@@ -345,7 +345,7 @@ body{
           <path d="M80 259 L85 253 L90 259 Z" fill="#ffffff"/>
           <path d="M96 259 L100 252 L106 259 Z" fill="#ffffff"/>
         </g>
-        <text x="95" y="336" text-anchor="middle" font-size="11" fill="#7fa396">坩埚 · 胆矾</text>
+        <text x="95" y="336" text-anchor="middle" font-size="14" fill="#b0d0c4">坩埚 · 胆矾</text>
         <!-- 炉门横梁 -->
         <rect x="48" y="346" width="94" height="8" rx="2" fill="#3a2c20" stroke="#241a13" stroke-width="1"/>
       </g>
@@ -362,13 +362,13 @@ body{
           <path class="flame2" d="M95 363 Q92 354 95 346 Q98 354 95 363 Z" fill="#ffb43c"/>
           <path class="flame3" d="M95 362 Q93 356 95 350 Q97 356 95 362 Z" fill="#ffe08a"/>
         </g>
-        <text x="95" y="404" text-anchor="middle" font-size="11" fill="#7fa396">酒精灯</text>
+        <text x="95" y="404" text-anchor="middle" font-size="14" fill="#b0d0c4">酒精灯</text>
       </g>
 
       <!-- 冷凝导管：炉膛上方引出 → 向上 → 向右 → 向下，末端挂水珠 -->
       <path d="M150 186 L150 132 Q150 124 158 124 L204 124 Q212 124 212 134 L212 174" stroke="#7fa89a" stroke-width="5" fill="none" stroke-linecap="round"/>
       <path d="M150 186 L150 132 Q150 124 158 124 L204 124 Q212 124 212 134 L212 174" stroke="#bfe0d6" stroke-width="1.4" fill="none" opacity=".6"/>
-      <text x="176" y="118" text-anchor="middle" font-size="10.5" fill="#8fc0b0">冷凝管</text>
+      <text x="176" y="118" text-anchor="middle" font-size="14" fill="#b6e0d0">冷凝管</text>
       <!-- 冷凝水珠（需滴管收集） -->
       <g class="hot" data-act="dew">
         <rect class="hit" x="194" y="168" width="36" height="34" fill="#ffffff" fill-opacity="0"/>
@@ -392,7 +392,7 @@ body{
             <circle cx="272" cy="384" r="2"/><circle cx="372" cy="384" r="2"/>
           </g>
           <!-- 门上问题 -->
-          <text x="322" y="164" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffd7a3">胆矾带几个水？</text>
+          <text x="322" y="164" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffd7a3">胆矾带几个水？</text>
 
           <!-- 白痕（无水硫酸铜隐字）：沾水显蓝 -->
           <g class="hot" data-act="mark">
@@ -403,8 +403,8 @@ body{
               <path d="M300 204 L340 202 M300 214 L336 213 M302 224 L330 223" stroke="#c9c5b6" stroke-width="1.4" opacity=".5"/>
             </g>
             <g id="markBlue">
-              <text x="322" y="212" text-anchor="middle" font-size="11" fill="#5db8e8" transform="rotate(-4 322 212)">沾水显字</text>
-              <text x="322" y="232" text-anchor="middle" font-size="21" font-weight="800" fill="#2f9fe0" transform="rotate(-4 322 232)">5H₂O</text>
+              <text x="322" y="212" text-anchor="middle" font-size="14" fill="#5db8e8" transform="rotate(-4 322 212)">沾水显字</text>
+              <text x="322" y="240" text-anchor="middle" font-size="21" font-weight="800" fill="#2f9fe0" transform="rotate(-4 322 232)">5H₂O</text>
             </g>
           </g>
 
@@ -418,14 +418,14 @@ body{
               <path d="M318 268 L326 268 L322 262 Z"/>
               <path d="M318 320 L326 320 L322 326 Z"/>
             </g>
-            <text x="322" y="340" text-anchor="middle" font-size="11" fill="#8fc0b0">点盘面拨数</text>
+            <text x="322" y="340" text-anchor="middle" font-size="14" fill="#b6e0d0">点盘面拨数</text>
           </g>
 
           <!-- 插销（确认开锁） -->
           <g class="hot" data-act="latch">
             <rect class="hit" x="292" y="352" width="60" height="30" fill="#ffffff" fill-opacity="0"/>
             <rect x="296" y="356" width="52" height="22" rx="5" fill="#375a50" stroke="#6f9488" stroke-width="1.4"/>
-            <text x="322" y="371" text-anchor="middle" font-size="13" font-weight="700" fill="#dff2ea">插销 ▶</text>
+            <text x="322" y="371" text-anchor="middle" font-size="16" font-weight="700" fill="#dff2ea">插销 ▶</text>
           </g>
 
           <!-- 门缝光（开门后） -->
@@ -442,7 +442,7 @@ body{
         <rect x="59" y="432" width="6" height="30" rx="3" fill="#bcd9cf" fill-opacity=".6" stroke="#8fc4b3" stroke-width="1"/>
         <rect x="57" y="430" width="10" height="9" rx="3" fill="#7fa89a"/>
         <path d="M59 462 L62 480 L65 462 Z" fill="#bcd9cf" fill-opacity=".5" stroke="#8fc4b3" stroke-width=".8"/>
-        <text x="62" y="494" text-anchor="middle" font-size="11" fill="#8fc0b0">滴管</text>
+        <text x="62" y="494" text-anchor="middle" font-size="14" fill="#b6e0d0">滴管</text>
       </g>
       <!-- 酒精瓶（彩蛋 x1） -->
       <g class="hot" data-act="alcohol">
@@ -451,21 +451,21 @@ body{
         <rect x="116" y="434" width="16" height="7" rx="2" fill="#2f4f46"/>
         <rect x="112" y="441" width="24" height="40" rx="6" fill="#cdeee2" fill-opacity=".16" stroke="#8fc4b3" stroke-width="1.4"/>
         <rect x="115" y="455" width="18" height="22" rx="3" fill="#d8eef0" opacity=".4"/>
-        <text x="124" y="470" text-anchor="middle" font-size="10.5" font-weight="700" fill="#eaf6f0">酒精</text>
-        <text x="124" y="494" text-anchor="middle" font-size="11" fill="#8fc0b0">95%</text>
+        <text x="124" y="470" text-anchor="middle" font-size="14" font-weight="700" fill="#eaf6f0">酒精</text>
+        <text x="124" y="494" text-anchor="middle" font-size="14" fill="#b6e0d0">95%</text>
       </g>
       <!-- 台面上一小撮白粉（无水硫酸铜，彩蛋 x1 落点） -->
       <g opacity=".9">
         <ellipse cx="186" cy="480" rx="16" ry="5" fill="#dcd9cc" opacity=".55"/>
-        <text x="186" y="496" text-anchor="middle" font-size="10.5" fill="#7fa396">白粉</text>
+        <text x="186" y="496" text-anchor="middle" font-size="14" fill="#b0d0c4">白粉</text>
       </g>
       <!-- 硫酸铜溶液杯（彩蛋 x2 用） -->
       <g class="hot" data-act="solution">
         <rect class="hit" x="226" y="424" width="60" height="70" fill="#ffffff" fill-opacity="0"/>
         <path d="M232 442 L280 442 L274 486 Q256 490 238 486 Z" fill="#3f7a69" fill-opacity=".2" stroke="#7fa89a" stroke-width="1.4"/>
         <path d="M236 458 L276 458 L272 484 Q256 488 240 484 Z" fill="#3f8fd0" opacity=".65"/>
-        <text x="256" y="478" text-anchor="middle" font-size="10.5" font-weight="700" fill="#eaf6f0">CuSO₄</text>
-        <text x="256" y="500" text-anchor="middle" font-size="11" fill="#8fc0b0">蓝溶液</text>
+        <text x="256" y="478" text-anchor="middle" font-size="14" font-weight="700" fill="#eaf6f0">CuSO₄</text>
+        <text x="256" y="500" text-anchor="middle" font-size="14" fill="#b6e0d0">蓝溶液</text>
       </g>
       <!-- 铁钉（彩蛋 x2） -->
       <g class="hot" data-act="iron">
@@ -476,7 +476,7 @@ body{
         <g id="ironCopper">
           <rect x="329" y="448" width="6" height="24" rx="2" fill="#c0632f" opacity=".92"/>
         </g>
-        <text x="332" y="494" text-anchor="middle" font-size="11" fill="#8fc0b0">铁钉</text>
+        <text x="332" y="494" text-anchor="middle" font-size="14" fill="#b6e0d0">铁钉</text>
       </g>
 
       <!-- 门后字条（结局后可见的小暗示） -->
@@ -852,7 +852,7 @@ function openAlbum(){
     if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
       (isSecret ? '还没撞见的隐藏现象。乱点、乱试，也许会有。' : '还没撞见的现象。') + '</div></div>';
     return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
-      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
       '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
   }).join('');
   $('#album').innerHTML =

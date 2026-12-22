@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1a16">
 <title>试剂库 · 除锈 ｜ 废弃化工厂密室 Demo</title>
 <style>
@@ -30,10 +30,10 @@ body{
 .lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
 @keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
 .h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
 .hright{text-align:right;flex:none}
 #timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
-.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
 
 /* ---------- stage / scene ---------- */
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
@@ -56,15 +56,15 @@ body{
 #flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
 #flash.on{animation:flash 1.6s ease-out forwards}
 @keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
-#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:88%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:88%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- footer / bag ---------- */
 #bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
 .bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
-.baglabel{font-size:12px;color:#7fa396;flex:none}
-.bagempty{font-size:12.5px;color:#5f8377}
-.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:13px;color:#d7eee5;white-space:nowrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.bagempty{font-size:14px;color:#9abdb0}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
 .actions{display:flex;gap:10px}
 .actions .btn{flex:1}
 
@@ -82,7 +82,7 @@ body{
 .btn:disabled{opacity:.36;filter:saturate(.4)}
 .btn.wide{width:100%}
 .btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
-.btn.smallbtn{padding:8px 12px;font-size:13px;border-radius:12px;flex:none}
+.btn.smallbtn{padding:8px 12px;font-size:14px;border-radius:12px;flex:none}
 .chipbtn{padding:10px 14px;border-radius:999px;font-size:14px}
 
 /* ---------- overlays ---------- */
@@ -103,12 +103,12 @@ body{
 .overlay.open .sheet{transform:none}
 .sheet.full{height:88%;max-height:none;display:flex;flex-direction:column;overflow:hidden}
 .sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
-.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
 .shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
-.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
-.sheetSub{font-size:12.5px;color:#8fb0a4;margin-top:-2px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.sheetSub{font-size:14px;color:#bcd8cd;margin-top:-2px}
 .pourrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
 .paper b{color:#2f2a1a}
 
 /* ---------- lab ---------- */
@@ -134,13 +134,13 @@ body{
 .beakerSvg.heating #steam path:nth-child(3){animation-delay:.8s}
 @keyframes steam{0%{transform:translateY(8px);opacity:0}35%{opacity:.85}100%{transform:translateY(-30px);opacity:0}}
 .labresult{font-size:15px;line-height:1.65;color:#eaf6f1;text-align:center;padding:0 8px;min-height:50px;max-width:340px}
-.disco{font-size:13px;color:#ffd27a;text-align:center;min-height:20px;opacity:0;transition:opacity .3s;padding:0 8px}
+.disco{font-size:14px;color:#ffd27a;text-align:center;min-height:20px;opacity:0;transition:opacity .3s;padding:0 8px}
 .disco.show{opacity:1}
 .labtray{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px 0 8px;min-height:54px;flex:none}
-.trayempty{font-size:13px;color:#8fb0a4;text-align:center;padding:12px 0}
+.trayempty{font-size:14px;color:#bcd8cd;text-align:center;padding:12px 0}
 .labfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none}
-#labReset{padding:10px 14px;font-size:13.5px;border-radius:12px}
-.tries{font-size:12.5px;color:#8fb0a4}
+#labReset{padding:10px 14px;font-size:14.5px;border-radius:12px}
+.tries{font-size:14px;color:#bcd8cd}
 
 /* ---------- cards ---------- */
 #sheetWrap{z-index:20}
@@ -156,23 +156,23 @@ body{
   transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
 }
 .overlay.open .card{transform:none}
-.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
 .ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
 .endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
 .story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
-.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
-.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
 .stats{display:flex;gap:8px;margin:12px 0 10px}
 .stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
 .stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
-.stat span{font-size:11px;color:#8fb0a4}
+.stat span{font-size:13px;color:#bcd8cd}
 .grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
 .endlist{margin-bottom:4px}
 .find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
 .find.locked{opacity:.6;border-style:dashed}
 .ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
-.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
-.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
 .beakerSvg.h2armed{cursor:pointer}
 #cardWrap{z-index:55}
 .cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
@@ -195,14 +195,14 @@ body{
 /* ---------- 成就徽章 + 可折叠知识 ---------- */
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
-.badge b{display:block;font-size:13px;color:#8fb0a4}
-.badge span{font-size:11px;color:#5f8377;line-height:1.4;display:block;margin-top:2px}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
 .badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
 .badge.on b{color:#ffd27a}
-.badge .new{font-size:10px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
-.badge.locked b{color:#5f8377}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
 .more{margin:6px 0 0}
-.more summary{font-size:12px;color:#7fa396;cursor:pointer}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer}
 .more[open] summary{color:#9fd8c5}
 .more .feq{margin-top:4px}
 
@@ -218,10 +218,10 @@ body{
   }
   #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
   .h1{font-size:16px}
-  .h2{font-size:12.5px}
+  .h2{font-size:14px}
   #stage{grid-area:stage;padding:0 8px 6px}
   #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
-  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
   #bar .actions{flex-direction:column}
   #bag{min-height:120px;align-content:flex-start}
   .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
@@ -303,7 +303,7 @@ body{
       <g class="hot" data-act="poster">
         <rect class="hit" x="134" y="48" width="132" height="30" fill="#ffffff" fill-opacity="0"/>
         <circle class="ping" cx="200" cy="63" r="26"/>
-        <text x="200" y="68" text-anchor="middle" font-size="13" letter-spacing="5" fill="#6b9a8c" opacity=".8">安全生产 人人有责</text>
+        <text x="200" y="68" text-anchor="middle" font-size="16" letter-spacing="5" fill="#6b9a8c" opacity=".8">安全生产 人人有责</text>
       </g>
 
       <rect x="14" y="118" width="158" height="254" rx="8" fill="#122a24" stroke="#2c5247" stroke-width="2"/>
@@ -322,7 +322,7 @@ body{
       <line x1="32" y1="334" x2="94" y2="334" stroke="#2b5045" stroke-width="1.5"/>
       <rect x="110" y="332" width="34" height="40" rx="4" fill="#1a372f" stroke="#33594d" stroke-width="1.5"/>
       <rect x="118" y="326" width="18" height="8" rx="2" fill="#33594d"/>
-      <text x="93" y="386" text-anchor="middle" font-size="13" fill="#5d8a7c" letter-spacing="2">试剂架</text>
+      <text x="93" y="386" text-anchor="middle" font-size="16" fill="#5d8a7c" letter-spacing="2">试剂架</text>
 
       <g class="bottle hot" data-act="bottle" data-bottle="p1">
         <rect class="hit" x="24" y="124" width="48" height="74" fill="#ffffff" fill-opacity="0"/>
@@ -350,14 +350,13 @@ body{
       </g>
 
       <g class="hot" data-act="board">
-        <circle class="ping" id="pingBoard" cx="308" cy="112" r="48"/>
-        <rect x="236" y="78" width="144" height="70" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.5"/>
-        <circle cx="250" cy="86" r="3" fill="#c1543f"/>
-        <circle cx="366" cy="86" r="3" fill="#c1543f"/>
-        <text x="308" y="99" text-anchor="middle" font-size="13" font-weight="700" fill="#5a5138">领用登记</text>
-        <text x="248" y="113" font-size="13" fill="#4a4433">本周领用：三样——</text>
-        <text x="248" y="126" font-size="13" fill="#4a4433">一样咬铁，一样烫手，一样没脾气</text>
-        <text x="248" y="139" font-size="12" fill="#8a7d5a">（标签烂了，老张的锅）</text>
+        <circle class="ping" id="pingBoard" cx="308" cy="102" r="48"/>
+        <rect x="236" y="64" width="144" height="76" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.5"/>
+        <circle cx="250" cy="72" r="3" fill="#c1543f"/>
+        <circle cx="366" cy="72" r="3" fill="#c1543f"/>
+        <text x="308" y="86" text-anchor="middle" font-size="15.5" font-weight="700" fill="#3f3822">领用登记</text>
+        <text x="308" y="110" text-anchor="middle" font-size="14" font-weight="700" fill="#332e20">咬铁·烫手·没脾气</text>
+        <text x="308" y="132" text-anchor="middle" font-size="13.5" fill="#6b5c3a">（标签烂了，老张的锅）</text>
       </g>
 
       <rect x="254" y="140" width="134" height="232" rx="5" fill="#213c35" stroke="#2f554b" stroke-width="2"/>
@@ -392,7 +391,7 @@ body{
           <circle class="fb" cx="268" cy="280" r="2"/>
           <circle class="fb" cx="296" cy="279" r="2.2"/>
         </g>
-        <text id="scrubTxt" x="282" y="324" text-anchor="middle" font-size="13" fill="#d19a63">锈死的铁栓</text>
+        <text id="scrubTxt" x="282" y="324" text-anchor="middle" font-size="16" fill="#d19a63">锈死的铁栓</text>
       </g>
 
       <g class="hot" data-act="lab">
@@ -401,7 +400,7 @@ body{
         <rect x="46" y="352" width="10" height="20" fill="#1e372f"/>
         <rect x="212" y="352" width="10" height="20" fill="#1e372f"/>
         <rect x="34" y="340" width="200" height="14" rx="4" fill="#2d5449" stroke="#3d6b5e" stroke-width="1.5"/>
-        <text x="188" y="350" text-anchor="middle" font-size="12" fill="#8fc0b0">实验台</text>
+        <text x="188" y="350" text-anchor="middle" font-size="15" fill="#b6e0d0">实验台</text>
         <rect x="116" y="294" width="44" height="46" rx="5" fill="#cdeee2" fill-opacity=".12" stroke="#9fd0c0" stroke-width="1.5"/>
         <rect x="119.5" y="318" width="37" height="18.5" rx="3" fill="#3f8a78" opacity=".9"/>
         <circle cx="130" cy="328" r="2" fill="#bfeee0" opacity=".75"/>
@@ -584,7 +583,7 @@ var LABEL = {
       '<path d="M-5 -1 L0 2 L-2 7 L-6 3 Z" fill="#c2ab6c"/>' +
       '<path d="M-8 -7 l3 -1 l1 3 l-3 1 z" fill="#cfbc82" opacity=".85"/>' +
       '<ellipse cx="4" cy="8.6" rx="5" ry="1.7" fill="#b09455" opacity=".5"/>' +
-      '<text x="3.4" y="4" text-anchor="middle" font-size="11.5" font-weight="800" fill="#3f341c">Cl</text>'
+      '<text x="3.4" y="4" text-anchor="middle" font-size="14.5" font-weight="800" fill="#3f341c">Cl</text>'
   },
   N: {
     name: 'N…OH',
@@ -594,8 +593,8 @@ var LABEL = {
       '<ellipse cx="-0.8" cy="0.3" rx="2.2" ry="3" fill="#1d3b33"/>' +
       '<path d="M-3 -6 l2.4 .5 l-.7 2.3 l-2.2 -.7 z" fill="#cdb983" opacity=".9"/>' +
       '<ellipse cx="5.4" cy="7.2" rx="4.6" ry="1.5" fill="#b09455" opacity=".45"/>' +
-      '<text x="-8" y="3.4" text-anchor="middle" font-size="12.5" font-weight="800" fill="#3f341c">N</text>' +
-      '<text x="6.8" y="3.4" text-anchor="middle" font-size="12" font-weight="800" fill="#3f341c">OH</text>'
+      '<text x="-8" y="3.4" text-anchor="middle" font-size="15.5" font-weight="800" fill="#3f341c">N</text>' +
+      '<text x="6.8" y="3.4" text-anchor="middle" font-size="15" font-weight="800" fill="#3f341c">OH</text>'
   },
   W: {
     name: 'H O',
@@ -606,8 +605,8 @@ var LABEL = {
       '<circle cx="0.2" cy="-3" r=".75" fill="#cfbc82" opacity=".85"/>' +
       '<circle cx="1.6" cy="3" r=".6" fill="#c6b176" opacity=".7"/>' +
       '<ellipse cx="-7.6" cy="7" rx="3.4" ry="1.3" fill="#b09455" opacity=".45"/>' +
-      '<text x="-7.2" y="3.4" text-anchor="middle" font-size="12.5" font-weight="800" fill="#3f341c">H</text>' +
-      '<text x="7.6" y="3.4" text-anchor="middle" font-size="12.5" font-weight="800" fill="#3f341c">O</text>'
+      '<text x="-7.2" y="3.4" text-anchor="middle" font-size="15.5" font-weight="800" fill="#3f341c">H</text>' +
+      '<text x="7.6" y="3.4" text-anchor="middle" font-size="15.5" font-weight="800" fill="#3f341c">O</text>'
   }
 };
 
@@ -1073,7 +1072,7 @@ function openAlbum(){
     if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
       (isSecret ? '还没被撞见的隐藏现象。乱试、乱等，也许会有。' : '还没在实验台里撞见的组合。') + '</div></div>';
     return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
-      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
       '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
   }).join('');
   $('#album').innerHTML =

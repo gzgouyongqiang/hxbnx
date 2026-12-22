@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1a16">
 <title>试剂库 · 焰色 ｜ 废弃化工厂密室</title>
 <style>
@@ -30,10 +30,10 @@ body{
 .lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
 @keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
 .h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
 .hright{text-align:right;flex:none}
 #timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
-.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
 
 /* ---------- stage / scene ---------- */
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
@@ -67,14 +67,14 @@ body{
 @keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
 #glassVeil{position:absolute;inset:0;background:radial-gradient(circle at 50% 48%, rgba(70,120,255,.32), rgba(18,38,120,.58));opacity:0;transition:opacity .35s;pointer-events:none;z-index:11}
 #glassVeil.on{opacity:1}
-#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- footer / tray ---------- */
 #bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
 .bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
-.baglabel{font-size:12px;color:#7fa396;flex:none}
-.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:13px;color:#d7eee5;white-space:nowrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
 .chip.on{border-color:#f2b34a;color:#ffe0a3}
 .actions{display:flex;gap:10px}
 .actions .btn{flex:1}
@@ -93,7 +93,7 @@ body{
 .btn:disabled{opacity:.36;filter:saturate(.4)}
 .btn.wide{width:100%}
 .btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
-.btn.smallbtn{padding:8px 12px;font-size:13px;border-radius:12px;flex:none}
+.btn.smallbtn{padding:8px 12px;font-size:14px;border-radius:12px;flex:none}
 
 /* ---------- overlays ---------- */
 .overlay{
@@ -112,14 +112,14 @@ body{
 }
 .overlay.open .sheet{transform:none}
 .sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
-.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
 .shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
-.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
-.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
 .paper b{color:#2f2a1a}
 .dials{display:flex;gap:10px;margin:14px 0 10px}
-.dialbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 6px;border-radius:14px;border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;font-family:inherit;font-size:13px;cursor:pointer}
-.dialbtn em{font-style:normal;font-size:12px;color:#a9d8c9}
+.dialbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;padding:13px 6px;border-radius:14px;border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;font-family:inherit;font-size:14px;cursor:pointer}
+.dialbtn em{font-style:normal;font-size:13.5px;color:#a9d8c9}
 .dialbtn.ok{border-color:#f6bf5c}
 .dialbtn.ok em{color:#ffe0a3}
 .dialdot{display:block;width:36px;height:36px;border-radius:50%;border:2px solid #5b8a7b;transition:background .2s,border-color .2s}
@@ -138,23 +138,23 @@ body{
   transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
 }
 .overlay.open .card{transform:none}
-.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
 .ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
 .endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
 .story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
-.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
-.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
 .stats{display:flex;gap:8px;margin:12px 0 10px}
 .stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
 .stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
-.stat span{font-size:11px;color:#8fb0a4}
+.stat span{font-size:13px;color:#bcd8cd}
 .grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
 .endlist{margin-bottom:4px}
 .find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
 .find.locked{opacity:.6;border-style:dashed}
 .ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
-.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
-.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
 #cardWrap{z-index:55}
 .cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
 
@@ -170,10 +170,10 @@ body{
   }
   #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
   .h1{font-size:16px}
-  .h2{font-size:12.5px}
+  .h2{font-size:14px}
   #stage{grid-area:stage;padding:0 8px 6px}
   #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
-  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
   #bar .actions{flex-direction:column}
   #bag{min-height:120px;align-content:flex-start}
   .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
@@ -192,14 +192,14 @@ body{
 /* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
-.badge b{display:block;font-size:13px;color:#8fb0a4}
-.badge span{font-size:11px;color:#5f8377;line-height:1.4;display:block;margin-top:2px}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
 .badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
 .badge.on b{color:#ffd27a}
-.badge .new{font-size:10px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
-.badge.locked b{color:#5f8377}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
 .more{margin:6px 0 0}
-.more summary{font-size:12px;color:#7fa396;cursor:pointer;padding:4px 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
 .more[open] summary{color:#9fd8c5}
 .more .paper{margin:6px 0 0}
 #miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
@@ -210,7 +210,7 @@ body{
   text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
 @keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 .miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
-.miniSub{font-size:12.5px;color:#8fb0a4;margin-bottom:16px;line-height:1.5}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
 .miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
 .miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
   border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
@@ -221,7 +221,7 @@ body{
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
 .miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
-.miniCount{font-size:13px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
 
 </style>
 </head>
@@ -284,10 +284,10 @@ body{
       <!-- 复习卡（焰色四步） -->
       <g class="hot" data-act="rule">
         <rect class="hit" x="262" y="54" width="118" height="60" fill="#ffffff" fill-opacity="0"/>
-        <rect x="266" y="58" width="112" height="52" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
-        <text x="322" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#5a5138" letter-spacing="2">焰色四步</text>
-        <text x="322" y="88" text-anchor="middle" font-size="11.5" fill="#6b6047">洗 · 烧 · 蘸 · 看</text>
-        <text x="322" y="101" text-anchor="middle" font-size="11" fill="#8a7d5a">（老张留的复习卡）</text>
+        <rect x="266" y="58" width="112" height="65" rx="4" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.4"/>
+        <text x="322" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#3f3822" letter-spacing="2">焰色四步</text>
+        <text x="322" y="95" text-anchor="middle" font-size="14.5" fill="#6b6047">洗 · 烧 · 蘸 · 看</text>
+        <text x="322" y="116" text-anchor="middle" font-size="14" fill="#6b5c3a">（老张留的复习卡）</text>
       </g>
 
       <!-- 左侧试剂架 -->
@@ -297,7 +297,7 @@ body{
       <rect x="30" y="308" width="60" height="48" rx="4" fill="#183329" stroke="#2b5045" stroke-width="1.5"/>
       <line x1="30" y1="326" x2="90" y2="326" stroke="#2b5045" stroke-width="1.5"/>
       <rect x="102" y="318" width="38" height="38" rx="4" fill="#1a372f" stroke="#33594d" stroke-width="1.5"/>
-      <text x="93" y="386" text-anchor="middle" font-size="13" fill="#5d8a7c" letter-spacing="2">试剂架</text>
+      <text x="93" y="386" text-anchor="middle" font-size="16" fill="#5d8a7c" letter-spacing="2">试剂架</text>
 
       <!-- 三瓶试剂 -->
       <g class="bottle hot" data-act="bottle" data-bottle="p1">
@@ -331,14 +331,14 @@ body{
         <line x1="207" y1="128" x2="207" y2="166" stroke="#3c6c5e" stroke-width="1.6"/>
         <rect x="188" y="166" width="38" height="62" rx="4" fill="#3f6fd8" fill-opacity=".55" stroke="#7fa2ff" stroke-width="1.6"/>
         <line x1="196" y1="173" x2="208" y2="173" stroke="#cfe0ff" stroke-width="2" opacity=".5" stroke-linecap="round"/>
-        <text x="207" y="242" text-anchor="middle" font-size="11" fill="#7fa396">钴玻璃</text>
+        <text x="207" y="242" text-anchor="middle" font-size="14" fill="#b0d0c4">钴玻璃</text>
       </g>
 
       <!-- 样品柜 -->
       <g class="hot" data-act="lock" id="cabinet">
         <rect class="hit" x="248" y="126" width="144" height="250" fill="#ffffff" fill-opacity="0"/>
         <rect x="250" y="128" width="140" height="244" rx="8" fill="#213c35" stroke="#2f554b" stroke-width="2"/>
-        <text x="320" y="150" text-anchor="middle" font-size="12" fill="#8fc0b0" letter-spacing="3">样品柜 · 03</text>
+        <text x="320" y="150" text-anchor="middle" font-size="15" fill="#b6e0d0" letter-spacing="3">样品柜 · 03</text>
 
         <!-- 柜内：开锁后露出 -->
         <g id="cabInner">
@@ -353,7 +353,7 @@ body{
             <rect x="28" y="2.6" width="4" height="8" fill="#d9b13c"/>
             <rect x="38" y="2.6" width="4" height="8" fill="#d9b13c"/>
           </g>
-          <text x="320" y="346" text-anchor="middle" font-size="12" fill="#d9b13c" letter-spacing="2">02</text>
+          <text x="320" y="346" text-anchor="middle" font-size="15" fill="#d9b13c" letter-spacing="2">02</text>
         </g>
 
         <!-- 柜门 + 三转盘 -->
@@ -362,10 +362,10 @@ body{
           <circle id="dial0" class="dial" cx="288" cy="248" r="10" fill="#35594e" stroke="#5b8a7b" stroke-width="2"/>
           <circle id="dial1" class="dial" cx="320" cy="248" r="10" fill="#35594e" stroke="#5b8a7b" stroke-width="2"/>
           <circle id="dial2" class="dial" cx="352" cy="248" r="10" fill="#35594e" stroke="#5b8a7b" stroke-width="2"/>
-          <text x="288" y="272" text-anchor="middle" font-size="12" fill="#6b9a8c">1</text>
-          <text x="320" y="272" text-anchor="middle" font-size="12" fill="#6b9a8c">2</text>
-          <text x="352" y="272" text-anchor="middle" font-size="12" fill="#6b9a8c">3</text>
-          <text x="320" y="292" text-anchor="middle" font-size="11.5" fill="#6b9a8c" letter-spacing="1">左 → 中 → 右</text>
+          <text x="288" y="272" text-anchor="middle" font-size="15" fill="#6b9a8c">1</text>
+          <text x="320" y="272" text-anchor="middle" font-size="15" fill="#6b9a8c">2</text>
+          <text x="352" y="272" text-anchor="middle" font-size="15" fill="#6b9a8c">3</text>
+          <text x="320" y="292" text-anchor="middle" font-size="14.5" fill="#6b9a8c" letter-spacing="1">左 → 中 → 右</text>
           <circle cx="370" cy="322" r="5" fill="#b6a267"/>
         </g>
         <circle class="ping" id="lockPing" cx="320" cy="250" r="46"/>
@@ -375,14 +375,14 @@ body{
       <rect x="60" y="402" width="10" height="30" fill="#1e372f"/>
       <rect x="300" y="402" width="10" height="30" fill="#1e372f"/>
       <rect x="44" y="388" width="300" height="14" rx="4" fill="#2d5449" stroke="#3d6b5e" stroke-width="1.5"/>
-      <text x="300" y="414" text-anchor="end" font-size="12" fill="#8fc0b0">实验台</text>
+      <text x="300" y="414" text-anchor="end" font-size="15" fill="#b6e0d0">实验台</text>
 
       <!-- 稀盐酸滴瓶 -->
       <g class="hot" data-act="acid" id="acidSpot">
         <rect class="hit" x="68" y="348" width="44" height="42" fill="#ffffff" fill-opacity="0"/>
         <rect x="81" y="358" width="16" height="5" rx="1.5" fill="#2f4f46"/>
         <rect x="79" y="363" width="20" height="25" rx="4" fill="#cdeee2" fill-opacity=".16" stroke="#8fc4b3" stroke-width="1.4"/>
-        <text x="89" y="380" text-anchor="middle" font-size="11" fill="#cfe4dc">HCl</text>
+        <text x="89" y="380" text-anchor="middle" font-size="14" fill="#cfe4dc">HCl</text>
       </g>
 
       <!-- 酒精灯 -->
@@ -506,7 +506,7 @@ var LABEL = {
       '<path d="M-9 2 L-12 6 L-8 5 Z" fill="#c2ab6c"/>' +
       '<circle cx="9.6" cy="-3" r="1.7" fill="#1d3b33"/>' +
       '<ellipse cx="2" cy="7.6" rx="4.4" ry="1.4" fill="#b09455" opacity=".45"/>' +
-      '<text x="-1" y="3.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="#3f341c">Na</text>'
+      '<text x="-1" y="3.5" text-anchor="middle" font-size="14" font-weight="800" fill="#3f341c">Na</text>'
   },
   K: {
     name: 'K',
@@ -516,7 +516,7 @@ var LABEL = {
       '<path d="M-11 0 L-14 4 L-9 5 Z" fill="#c2ab6c"/>' +
       '<circle cx="7.2" cy="-3.6" r="1.4" fill="#1d3b33"/>' +
       '<ellipse cx="5" cy="7.4" rx="4" ry="1.3" fill="#b09455" opacity=".45"/>' +
-      '<text x="-1" y="3.5" text-anchor="middle" font-size="11" font-weight="800" fill="#3f341c">K</text>'
+      '<text x="-1" y="3.5" text-anchor="middle" font-size="14" font-weight="800" fill="#3f341c">K</text>'
   },
   CU: {
     name: 'Cu',
@@ -526,7 +526,7 @@ var LABEL = {
       '<path d="M9 -8 L14 -6 L11 -2 Z" fill="#c2ab6c"/>' +
       '<circle cx="-9" cy="4" r="1.3" fill="#1d3b33"/>' +
       '<ellipse cx="4" cy="7.6" rx="4.2" ry="1.3" fill="#b09455" opacity=".45"/>' +
-      '<text x="1" y="3.6" text-anchor="middle" font-size="13" font-weight="800" fill="#3f341c">Cu</text>'
+      '<text x="1" y="3.6" text-anchor="middle" font-size="16" font-weight="800" fill="#3f341c">Cu</text>'
   }
 };
 
@@ -800,7 +800,7 @@ function openAlbum(){
     if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
       (isSecret ? '还没撞见的隐藏现象。乱点、乱试，也许会有。' : '还没烧出来的焰色。') + '</div></div>';
     return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
-      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
       '</div><div class="ftext">' + f.text + '</div>' +
       f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
   }).join('');

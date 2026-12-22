@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1a16">
 <title>配电间 · 电池串联 ｜ 废弃化工厂密室</title>
 <style>
@@ -29,10 +29,10 @@ body{
 .lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
 @keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
 .h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
 .hright{text-align:right;flex:none}
 #timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
-.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
 /* ---------- stage / scene ---------- */
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
 #scene{width:100%;height:100%;display:block;touch-action:manipulation}
@@ -66,21 +66,21 @@ body{
 #flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
 #flash.on{animation:flash 1.6s ease-out forwards}
 @keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
-#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 /* ---------- footer / tray ---------- */
 #bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
 .tool{
   flex:1;min-width:72px;border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;border-radius:12px;
-  padding:9px 6px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;
+  padding:9px 6px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;
   transition:transform .08s,border-color .15s,background .15s;touch-action:manipulation;
 }
 .tool:active{transform:scale(.97)}
 .tool.sel{border-color:#f2b34a;background:#2b3d26;color:#ffe0a3;box-shadow:0 0 0 1px rgba(242,179,74,.4)}
 .bag{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
-.baglabel{font-size:11px;color:#7fa396;letter-spacing:1px;flex:none}
-.chip{font-size:11.5px;color:#8fb0a4;background:#122a24;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.baglabel{font-size:13px;color:#b0d0c4;letter-spacing:1px;flex:none}
+.chip{font-size:13px;color:#bcd8cd;background:#122a24;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
 .chip.on{color:#ffe0a3;border-color:#f2b34a;background:#2b2b1a}
 .actions{display:flex;gap:10px}
 .actions .btn{flex:1}
@@ -114,10 +114,10 @@ body{
 }
 .overlay.open .sheet{transform:none}
 .sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
-.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
 .shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
-.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
-.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
 .paper b{color:#2f2a1a}
 /* ---------- cards ---------- */
 #sheetWrap{z-index:20}
@@ -132,23 +132,23 @@ body{
   transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
 }
 .overlay.open .card{transform:none}
-.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
 .ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
 .endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
 .story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
-.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
-.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
 .stats{display:flex;gap:8px;margin:12px 0 10px}
 .stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
 .stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
-.stat span{font-size:11px;color:#8fb0a4}
+.stat span{font-size:13px;color:#bcd8cd}
 .grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
 .endlist{margin-bottom:4px}
 .find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
 .find.locked{opacity:.6;border-style:dashed}
 .ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
-.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
-.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
 #cardWrap{z-index:55}
 .cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
 /* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
@@ -163,10 +163,10 @@ body{
   }
   #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
   .h1{font-size:16px}
-  .h2{font-size:12.5px}
+  .h2{font-size:14px}
   #stage{grid-area:stage;padding:0 8px 6px}
   #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:12px;justify-content:flex-start}
-  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
   #bar .tools{flex-direction:column}
   #bar .tools .tool{min-width:0}
   #bar .actions{flex-direction:column}
@@ -187,14 +187,14 @@ body{
 /* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
 .badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 .badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
-.badge b{display:block;font-size:13px;color:#8fb0a4}
-.badge span{font-size:11px;color:#5f8377;line-height:1.4;display:block;margin-top:2px}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
 .badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
 .badge.on b{color:#ffd27a}
-.badge .new{font-size:10px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
-.badge.locked b{color:#5f8377}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
 .more{margin:6px 0 0}
-.more summary{font-size:12px;color:#7fa396;cursor:pointer;padding:4px 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
 .more[open] summary{color:#9fd8c5}
 .more .paper{margin:6px 0 0}
 #miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
@@ -205,7 +205,7 @@ body{
   text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
 @keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 .miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
-.miniSub{font-size:12.5px;color:#8fb0a4;margin-bottom:16px;line-height:1.5}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
 .miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
 .miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
   border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
@@ -216,7 +216,7 @@ body{
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
 .miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
-.miniCount{font-size:13px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
 
 </style>
 </head>
@@ -262,15 +262,15 @@ body{
       <!-- ===== 老张字条 ===== -->
       <g class="hot" data-act="rule">
         <rect class="hit" x="12" y="6" width="376" height="40" fill="#ffffff" fill-opacity="0"/>
-        <rect x="14" y="8" width="372" height="36" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
-        <text x="200" y="23" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配电间 P8</text>
-        <text x="200" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b3f26">门锁要 4.5 伏——一节电池才 1.5，怎么办？</text>
+        <rect x="14" y="8" width="372" height="43" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+        <text x="200" y="23" text-anchor="middle" font-size="15.5" font-weight="700" fill="#3f3822" letter-spacing="1">检修牌 · 配电间 P8</text>
+        <text x="200" y="44" text-anchor="middle" font-size="14.5" font-weight="700" fill="#5a331e">门锁要 4.5 伏——一节电池才 1.5，怎么办？</text>
       </g>
 
       <!-- ===== 电压表 ===== -->
       <g class="hot" data-act="meter">
         <rect class="hit" x="36" y="52" width="106" height="112" fill="#ffffff" fill-opacity="0"/>
-        <text x="18" y="56" font-size="13" fill="#8fc0b0" letter-spacing="1">电压表</text>
+        <text x="18" y="70" font-size="16" fill="#b6e0d0" letter-spacing="1">电压表</text>
         <circle cx="90" cy="112" r="50" fill="#0c1d18" stroke="#3f6b60" stroke-width="2"/>
         <!-- 刻度弧 -->
         <path d="M 61.3 76.4 A 50 50 0 0 1 118.7 76.4" fill="none" stroke="#3f6b60" stroke-width="2"/>
@@ -282,119 +282,118 @@ body{
         <line x1="90" y1="164" x2="90" y2="156" stroke="#8fb0a4" stroke-width="1.8"/>
         <line x1="103.6" y1="160.8" x2="100.4" y2="153.4" stroke="#8fb0a4" stroke-width="1.8"/>
         <line x1="117.8" y1="147.8" x2="111.6" y2="143.1" stroke="#8fb0a4" stroke-width="1.8"/>
-        <text x="58" y="162" font-size="10.5" fill="#7fa396">0</text>
-        <text x="124" y="162" font-size="10.5" fill="#7fa396">6V</text>
-        <text x="90" y="88" text-anchor="middle" font-size="10.5" fill="#5fce8f" font-weight="700">4.5 绿区</text>
+        <text x="58" y="162" font-size="14" fill="#b0d0c4">0</text>
+        <text x="124" y="162" font-size="14" fill="#b0d0c4">6V</text>
+        <text x="90" y="88" text-anchor="middle" font-size="14" fill="#5fce8f" font-weight="700">4.5 绿区</text>
         <!-- 指针 -->
         <line id="needle" x1="90" y1="118" x2="90" y2="74" stroke="#ffd27a" stroke-width="3" stroke-linecap="round"/>
         <circle cx="90" cy="118" r="5" fill="#ffd27a"/>
-        <text id="txtVolt" x="90" y="140" text-anchor="middle" font-size="12" font-weight="700" fill="#ffe0a3">0.0 V</text>
+        <text id="txtVolt" x="90" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="#ffe0a3">0.0 V</text>
       </g>
 
       <!-- ===== 电源 + 电闸 ===== -->
       <g class="hot" data-act="power">
         <rect class="hit" x="150" y="52" width="82" height="58" fill="#ffffff" fill-opacity="0"/>
         <rect x="152" y="54" width="78" height="40" rx="6" fill="#0c1d18" stroke="#3f6b60" stroke-width="1.4"/>
-        <text x="191" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8fb0a4">DC 电源</text>
+        <text x="191" y="70" text-anchor="middle" font-size="14.5" font-weight="700" fill="#bcd8cd">DC 电源</text>
         <circle id="powerLamp" cx="168" cy="82" r="5" stroke="#3f6b60" stroke-width="1.2"/>
-        <text x="212" y="86" font-size="10.5" fill="#6f9488">通电</text>
+        <text x="212" y="86" font-size="14" fill="#a2c4b8">通电</text>
         <line x1="164" y1="102" x2="188" y2="102" stroke="#3f6b60" stroke-width="2"/>
         <line id="swLever" x1="168" y1="102" x2="168" y2="80" stroke="#ffd27a" stroke-width="3.5" stroke-linecap="round"/>
-        <text x="191" y="122" text-anchor="middle" font-size="10.5" fill="#6f9488">电闸</text>
+        <text x="191" y="122" text-anchor="middle" font-size="14" fill="#a2c4b8">电闸</text>
       </g>
 
       <!-- ===== 电池仓（三槽串联） ===== -->
       <g>
-        <text x="244" y="56" font-size="12" font-weight="700" fill="#8fc0b0">电池仓 · 串联三槽</text>
         <rect x="238" y="62" width="146" height="94" rx="10" fill="#0c1d18" stroke="#6f9488" stroke-width="2"/>
-        <text x="311" y="150" text-anchor="middle" font-size="10.5" fill="#6f9488">门锁电源 · 额定 4.5V</text>
+        <text x="311" y="164" text-anchor="middle" font-size="14" fill="#a2c4b8">门锁电源 · 额定 4.5V</text>
       </g>
       <!-- 槽1 -->
       <g class="hot" data-act="slot1">
         <rect class="hit" x="244" y="66" width="44" height="76" fill="#ffffff" fill-opacity="0"/>
         <rect x="246" y="68" width="40" height="72" rx="6" fill="#16342c" stroke="#3f6b60" stroke-width="1.3"/>
-        <text x="266" y="134" text-anchor="middle" font-size="10.5" fill="#7fa396">槽 1</text>
+        <text x="266" y="134" text-anchor="middle" font-size="14" fill="#b0d0c4">槽 1</text>
       </g>
       <!-- 槽2 -->
       <g class="hot" data-act="slot2">
         <rect class="hit" x="290" y="66" width="44" height="76" fill="#ffffff" fill-opacity="0"/>
         <rect x="292" y="68" width="40" height="72" rx="6" fill="#16342c" stroke="#3f6b60" stroke-width="1.3"/>
-        <text x="312" y="134" text-anchor="middle" font-size="10.5" fill="#7fa396">槽 2</text>
+        <text x="312" y="134" text-anchor="middle" font-size="14" fill="#b0d0c4">槽 2</text>
       </g>
       <!-- 槽3 -->
       <g class="hot" data-act="slot3">
         <rect class="hit" x="336" y="66" width="44" height="76" fill="#ffffff" fill-opacity="0"/>
         <rect x="338" y="68" width="40" height="72" rx="6" fill="#16342c" stroke="#3f6b60" stroke-width="1.3"/>
-        <text x="358" y="134" text-anchor="middle" font-size="10.5" fill="#7fa396">槽 3</text>
+        <text x="358" y="134" text-anchor="middle" font-size="14" fill="#b0d0c4">槽 3</text>
       </g>
       <!-- 仓内电池（JS 控制显隐与方向） -->
       <g id="cellIn1" class="hot" data-act="cell1" style="display:none">
         <rect class="hit" x="254" y="74" width="24" height="58" fill="#ffffff" fill-opacity="0"/>
         <rect x="254" y="74" width="24" height="58" rx="4" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1"/>
-        <text id="cellP1" x="262" y="96" font-size="11" font-weight="700" fill="#e0982f">＋</text>
-        <text id="cellN1" x="270" y="120" font-size="11" font-weight="700" fill="#4a545b">−</text>
+        <text id="cellP1" x="262" y="96" font-size="14" font-weight="700" fill="#e0982f">＋</text>
+        <text id="cellN1" x="270" y="120" font-size="14" font-weight="700" fill="#4a545b">−</text>
       </g>
       <g id="cellIn2" class="hot" data-act="cell2" style="display:none">
         <rect class="hit" x="300" y="74" width="24" height="58" fill="#ffffff" fill-opacity="0"/>
         <rect x="300" y="74" width="24" height="58" rx="4" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1"/>
-        <text id="cellP2" x="308" y="96" font-size="11" font-weight="700" fill="#e0982f">＋</text>
-        <text id="cellN2" x="316" y="120" font-size="11" font-weight="700" fill="#4a545b">−</text>
+        <text id="cellP2" x="308" y="96" font-size="14" font-weight="700" fill="#e0982f">＋</text>
+        <text id="cellN2" x="316" y="120" font-size="14" font-weight="700" fill="#4a545b">−</text>
       </g>
       <g id="cellIn3" class="hot" data-act="cell3" style="display:none">
         <rect class="hit" x="346" y="74" width="24" height="58" fill="#ffffff" fill-opacity="0"/>
         <rect x="346" y="74" width="24" height="58" rx="4" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1"/>
-        <text id="cellP3" x="354" y="96" font-size="11" font-weight="700" fill="#e0982f">＋</text>
-        <text id="cellN3" x="362" y="120" font-size="11" font-weight="700" fill="#4a545b">−</text>
+        <text id="cellP3" x="354" y="96" font-size="14" font-weight="700" fill="#e0982f">＋</text>
+        <text id="cellN3" x="362" y="120" font-size="14" font-weight="700" fill="#4a545b">−</text>
       </g>
 
       <!-- ===== 检修台 · 备用电池 ===== -->
       <rect x="14" y="176" width="372" height="128" rx="8" fill="#1c3830" stroke="#2f5a4e" stroke-width="1.5"/>
-      <text x="26" y="194" font-size="13" fill="#8fc0b0" letter-spacing="1">检修台 · 备用电池</text>
+      <text x="26" y="194" font-size="16" fill="#b6e0d0" letter-spacing="1">检修台 · 备用电池</text>
 
       <!-- 甲 -->
       <g class="hot" data-act="batA">
         <rect class="hit" x="24" y="202" width="82" height="88" fill="#ffffff" fill-opacity="0"/>
         <rect x="28" y="216" width="74" height="34" rx="8" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1.2"/>
         <rect x="102" y="226" width="6" height="14" rx="2" fill="#c9d3d8"/>
-        <text id="batAP" x="88" y="238" font-size="11.5" font-weight="700" fill="#e0982f">＋</text>
-        <text id="batAN" x="38" y="238" font-size="11.5" font-weight="700" fill="#4a545b">−</text>
-        <text id="batAT" x="65" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">1.5V · 甲</text>
-        <text x="65" y="284" text-anchor="middle" font-size="10.5" fill="#7fa396">新电池</text>
+        <text id="batAP" x="88" y="238" font-size="14.5" font-weight="700" fill="#e0982f">＋</text>
+        <text id="batAN" x="38" y="238" font-size="14.5" font-weight="700" fill="#4a545b">−</text>
+        <text id="batAT" x="65" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#d8ecdf">1.5V · 甲</text>
+        <text x="65" y="296" text-anchor="middle" font-size="14" fill="#b0d0c4">新电池</text>
       </g>
       <!-- 乙 -->
       <g class="hot" data-act="batB">
         <rect class="hit" x="112" y="202" width="82" height="88" fill="#ffffff" fill-opacity="0"/>
         <rect x="116" y="216" width="74" height="34" rx="8" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1.2"/>
         <rect x="190" y="226" width="6" height="14" rx="2" fill="#c9d3d8"/>
-        <text id="batBP" x="176" y="238" font-size="11.5" font-weight="700" fill="#e0982f">＋</text>
-        <text id="batBN" x="126" y="238" font-size="11.5" font-weight="700" fill="#4a545b">−</text>
-        <text id="batBT" x="153" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">1.5V · 乙</text>
-        <text x="153" y="284" text-anchor="middle" font-size="10.5" fill="#7fa396">新电池</text>
+        <text id="batBP" x="176" y="238" font-size="14.5" font-weight="700" fill="#e0982f">＋</text>
+        <text id="batBN" x="126" y="238" font-size="14.5" font-weight="700" fill="#4a545b">−</text>
+        <text id="batBT" x="153" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#d8ecdf">1.5V · 乙</text>
+        <text x="153" y="296" text-anchor="middle" font-size="14" fill="#b0d0c4">新电池</text>
       </g>
       <!-- 丙 -->
       <g class="hot" data-act="batC">
         <rect class="hit" x="200" y="202" width="82" height="88" fill="#ffffff" fill-opacity="0"/>
         <rect x="204" y="216" width="74" height="34" rx="8" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1.2"/>
         <rect x="278" y="226" width="6" height="14" rx="2" fill="#c9d3d8"/>
-        <text id="batCP" x="264" y="238" font-size="11.5" font-weight="700" fill="#e0982f">＋</text>
-        <text id="batCN" x="214" y="238" font-size="11.5" font-weight="700" fill="#4a545b">−</text>
-        <text id="batCT" x="241" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">1.5V · 丙</text>
-        <text x="241" y="284" text-anchor="middle" font-size="10.5" fill="#7fa396">新电池</text>
+        <text id="batCP" x="264" y="238" font-size="14.5" font-weight="700" fill="#e0982f">＋</text>
+        <text id="batCN" x="214" y="238" font-size="14.5" font-weight="700" fill="#4a545b">−</text>
+        <text id="batCT" x="241" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#d8ecdf">1.5V · 丙</text>
+        <text x="241" y="296" text-anchor="middle" font-size="14" fill="#b0d0c4">新电池</text>
       </g>
       <!-- 没电旧电池 -->
       <g class="hot" data-act="batOld">
-        <rect class="hit" x="288" y="202" width="82" height="88" fill="#ffffff" fill-opacity="0"/>
+        <rect class="hit" x="288" y="202" width="82" height="96" fill="#ffffff" fill-opacity="0"/>
         <rect x="292" y="216" width="74" height="34" rx="8" fill="#4a5452" stroke="#3c443f" stroke-width="1.2"/>
         <rect x="366" y="226" width="6" height="14" rx="2" fill="#5f6a60"/>
         <path d="M300 222 L312 230 L306 240 L318 246" fill="none" stroke="#6f7a6c" stroke-width="1.4" opacity=".8"/>
-        <text x="329" y="238" text-anchor="middle" font-size="11" font-weight="700" fill="#8fa08e">0V</text>
-        <text id="batOT" x="329" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">旧 · 没电</text>
-        <text x="329" y="284" text-anchor="middle" font-size="10.5" fill="#7fa396">外壳都锈了</text>
+        <text x="329" y="238" text-anchor="middle" font-size="14" font-weight="700" fill="#8fa08e">0V</text>
+        <text id="batOT" x="329" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#d8ecdf">旧 · 没电</text>
+        <text x="329" y="291" text-anchor="middle" font-size="14" fill="#b0d0c4">外壳都锈了</text>
       </g>
 
       <!-- ===== 操作提示行 + 导线 ===== -->
-      <text x="18" y="314" font-size="11" fill="#8fc0b0">拿电池点空槽装上 · 点仓里电池转方向 · 点槽边拔出</text>
-      <text x="18" y="330" font-size="11" fill="#6f9488">串联要首尾相接：这节的＋贴那节的−</text>
+      <text x="18" y="316" font-size="14" fill="#b6e0d0">拿电池点空槽装上 · 点仓里电池转方向 · 点槽边拔出</text>
+      <text x="18" y="336" font-size="14" fill="#a2c4b8">串联要首尾相接：这节的＋贴那节的−</text>
       <path d="M40 112 L8 112 L8 352 L120 352 L120 396" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
       <path d="M384 106 L394 106 L394 352 L330 352 L330 396" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
       <path id="wireHot" d="M40 112 L8 112 L8 352 L120 352 L120 396 M384 106 L394 106 L394 352 L330 352 L330 396" fill="none" stroke="#ffd27a" stroke-width="2.2"/>
@@ -408,7 +407,7 @@ body{
         <g class="hot" data-act="rule">
           <rect class="hit" x="14" y="404" width="372" height="26" fill="#ffffff" fill-opacity="0"/>
           <rect x="16" y="406" width="368" height="22" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
-          <text x="200" y="422" text-anchor="middle" font-size="12" font-weight="700" fill="#6b3f26">凑够电压，推闩</text>
+          <text x="200" y="422" text-anchor="middle" font-size="15" font-weight="700" fill="#5a331e">凑够电压，推闩</text>
         </g>
 
         <!-- 电磁铁 + 门闩 -->
@@ -419,10 +418,10 @@ body{
           <line x1="60" y1="444" x2="60" y2="488" stroke="#3f6b60" stroke-width="2"/>
           <line x1="80" y1="444" x2="80" y2="488" stroke="#3f6b60" stroke-width="2"/>
           <line x1="100" y1="444" x2="100" y2="488" stroke="#3f6b60" stroke-width="2"/>
-          <text x="78" y="506" text-anchor="middle" font-size="10.5" fill="#7fa396">电磁铁 · 点它看看</text>
+          <text x="78" y="502" text-anchor="middle" font-size="14" fill="#b0d0c4">电磁铁 · 点它看看</text>
           <rect id="boltBar" x="142" y="456" width="52" height="18" rx="4" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1"/>
           <path d="M198 450 L212 456 L212 484 L198 490 Z" fill="#375a50" stroke="#6f9488" stroke-width="1.3"/>
-          <text x="205" y="506" text-anchor="middle" font-size="10.5" fill="#7fa396">锁钩</text>
+          <text x="205" y="506" text-anchor="middle" font-size="14" fill="#b0d0c4">锁钩</text>
         </g>
 
         <!-- 推闩 -->
@@ -430,10 +429,10 @@ body{
           <rect class="hit" x="276" y="452" width="108" height="56" fill="#ffffff" fill-opacity="0"/>
           <circle class="ping" id="pingLatch" cx="330" cy="480" r="28"/>
           <rect x="278" y="458" width="104" height="44" rx="8" fill="#375a50" stroke="#6f9488" stroke-width="1.6"/>
-          <text x="330" y="486" text-anchor="middle" font-size="12" font-weight="700" fill="#dff2ea">推门闩 ▶</text>
+          <text x="330" y="486" text-anchor="middle" font-size="15" font-weight="700" fill="#dff2ea">推门闩 ▶</text>
         </g>
-        <text x="180" y="526" text-anchor="middle" font-size="11" fill="#8fc0b0">一节 1.5V · 三节串一列正好 4.5V · 反着装会抵消</text>
-        <text x="180" y="544" text-anchor="middle" font-size="11" fill="#6f9488">快捷键：1 甲 2 乙 3 丙 4 旧电池 · P 电闸</text>
+        <text x="180" y="523" text-anchor="middle" font-size="14" fill="#b6e0d0">一节 1.5V · 三节串一列正好 4.5V · 反着装会抵消</text>
+        <text x="180" y="544" text-anchor="middle" font-size="14" fill="#a2c4b8">快捷键：1 甲 2 乙 3 丙 4 旧电池 · P 电闸</text>
       </g>
     </svg>
     <div id="flash"></div>
@@ -881,7 +880,7 @@ function openAlbum(){
     if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
       (isSecret ? '还没撞见的隐藏现象。换个法子试试——把电池反着装，或者把锈壳旧电池串进去。' : '还没撞见的现象。') + '</div></div>';
     return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
-      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
       '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
   }).join('');
   $('#album').innerHTML =
