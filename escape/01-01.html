@@ -177,6 +177,35 @@ body{
 #cardWrap{z-index:55}
 .cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
 
+/* ---------- 擦锈小游戏 ---------- */
+#stage.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+#fizz{opacity:0;pointer-events:none}
+#scene.scrubbing #fizz{opacity:1}
+.fb{fill:#eaf7f0;opacity:0}
+#scene.scrubbing .fb{animation:fizzb .9s linear infinite}
+#scene.scrubbing .fb:nth-of-type(2){animation-delay:.14s}
+#scene.scrubbing .fb:nth-of-type(3){animation-delay:.3s}
+#scene.scrubbing .fb:nth-of-type(4){animation-delay:.46s}
+#scene.scrubbing .fb:nth-of-type(5){animation-delay:.62s}
+#scene.scrubbing .fb:nth-of-type(6){animation-delay:.78s}
+#scene.scrubbing .rust{transition:opacity .12s ease}
+@keyframes fizzb{0%{transform:translateY(0);opacity:.85}100%{transform:translateY(-26px);opacity:0}}
+
+/* ---------- 成就徽章 + 可折叠知识 ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:13px;color:#8fb0a4}
+.badge span{font-size:11px;color:#5f8377;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:10px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#5f8377}
+.more{margin:6px 0 0}
+.more summary{font-size:12px;color:#7fa396;cursor:pointer}
+.more[open] summary{color:#9fd8c5}
+.more .feq{margin-top:4px}
+
 /* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
 @media (min-width:760px){
   body{align-items:center;background:#04100c}
@@ -326,9 +355,9 @@ body{
         <circle cx="250" cy="86" r="3" fill="#c1543f"/>
         <circle cx="366" cy="86" r="3" fill="#c1543f"/>
         <text x="308" y="99" text-anchor="middle" font-size="13" font-weight="700" fill="#5a5138">领用登记</text>
-        <text x="248" y="113" font-size="13" fill="#4a4433">本周领用：稀盐酸</text>
-        <text x="248" y="126" font-size="13" fill="#4a4433">氢氧化钠溶液、蒸馏水</text>
-        <text x="248" y="139" font-size="12" fill="#8a7d5a">（标签泡烂了，老张没补）</text>
+        <text x="248" y="113" font-size="13" fill="#4a4433">本周领用：三样——</text>
+        <text x="248" y="126" font-size="13" fill="#4a4433">一样咬铁，一样烫手，一样没脾气</text>
+        <text x="248" y="139" font-size="12" fill="#8a7d5a">（标签烂了，老张的锅）</text>
       </g>
 
       <rect x="254" y="140" width="134" height="232" rx="5" fill="#213c35" stroke="#2f554b" stroke-width="2"/>
@@ -355,7 +384,15 @@ body{
           <ellipse cx="310" cy="264" rx="6" ry="4" fill="#c9783d" opacity=".8"/>
           <path d="M276 292 q2 10 -2 16" stroke="#a05726" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
         </g>
-        <text x="282" y="324" text-anchor="middle" font-size="13" fill="#d19a63">锈死的铁栓</text>
+        <g id="fizz">
+          <circle class="fb" cx="262" cy="288" r="3"/>
+          <circle class="fb" cx="276" cy="284" r="2.4"/>
+          <circle class="fb" cx="290" cy="289" r="3.2"/>
+          <circle class="fb" cx="302" cy="283" r="2.6"/>
+          <circle class="fb" cx="268" cy="280" r="2"/>
+          <circle class="fb" cx="296" cy="279" r="2.2"/>
+        </g>
+        <text id="scrubTxt" x="282" y="324" text-anchor="middle" font-size="13" fill="#d19a63">锈死的铁栓</text>
       </g>
 
       <g class="hot" data-act="lab">
@@ -464,7 +501,7 @@ body{
       <div class="ctitle">试剂库 · 除锈</div>
       <p class="story">你在废弃化工厂的试剂库里醒来。日光灯忽明忽暗，唯一的铁门被一根锈死的铁栓卡住，怎么掰都掰不动。</p>
       <p class="story">货架上还摆着三瓶标签泡烂的试剂，实验台落了一层灰。<br>想办法，让门开。</p>
-      <div class="tip">💡 点房间里发亮的东西，把试剂拿到实验台倒一倒，看看会发生什么。倒错了也没关系。</div>
+      <div class="tip">💡 发亮的都能点：拿瓶子、倒一倒、等一等、擦一擦。倒错了也没关系。</div>
       <button class="btn primary big" id="btnStart">开始探索</button>
       <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
     </div>
@@ -504,24 +541,36 @@ var state = {
   solved: false,
   armedH2: false,
   rustTimer: null,
+  needScrub: false,
+  scrub: 0,
   t0: 0,
   tEnd: 0
 };
 
 var SLOT_KEYS = ['p1','p2','p3'];
+
+/* 成就雏形（全局系统 v0，后续抽成成就墙页） */
+var ACH = {
+  swift:  {name:'手比脑子快', desc:'90 秒内让门开'},
+  clean:  {name:'一气呵成',   desc:'倒错 1 次以内收齐全现象'},
+  full:   {name:'火眼金睛',   desc:'一局收齐全部现象'},
+  streak: {name:'连中三局',   desc:'连续 3 局收齐全部现象'}
+};
+var STREAK_KEY = 'streak'; /* 存在存档里：连续全收集局数 */
+
 var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
 
 /* 隐藏彩蛋：不写在提示里，靠乱试 / 乱等撞见 */
 var SECRETS = {
   x1: {
     title: '水也会“咬”铁',
-    text: '铁钉在水里泡着，泡着泡着，钉身和杯底慢慢泛出红褐色的锈点——水有了，氧气也有了，铁就被慢慢“咬”锈了。（现实里这一步要好几天。）',
-    eq: ['铁 + O₂ + H₂O → 铁锈（缓慢氧化）']
+    text: '泡着泡着，钉身泛出红褐色的锈点——水有了、氧气有了，铁就被慢慢“咬”锈了。',
+    eq: ['铁 + O₂ + H₂O → 铁锈（缓慢氧化）', '（现实里这一步要好几天，游戏里快进。）']
   },
   x2: {
     title: '会跑的气泡',
-    text: '手指一碰杯壁，气泡蹿得更欢了——那是氢气。铁和稀盐酸换出来的，比空气轻得多；划根火柴靠过去会“噗”地一声。所以别在实验台边上玩火。',
-    eq: ['Fe + 2HCl → FeCl₂ + H₂↑', '（氢气可燃，密度比空气小）']
+    text: '手指一碰杯壁，气泡蹿得更欢了——那是氢气，比空气轻，凑近火苗会“噗”地一声。',
+    eq: ['Fe + 2HCl → FeCl₂ + H₂↑', '（所以别在实验台边上玩火。）']
   }
 };
 
@@ -529,7 +578,7 @@ var SECRETS = {
 var LABEL = {
   H: {
     name: 'Cl',
-    desc: '瓶身的标签被水汽泡得只剩右半边，残字还能认出「Cl」——前面那截已经烂没了。瓶里是浑浊的液体，看不出是什么。',
+    desc: '标签只剩右半截，残字「Cl」。瓶里是浑浊的液体。',
     parts:
       '<path d="M-3 -11 Q4 -12 10 -8 L8 -3 L12 1 L10 6 L12 10 Q4 12 -2 7 L0 2 L-5 -1 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
       '<path d="M-5 -1 L0 2 L-2 7 L-6 3 Z" fill="#c2ab6c"/>' +
@@ -539,7 +588,7 @@ var LABEL = {
   },
   N: {
     name: 'N…OH',
-    desc: '标签中间被腐蚀穿了一个小洞，两头只剩「N」和「OH」，中间那个字母偏偏不见了。瓶里是浑浊的液体，看不出是什么。',
+    desc: '标签中间穿了个洞，两头剩「N」和「OH」。浑浊的液体。',
     parts:
       '<path d="M-13 -8 Q-5 -10 1 -8 Q8 -10 13 -6 L12 0 L13 6 Q6 9 0 7 Q-7 10 -13 7 L-11 0 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
       '<ellipse cx="-0.8" cy="0.3" rx="2.2" ry="3" fill="#1d3b33"/>' +
@@ -550,7 +599,7 @@ var LABEL = {
   },
   W: {
     name: 'H O',
-    desc: '标签断成了两截，一头只剩个「H」，一头只剩个「O」，中间缺的那块啥也没剩下。瓶里是清亮的液体。',
+    desc: '标签断成两截，一头剩「H」一头剩「O」。清亮的液体。',
     parts:
       '<path d="M-12 -7 Q-7 -9 -3 -7 L-4 0 L-2 5 Q-7 9 -12 7 L-10 0 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
       '<path d="M3 -8 Q8 -9 12 -6 L11 0 L12 6 Q7 9 3 7 L5 1 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
@@ -599,6 +648,7 @@ function beep(kind){
     o.connect(g); g.connect(ac.destination);
     var dur = 0.09;
     if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(340, t); o.frequency.exponentialRampToValueAtTime(235, t+0.12); dur = 0.15; }
+    else if (kind === 'scrub'){ o.type='triangle'; o.frequency.setValueAtTime(180 + Math.random()*60, t); o.frequency.exponentialRampToValueAtTime(120, t+0.08); dur = 0.1; }
     else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
     else if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
     else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
@@ -706,8 +756,8 @@ function openBoardSheet(){
   var p = $('#pingBoard'); if (p) p.classList.add('off');
   openSheet(
     '<div class="sheetTitle">本周领用登记</div>' +
-    '<div class="paper">本周领用试剂：<br><b>稀盐酸 · 氢氧化钠溶液 · 蒸馏水</b><br>各一瓶，已放上货架。</div>' +
-    '<p class="shentxt">标签全被水汽腐蚀得只剩几个残字了，分不清哪瓶是哪瓶……</p>' +
+    '<div class="paper">本周领用试剂：<br><b>一样咬铁 · 一样烫手 · 一样没脾气</b><br>——三样，各一瓶，已放上货架。</div>' +
+    '<p class="shentxt">残字和登记对对看：哪瓶咬铁？哪瓶没脾气？</p>' +
     '<p class="sheetnote">登记板角落有行小字：安全员 老张（周二下午提前下班）。</p>' +
     '<button class="btn primary wide" data-close>记下了</button>'
   );
@@ -761,8 +811,14 @@ function pourOnDoor(k, btn){
   state.attempts++;
   renderLab();
   if (state.slots[k] === 'H'){
-    beep('unlock');
-    doorSuccess();
+    beep('pour');
+    /* 对的酸也讲究火候：锈先嘶嘶冒泡，再由玩家亲手擦掉——高潮交给手 */
+    state.needScrub = true;
+    state.scrub = 0;
+    closeAllWraps();
+    $('#scene').classList.add('scrubbing');
+    var pd = $('#pingDoor'); if (pd) pd.classList.remove('off');
+    showToast('嘶——锈在起泡了！快点铁栓，把它擦掉！', 3000);
     return;
   }
   beep('pour');
@@ -774,14 +830,45 @@ function pourOnDoor(k, btn){
   }
   if (btn) btn.disabled = true;
 }
+var SCRUB_STEPS = 6;
+function scrubTick(){
+  if (!state.needScrub || state.solved) return;
+  state.scrub++;
+  var stage = $('#stage');
+  if (stage){ stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
+  var rust = document.querySelector('#scene .rust');
+  if (rust) rust.style.opacity = String(Math.max(0, 1 - state.scrub / SCRUB_STEPS));
+  var t = $('#scrubTxt');
+  if (t) t.textContent = '嘶嘶…擦 ' + state.scrub + '/' + SCRUB_STEPS;
+  if (state.scrub >= SCRUB_STEPS){
+    state.needScrub = false;
+    $('#scene').classList.remove('scrubbing');
+    beep('unlock');
+    doorSuccess();
+  } else {
+    beep('scrub');
+  }
+}
 function doorSuccess(){
   state.solved = true;
+  state.needScrub = false;
   state.tEnd = Date.now();
   try{
     var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
     p.cleared = p.cleared || {};
+    p.ach = p.ach || {};
     var sp = statsSnapshot();
     p.cleared['01-01'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    /* 成就雏形：本局判定 + 连击 */
+    var earned = [];
+    if (sp.secs <= 90) earned.push('swift');
+    if (state.attempts <= 5) earned.push('clean');
+    var total = DISCOVERY_ORDER.length;
+    if (state.found.length >= total) earned.push('full');
+    p.streak = (state.found.length >= total) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: '01-01', at: Date.now()}; });
     localStorage.setItem('chem_escape_v1', JSON.stringify(p));
   }catch(e){}
   closeAllWraps();
@@ -837,25 +924,25 @@ function reactionFor(keys){
   var table = {
     'H+nail': {
       id: 'd1', title: '锈，没了',
-      text: '铁锈一点点褪掉，溶液变成黄色，钉身还咕嘟咕嘟冒小气泡——原来「Cl」瓶里是稀盐酸！',
+      text: '锈像糖渣一样褪掉，溶液泛黄、钉身咕嘟咕嘟冒泡——「Cl」瓶是稀盐酸！',
       eq: ['Fe₂O₃ + 6HCl → 2FeCl₃ + 3H₂O', 'Fe + 2HCl → FeCl₂ + H₂↑'],
       liquid: '#c98f2e', bubbles: true
     },
     'H+N': {
       id: 'd2', title: '温热的烧杯',
-      text: '两瓶倒在一起，看着没什么变化，烧杯壁却微微发烫——酸遇上了碱，中和了。原来「N…OH」瓶里是氢氧化钠溶液。',
+      text: '两瓶倒一起看着没事，杯壁却微微发烫——「N…OH」是氢氧化钠，酸碱中和放热。',
       eq: ['HCl + NaOH → NaCl + H₂O（放热）'],
       liquid: '#9fd6c8', heat: true
     },
     'N+nail': {
       id: 'd3', title: '纹丝不动',
-      text: '「N…OH」瓶的液体泡着铁钉，等了半天：锈还是锈，钉还是钉。碱拿铁锈没办法。',
+      text: '碱泡着铁钉等了半天：锈还是锈。碱拿铁锈没办法。',
       eq: ['（不发生反应）'],
       liquid: '#5f9a8c'
     },
     'W+nail': {
       id: 'd4', title: '还是老样子',
-      text: '「H O」瓶倒进去，铁钉安安静静，连个泡都没有。水溶不掉铁锈。',
+      text: '「H O」倒进去连个泡都没有——水溶不掉铁锈。',
       eq: ['（不溶解）'],
       liquid: '#7fb0c2'
     },
@@ -973,6 +1060,11 @@ function openLab(){
 }
 
 /* ---------- album ---------- */
+function detailHtml(f){
+  if (!f.eq || !f.eq.length) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' +
+    f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</details>';
+}
 function openAlbum(){
   var total = DISCOVERY_ORDER.length;
   var cards = DISCOVERY_ORDER.map(function(id){
@@ -982,8 +1074,7 @@ function openAlbum(){
       (isSecret ? '还没被撞见的隐藏现象。乱试、乱等，也许会有。' : '还没在实验台里撞见的组合。') + '</div></div>';
     return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
       (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
-      '</div><div class="ftext">' + f.text + '</div>' +
-      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+      '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
   }).join('');
   $('#album').innerHTML =
     '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
@@ -992,6 +1083,12 @@ function openAlbum(){
 }
 
 /* ---------- end ---------- */
+function achStore(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}');
+    return p.ach || {};
+  }catch(e){ return {}; }
+}
 function statsSnapshot(){
   var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
   var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
@@ -1009,8 +1106,7 @@ function showEnd(){
   if (n){
     findHtml = state.found.map(function(f){
       var secret = f.id.charAt(0) === 'x';
-      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
-        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
     }).join('');
   } else {
     findHtml = '<div class="find locked"><div class="ftext">一个现象都没看就跑了？下次先去实验台倒一倒。</div></div>';
@@ -1026,6 +1122,12 @@ function showEnd(){
       '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
     '</div>' +
     '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + Object.keys(ACH).map(function(id){
+      var a = ACH[id];
+      var on = !!achStore()[id];
+      var isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+      return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name + (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+    }).join('') + '</div>' +
     '<div class="endlist">' + findHtml + '</div>' +
     '<a class="btn primary big" href="01-02.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：试剂库 · 焰色 →</a>' +
     '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
@@ -1149,6 +1251,8 @@ function restart(){
   shuffleSlots();
   clearTimeout(state.rustTimer);
   state.armedH2 = false;
+  state.needScrub = false;
+  state.scrub = 0;
   state.taken = {p1:false, p2:false, p3:false, nail:false};
   state.readBoard = false;
   state.beaker = []; state.beakerLocked = false;
@@ -1160,6 +1264,11 @@ function restart(){
   $('#nailSpot').classList.remove('off');
   $$('.ping').forEach(function(p){ p.classList.remove('off'); });
   $('#scene').classList.remove('solved');
+  $('#scene').classList.remove('scrubbing');
+  var rust = document.querySelector('#scene .rust');
+  if (rust) rust.style.opacity = '';
+  var st2 = $('#scrubTxt');
+  if (st2) st2.textContent = '锈死的铁栓';
   $('#flash').classList.remove('on');
 
   var svg = $('#lab .beakerSvg');
@@ -1191,7 +1300,10 @@ $('#scene').addEventListener('click', function(e){
   else if (act === 'board') openBoardSheet();
   else if (act === 'poster') openPosterSheet();
   else if (act === 'cloth') openClothSheet();
-  else if (act === 'door') openDoorSheet();
+  else if (act === 'door'){
+    if (state.needScrub && !state.solved){ scrubTick(); }
+    else openDoorSheet();
+  }
   else if (act === 'lab') openLab();
 });
 $('#btnLab').addEventListener('click', function(){ beep('tap'); openLab(); });
