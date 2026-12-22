@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>配电间 · 电池串联 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 电源灯 */
+#powerLamp{fill:#263f38;transition:fill .4s}
+#scene.powered #powerLamp{fill:#7fe0a8;filter:drop-shadow(0 0 6px rgba(127,224,168,.85))}
+/* 电闸拨杆 */
+#swLever{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+#scene.powered #swLever{transform:rotate(-34deg)}
+/* 通电导线 */
+#wireHot{opacity:0;transition:opacity .5s}
+#scene.powered #wireHot{opacity:1}
+/* 表针 */
+#needle{transform-origin:90px 118px;transition:transform .7s cubic-bezier(.3,1.4,.4,1)}
+/* 电磁铁 */
+#magCoil{transition:all .4s}
+#scene.magon #magCoil{fill:#7fe0a8;filter:drop-shadow(0 0 7px rgba(127,224,168,.8))}
+#boltBar{transition:transform .6s cubic-bezier(.2,.8,.3,1);transform-box:fill-box}
+#scene.magon #boltBar{transform:translateX(34px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tool{
+  flex:1;min-width:72px;border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;border-radius:12px;
+  padding:9px 6px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;
+  transition:transform .08s,border-color .15s,background .15s;touch-action:manipulation;
+}
+.tool:active{transform:scale(.97)}
+.tool.sel{border-color:#f2b34a;background:#2b3d26;color:#ffe0a3;box-shadow:0 0 0 1px rgba(242,179,74,.4)}
+.bag{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
+.baglabel{font-size:11px;color:#7fa396;letter-spacing:1px;flex:none}
+.chip{font-size:11.5px;color:#8fb0a4;background:#122a24;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.chip.on{color:#ffe0a3;border-color:#f2b34a;background:#2b2b1a}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:12px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .tools{flex-direction:column}
+  #bar .tools .tool{min-width:0}
+  #bar .actions{flex-direction:column}
+  .bag{min-height:88px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .tool:hover{border-color:#3f7a69}
+  .tool.sel:hover{border-color:#f2b34a}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 配电间 P8</div>
+        <div class="h2" id="hudSub">电池串联 · 电压叠上去</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="墙上装着三槽电池仓和大电压表，检修台上摆着四块备用电池。门锁电磁铁要 4.5 伏：三块 1.5 伏电池首尾相接串进仓里，合闸后表针进绿区，电磁铁把门闩吸住">
+      <defs>
+        <linearGradient id="doorG8" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#335349"/>
+          <stop offset="1" stop-color="#1a3029"/>
+        </linearGradient>
+        <radialGradient id="behindG8" cx="50%" cy="50%" r="60%">
+          <stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="cellG8" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#8a959b"/>
+          <stop offset=".5" stop-color="#b8c2c6"/>
+          <stop offset="1" stop-color="#7a858b"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 门后透光 -->
+      <rect x="0" y="340" width="400" height="220" fill="#f4e3b0"/>
+      <ellipse id="doorLight" cx="200" cy="450" rx="190" ry="120" fill="url(#behindG8)"/>
+
+      <!-- ===== 老张字条 ===== -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="12" y="6" width="376" height="40" fill="#ffffff" fill-opacity="0"/>
+        <rect x="14" y="8" width="372" height="36" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+        <text x="200" y="23" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配电间 P8</text>
+        <text x="200" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b3f26">门锁要 4.5 伏——一节电池才 1.5，怎么办？</text>
+      </g>
+
+      <!-- ===== 电压表 ===== -->
+      <g class="hot" data-act="meter">
+        <rect class="hit" x="36" y="52" width="106" height="112" fill="#ffffff" fill-opacity="0"/>
+        <text x="18" y="56" font-size="13" fill="#8fc0b0" letter-spacing="1">电压表</text>
+        <circle cx="90" cy="112" r="50" fill="#0c1d18" stroke="#3f6b60" stroke-width="2"/>
+        <!-- 刻度弧 -->
+        <path d="M 61.3 76.4 A 50 50 0 0 1 118.7 76.4" fill="none" stroke="#3f6b60" stroke-width="2"/>
+        <!-- 绿区（4.2~4.8V） -->
+        <path d="M 105.8 67.2 A 50 50 0 0 1 116.6 88.5" fill="none" stroke="#5fce8f" stroke-width="7" opacity=".85"/>
+        <!-- 刻度线 0/1.5/3/4.5/6 -->
+        <line x1="62.2" y1="147.8" x2="68.4" y2="143.1" stroke="#8fb0a4" stroke-width="1.8"/>
+        <line x1="76.4" y1="160.8" x2="79.6" y2="153.4" stroke="#8fb0a4" stroke-width="1.8"/>
+        <line x1="90" y1="164" x2="90" y2="156" stroke="#8fb0a4" stroke-width="1.8"/>
+        <line x1="103.6" y1="160.8" x2="100.4" y2="153.4" stroke="#8fb0a4" stroke-width="1.8"/>
+        <line x1="117.8" y1="147.8" x2="111.6" y2="143.1" stroke="#8fb0a4" stroke-width="1.8"/>
+        <text x="58" y="162" font-size="10.5" fill="#7fa396">0</text>
+        <text x="124" y="162" font-size="10.5" fill="#7fa396">6V</text>
+        <text x="90" y="88" text-anchor="middle" font-size="10.5" fill="#5fce8f" font-weight="700">4.5 绿区</text>
+        <!-- 指针 -->
+        <line id="needle" x1="90" y1="118" x2="90" y2="74" stroke="#ffd27a" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="90" cy="118" r="5" fill="#ffd27a"/>
+        <text id="txtVolt" x="90" y="140" text-anchor="middle" font-size="12" font-weight="700" fill="#ffe0a3">0.0 V</text>
+      </g>
+
+      <!-- ===== 电源 + 电闸 ===== -->
+      <g class="hot" data-act="power">
+        <rect class="hit" x="150" y="52" width="82" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect x="152" y="54" width="78" height="40" rx="6" fill="#0c1d18" stroke="#3f6b60" stroke-width="1.4"/>
+        <text x="191" y="70" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8fb0a4">DC 电源</text>
+        <circle id="powerLamp" cx="168" cy="82" r="5" stroke="#3f6b60" stroke-width="1.2"/>
+        <text x="212" y="86" font-size="10.5" fill="#6f9488">通电</text>
+        <line x1="164" y1="102" x2="188" y2="102" stroke="#3f6b60" stroke-width="2"/>
+        <line id="swLever" x1="168" y1="102" x2="168" y2="80" stroke="#ffd27a" stroke-width="3.5" stroke-linecap="round"/>
+        <text x="191" y="122" text-anchor="middle" font-size="10.5" fill="#6f9488">电闸</text>
+      </g>
+
+      <!-- ===== 电池仓（三槽串联） ===== -->
+      <g>
+        <text x="244" y="56" font-size="12" font-weight="700" fill="#8fc0b0">电池仓 · 串联三槽</text>
+        <rect x="238" y="62" width="146" height="94" rx="10" fill="#0c1d18" stroke="#6f9488" stroke-width="2"/>
+        <text x="311" y="150" text-anchor="middle" font-size="10.5" fill="#6f9488">门锁电源 · 额定 4.5V</text>
+      </g>
+      <!-- 槽1 -->
+      <g class="hot" data-act="slot1">
+        <rect class="hit" x="244" y="66" width="44" height="76" fill="#ffffff" fill-opacity="0"/>
+        <rect x="246" y="68" width="40" height="72" rx="6" fill="#16342c" stroke="#3f6b60" stroke-width="1.3"/>
+        <text x="266" y="134" text-anchor="middle" font-size="10.5" fill="#7fa396">槽 1</text>
+      </g>
+      <!-- 槽2 -->
+      <g class="hot" data-act="slot2">
+        <rect class="hit" x="290" y="66" width="44" height="76" fill="#ffffff" fill-opacity="0"/>
+        <rect x="292" y="68" width="40" height="72" rx="6" fill="#16342c" stroke="#3f6b60" stroke-width="1.3"/>
+        <text x="312" y="134" text-anchor="middle" font-size="10.5" fill="#7fa396">槽 2</text>
+      </g>
+      <!-- 槽3 -->
+      <g class="hot" data-act="slot3">
+        <rect class="hit" x="336" y="66" width="44" height="76" fill="#ffffff" fill-opacity="0"/>
+        <rect x="338" y="68" width="40" height="72" rx="6" fill="#16342c" stroke="#3f6b60" stroke-width="1.3"/>
+        <text x="358" y="134" text-anchor="middle" font-size="10.5" fill="#7fa396">槽 3</text>
+      </g>
+      <!-- 仓内电池（JS 控制显隐与方向） -->
+      <g id="cellIn1" class="hot" data-act="cell1" style="display:none">
+        <rect class="hit" x="254" y="74" width="24" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect x="254" y="74" width="24" height="58" rx="4" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1"/>
+        <text id="cellP1" x="262" y="96" font-size="11" font-weight="700" fill="#e0982f">＋</text>
+        <text id="cellN1" x="270" y="120" font-size="11" font-weight="700" fill="#4a545b">−</text>
+      </g>
+      <g id="cellIn2" class="hot" data-act="cell2" style="display:none">
+        <rect class="hit" x="300" y="74" width="24" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect x="300" y="74" width="24" height="58" rx="4" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1"/>
+        <text id="cellP2" x="308" y="96" font-size="11" font-weight="700" fill="#e0982f">＋</text>
+        <text id="cellN2" x="316" y="120" font-size="11" font-weight="700" fill="#4a545b">−</text>
+      </g>
+      <g id="cellIn3" class="hot" data-act="cell3" style="display:none">
+        <rect class="hit" x="346" y="74" width="24" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect x="346" y="74" width="24" height="58" rx="4" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1"/>
+        <text id="cellP3" x="354" y="96" font-size="11" font-weight="700" fill="#e0982f">＋</text>
+        <text id="cellN3" x="362" y="120" font-size="11" font-weight="700" fill="#4a545b">−</text>
+      </g>
+
+      <!-- ===== 检修台 · 备用电池 ===== -->
+      <rect x="14" y="176" width="372" height="128" rx="8" fill="#1c3830" stroke="#2f5a4e" stroke-width="1.5"/>
+      <text x="26" y="194" font-size="13" fill="#8fc0b0" letter-spacing="1">检修台 · 备用电池</text>
+
+      <!-- 甲 -->
+      <g class="hot" data-act="batA">
+        <rect class="hit" x="24" y="202" width="82" height="88" fill="#ffffff" fill-opacity="0"/>
+        <rect x="28" y="216" width="74" height="34" rx="8" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1.2"/>
+        <rect x="102" y="226" width="6" height="14" rx="2" fill="#c9d3d8"/>
+        <text id="batAP" x="88" y="238" font-size="11.5" font-weight="700" fill="#e0982f">＋</text>
+        <text id="batAN" x="38" y="238" font-size="11.5" font-weight="700" fill="#4a545b">−</text>
+        <text id="batAT" x="65" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">1.5V · 甲</text>
+        <text x="65" y="284" text-anchor="middle" font-size="10.5" fill="#7fa396">新电池</text>
+      </g>
+      <!-- 乙 -->
+      <g class="hot" data-act="batB">
+        <rect class="hit" x="112" y="202" width="82" height="88" fill="#ffffff" fill-opacity="0"/>
+        <rect x="116" y="216" width="74" height="34" rx="8" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1.2"/>
+        <rect x="190" y="226" width="6" height="14" rx="2" fill="#c9d3d8"/>
+        <text id="batBP" x="176" y="238" font-size="11.5" font-weight="700" fill="#e0982f">＋</text>
+        <text id="batBN" x="126" y="238" font-size="11.5" font-weight="700" fill="#4a545b">−</text>
+        <text id="batBT" x="153" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">1.5V · 乙</text>
+        <text x="153" y="284" text-anchor="middle" font-size="10.5" fill="#7fa396">新电池</text>
+      </g>
+      <!-- 丙 -->
+      <g class="hot" data-act="batC">
+        <rect class="hit" x="200" y="202" width="82" height="88" fill="#ffffff" fill-opacity="0"/>
+        <rect x="204" y="216" width="74" height="34" rx="8" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1.2"/>
+        <rect x="278" y="226" width="6" height="14" rx="2" fill="#c9d3d8"/>
+        <text id="batCP" x="264" y="238" font-size="11.5" font-weight="700" fill="#e0982f">＋</text>
+        <text id="batCN" x="214" y="238" font-size="11.5" font-weight="700" fill="#4a545b">−</text>
+        <text id="batCT" x="241" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">1.5V · 丙</text>
+        <text x="241" y="284" text-anchor="middle" font-size="10.5" fill="#7fa396">新电池</text>
+      </g>
+      <!-- 没电旧电池 -->
+      <g class="hot" data-act="batOld">
+        <rect class="hit" x="288" y="202" width="82" height="88" fill="#ffffff" fill-opacity="0"/>
+        <rect x="292" y="216" width="74" height="34" rx="8" fill="#4a5452" stroke="#3c443f" stroke-width="1.2"/>
+        <rect x="366" y="226" width="6" height="14" rx="2" fill="#5f6a60"/>
+        <path d="M300 222 L312 230 L306 240 L318 246" fill="none" stroke="#6f7a6c" stroke-width="1.4" opacity=".8"/>
+        <text x="329" y="238" text-anchor="middle" font-size="11" font-weight="700" fill="#8fa08e">0V</text>
+        <text id="batOT" x="329" y="270" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">旧 · 没电</text>
+        <text x="329" y="284" text-anchor="middle" font-size="10.5" fill="#7fa396">外壳都锈了</text>
+      </g>
+
+      <!-- ===== 操作提示行 + 导线 ===== -->
+      <text x="18" y="314" font-size="11" fill="#8fc0b0">拿电池点空槽装上 · 点仓里电池转方向 · 点槽边拔出</text>
+      <text x="18" y="330" font-size="11" fill="#6f9488">串联要首尾相接：这节的＋贴那节的−</text>
+      <path d="M40 112 L8 112 L8 352 L120 352 L120 396" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path d="M384 106 L394 106 L394 352 L330 352 L330 396" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path id="wireHot" d="M40 112 L8 112 L8 352 L120 352 L120 396 M384 106 L394 106 L394 352 L330 352 L330 396" fill="none" stroke="#ffd27a" stroke-width="2.2"/>
+
+      <!-- ===== 门：电磁铁 + 门闩 + 推闩 ===== -->
+      <g id="doorPanel">
+        <rect x="0" y="396" width="400" height="164" fill="url(#doorG8)"/>
+        <line x1="0" y1="396" x2="400" y2="396" stroke="#2c4f46" stroke-width="2"/>
+
+        <!-- 操作提示牌 -->
+        <g class="hot" data-act="rule">
+          <rect class="hit" x="14" y="404" width="372" height="26" fill="#ffffff" fill-opacity="0"/>
+          <rect x="16" y="406" width="368" height="22" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+          <text x="200" y="422" text-anchor="middle" font-size="12" font-weight="700" fill="#6b3f26">凑够 4.5V → 合闸 → 表针进绿区 → 推闩</text>
+        </g>
+
+        <!-- 电磁铁 + 门闩 -->
+        <g class="hot" data-act="mag">
+          <rect class="hit" x="14" y="438" width="216" height="76" fill="#ffffff" fill-opacity="0"/>
+          <rect id="magCoil" x="18" y="444" width="120" height="44" rx="8" fill="#22423a" stroke="#3f6b60" stroke-width="1.5"/>
+          <line x1="40" y1="444" x2="40" y2="488" stroke="#3f6b60" stroke-width="2"/>
+          <line x1="60" y1="444" x2="60" y2="488" stroke="#3f6b60" stroke-width="2"/>
+          <line x1="80" y1="444" x2="80" y2="488" stroke="#3f6b60" stroke-width="2"/>
+          <line x1="100" y1="444" x2="100" y2="488" stroke="#3f6b60" stroke-width="2"/>
+          <text x="78" y="506" text-anchor="middle" font-size="10.5" fill="#7fa396">电磁铁 · 点它看看</text>
+          <rect id="boltBar" x="142" y="456" width="52" height="18" rx="4" fill="url(#cellG8)" stroke="#5a646b" stroke-width="1"/>
+          <path d="M198 450 L212 456 L212 484 L198 490 Z" fill="#375a50" stroke="#6f9488" stroke-width="1.3"/>
+          <text x="205" y="506" text-anchor="middle" font-size="10.5" fill="#7fa396">锁钩</text>
+        </g>
+
+        <!-- 推闩 -->
+        <g class="hot" data-act="latch">
+          <rect class="hit" x="276" y="452" width="108" height="56" fill="#ffffff" fill-opacity="0"/>
+          <circle class="ping" id="pingLatch" cx="330" cy="480" r="28"/>
+          <rect x="278" y="458" width="104" height="44" rx="8" fill="#375a50" stroke="#6f9488" stroke-width="1.6"/>
+          <text x="330" y="486" text-anchor="middle" font-size="12" font-weight="700" fill="#dff2ea">推门闩 ▶</text>
+        </g>
+        <text x="180" y="526" text-anchor="middle" font-size="11" fill="#8fc0b0">一节 1.5V · 三节串一列正好 4.5V · 反着装会抵消</text>
+        <text x="180" y="544" text-anchor="middle" font-size="11" fill="#6f9488">快捷键：1 甲 2 乙 3 丙 4 旧电池 · P 电闸</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="tools">
+      <button class="tool" data-tool="batA">🔋 1.5V · 甲</button>
+      <button class="tool" data-tool="batB">🔋 1.5V · 乙</button>
+      <button class="tool" data-tool="batC">🔋 1.5V · 丙</button>
+      <button class="tool" data-tool="batOld">⬛ 旧 · 没电</button>
+    </div>
+    <div class="actions">
+      <button id="btnRinse" class="btn">🔄 全部取回</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">02 车间 · 第 8 门</div>
+      <div class="ctitle">配电间 · 电池串联</div>
+      <p class="story">这门锁不吃纸计不吃蛮力——锁壳铭牌上印着 <b style="color:#ffe0a3">DC 4.5V</b>。检修台上摆着四块备用电池，墙上是个三槽电池仓，仓边一块大电压表。老张的字条塞在表盘后面：<b style="color:#ffe0a3">「一节电池才 1.5 伏，推不动这个电磁铁。把它们<b>排成一列</b>，电压叠上去——注意正负极，装反了它们会打架。」</b></p>
+      <div class="tip">💡 拿电池点空槽装上；装错了点仓里的电池能<b>转方向</b>，点槽边能拔出来。表针进了绿区，电磁铁才会咬住门闩。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实电路操作须由专人指导。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'1.5V · 表针只抬一点头',
+    text:'装进一节新电池，合闸——表针轻轻抬起一点就停住了，离绿区远着呢。干电池每一节都是 <b>1.5 伏</b>，可门锁的电磁铁等着 4.5 伏。一块不够，怎么办？',
+    eq:['一节干电池：1.5V','门锁额定 4.5V——一块远远不够']},
+  d2:{title:'串联 · 电压叠上去',
+    text:'三节电池首尾相接排成一列——＋接−、−接＋——合闸，表针一下子扫进<b>绿区</b>，4.5 伏！串联电路里电压是相加的：三节 1.5 叠成 4.5，电磁铁「咔」地吸住了门闩。这就是手电筒里电池要排着放的原因。',
+    eq:['串联：U = U₁ + U₂ + U₃','1.5V × 3 = 4.5V · 正极接负极，首尾相连','串联电路电流处处相等，总电压分给各节']},
+  d3:{title:'电磁铁 · 通电生磁',
+    text:'凑近看：线圈一通电就有了磁性，把铁闩牢牢吸进锁钩；刚才断电试的那下，磁性立刻消失、闩「哒」地弹回去。<b>电磁铁</b>就是这个脾气——通电有磁、断电无磁，电流越大磁性越强。',
+    eq:['电磁铁 = 线圈 + 铁芯','通电有磁 · 断电无磁','电流越大，磁性越强']},
+  d4:{title:'门闩弹开 · 门开了',
+    text:'铁闩被磁力咬得死死的，你用力一推——「哐当」，门开了！4.5 伏不多不少，正好喂饱这只电磁锁。老张的字条最后一句：「<b>一块不够就串一列，电压是叠出来的。</b>」',
+    eq:['串联供电：电压相加，凑齐设备额定电压','电压不够 · 电磁铁就咬不住']},
+  x1:{title:'反着装 · 电压打架',
+    text:'合闸的瞬间表针<b>不升反降</b>！反装的电池电压方向是反的，串进链里不是帮忙、是抵消——三节里反装一节，本来 4.5 伏只剩 1.5 伏：它不但不出的 1.5，还倒扣 1.5。装电池先看正负极：这节的＋要贴那节的−，方向一致才叠得上去。',
+    eq:['反接电池 = 负电压参与叠加（−1.5V）','串联必须首（＋）尾（−）相接 · 方向一致','一节反装，总电压直接被拉低 3V']},
+  x2:{title:'没电的电池帮不上忙',
+    text:'锈壳旧电池装进去，表针纹丝没涨——它只剩 <b>0 伏</b>，串在链上白占一位。电池没电就出不了电压，新旧混用还会让好电池白费劲。换电池要一水儿的新。',
+    eq:['没电的电池 ≈ 0V，不贡献电压','新旧电池别混用——旧的拖后腿']}
+};
+
+var TOOLS = {
+  batA:{name:'1.5V 电池 · 甲', short:'甲'},
+  batB:{name:'1.5V 电池 · 乙', short:'乙'},
+  batC:{name:'1.5V 电池 · 丙', short:'丙'},
+  batOld:{name:'旧电池（没电）', short:'旧电池'}
+};
+
+var state = {
+  slots:[null, null, null],       // 槽位 → 电池 id
+  flipped:{batA:false, batB:false, batC:false, batOld:false},
+  powerOn:false,
+  magOK:false,
+  lastVolt:0,
+  pending:null,
+  usedTools:[],
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else if (kind === 'pop'){ o.type='triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(260, t+0.1); dur = 0.12; }
+    else if (kind === 'mag'){ o.type='square'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(70, t+0.3); dur = 0.34; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+/* ---------- 判定 ---------- */
+function cellVolt(id, flipped){
+  if (id === 'batOld') return 0;
+  return (id && flipped[id]) ? -1.5 : 1.5;
+}
+function totalVolt(){
+  var v = 0;
+  state.slots.forEach(function(id){ if (id) v += cellVolt(id, state.flipped); });
+  return v;
+}
+function hasReversed(){
+  return state.slots.some(function(id){ return id && id !== 'batOld' && state.flipped[id]; });
+}
+function hasDead(){ return state.slots.indexOf('batOld') >= 0; }
+function allOK(){ return state.magOK; }
+
+/* ---------- 渲染 ---------- */
+function renderNeedle(){
+  var v = state.powerOn ? state.lastVolt : 0;
+  var deg = -50 + (Math.max(-6, Math.min(6, v)) / 6) * 100;
+  $('#needle').style.transform = 'rotate(' + deg + 'deg)';
+  $('#txtVolt').textContent = (state.powerOn ? v.toFixed(1) : '0.0') + ' V';
+}
+function renderCells(){
+  for (var i = 0; i < 3; i++){
+    var id = state.slots[i];
+    var g = $('#cellIn' + (i + 1));
+    if (!id){ g.style.display = 'none'; continue; }
+    g.style.display = '';
+    var p = $('#cellP' + (i + 1)), n = $('#cellN' + (i + 1));
+    var flip = state.flipped[id];
+    // ＋ 在左 / − 在右（正装）；flip 后交换
+    p.setAttribute('x', flip ? 270 : 258);
+    n.setAttribute('x', flip ? 258 : 270);
+    p.textContent = flip ? '＋反' : '＋';
+    if (id === 'batOld'){
+      p.setAttribute('fill', '#8fa08e'); n.setAttribute('fill', '#8fa08e');
+      p.textContent = '0V';
+      n.textContent = '';
+    } else {
+      p.setAttribute('fill', flip ? '#d05a4a' : '#e0982f');
+      n.setAttribute('fill', '#4a545b');
+    }
+  }
+  // 台面四块电池：装在仓里的变暗
+  ['batA','batB','batC','batOld'].forEach(function(bid){
+    var inSlot = state.slots.indexOf(bid) >= 0;
+    var g = document.querySelector('[data-act="' + bid + '"]');
+    if (g) g.setAttribute('opacity', inSlot ? '0.35' : '1');
+  });
+}
+function renderMag(){
+  var sc = $('#scene');
+  sc.classList.toggle('powered', state.powerOn);
+  sc.classList.toggle('magon', state.magOK);
+  sc.classList.toggle('solved', state.solved);
+}
+function renderTools(){
+  $$('.tool[data-tool]').forEach(function(b){
+    var rid = b.dataset.tool;
+    b.classList.toggle('sel', state.pending === rid);
+  });
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  var names = [];
+  state.slots.forEach(function(id, i){
+    if (!id) names.push('槽' + (i + 1) + '·空');
+    else if (id === 'batOld') names.push('槽' + (i + 1) + '·旧0V');
+    else names.push('槽' + (i + 1) + '·' + TOOLS[id].short + (state.flipped[id] ? '(反)' : ''));
+  });
+  names.forEach(function(nm){
+    chips += '<span class="chip' + (nm.indexOf('空') < 0 ? ' on' : '') + '">' + nm + '</span>';
+  });
+  chips += '<span class="chip' + (state.powerOn ? ' on' : '') + '">电流 · ' + (state.powerOn ? '通' : '断') + '</span>';
+  chips += '<span class="chip' + (state.magOK ? ' on' : '') + '">门闩 · ' + (state.magOK ? '吸住' : '松开') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+function phaseDesc(){
+  if (state.solved) return '电压叠够了，门开了';
+  if (state.magOK) return '表针在绿区 · 电磁铁咬住闩了——推！';
+  var cnt = state.slots.filter(Boolean).length;
+  if (state.powerOn && state.lastVolt > 0.1 && state.lastVolt < 4.2) return '表针 ' + state.lastVolt.toFixed(1) + 'V · 绿区够不着，再串一节';
+  if (state.powerOn && state.lastVolt <= 0.1) return '表针不动 · 仓里没有能出电的电池';
+  if (cnt >= 3) return '三节装满 · 合闸看表针';
+  if (cnt > 0) return '才装 ' + cnt + ' 节 · 一节 1.5V，凑三节';
+  return '从台面拿电池装进仓';
+}
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#hudSub').textContent = phaseDesc();
+  renderNeedle();
+}
+function renderAll(){ renderCells(); renderMag(); renderTools(); renderTray(); updateHud(); }
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>串联供电 · 三步走</b><br>① 从检修台拿电池（1.5V 的那种），点仓上的空槽装进去——要装满三节。<br>② 注意方向：＋接−首尾相连。装反了点仓里那节电池<b>转个方向</b>；点槽边可以把电池拔出来。<br>③ 合闸看表针：4.5V 进绿区，电磁铁咬住门闩，就能推了。</div>' +
+    '<p class="shentxt">牌背小字：「串一列，电压是<b>叠</b>出来的。可别把锈壳那块旧的也串进去——它出不了电，白占一位；更别反着装，反着装的电池会跟别人打架，电压不升反降。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + f.text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 流程操作 ---------- */
+function pickTool(rid){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  state.pending = (state.pending === rid) ? null : rid;
+  beep('pop');
+  renderTools(); renderTray(); updateHud();
+  showToast(state.pending ? '拿着' + TOOLS[rid].name + '——点空槽装上' : '放回台面了', 1900);
+}
+function tapSlot(i){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  var cur = state.slots[i];
+  if (cur){
+    // 已占 → 拔出放回台面
+    state.slots[i] = null;
+    if (state.powerOn){ state.powerOn = false; state.magOK = false; state.lastVolt = 0; }
+    beep('pop');
+    renderAll();
+    showToast('把' + TOOLS[cur].short + '拔出来放回台面', 1900);
+    return;
+  }
+  var p = state.pending;
+  if (!p){ showToast('空槽——先拿一块电池', 1900); return; }
+  state.slots[i] = p;
+  state.pending = null;
+  if (state.powerOn){ state.powerOn = false; state.magOK = false; state.lastVolt = 0; }
+  beep('pop');
+  renderAll();
+  showToast(TOOLS[p].short + '装进槽' + (i + 1) + '了——注意＋−方向', 2100);
+}
+function tapCell(i){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  var id = state.slots[i];
+  if (!id){ showToast('槽是空的', 1500); return; }
+  if (id === 'batOld'){ showToast('锈住了，转不动——它也没电，点槽边拔了吧', 2200); return; }
+  state.flipped[id] = !state.flipped[id];
+  if (state.powerOn){ state.powerOn = false; state.magOK = false; state.lastVolt = 0; }
+  beep('pop');
+  renderAll();
+  showToast(state.flipped[id] ? '它转了 180°——＋−反过来了，看仔细' : '转回正向了：＋贴−，首尾相接', 2200);
+}
+function tapPower(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (state.powerOn){
+    state.powerOn = false;
+    var lostMag = state.magOK;
+    state.magOK = false;
+    state.lastVolt = 0;
+    beep('zap');
+    renderAll();
+    showToast(lostMag ? '断电——磁性立刻消失，铁闩「哒」地弹回去' : '断电了', 2200);
+    return;
+  }
+  state.powerOn = true;
+  state.lastVolt = totalVolt();
+  beep('pop');
+  renderAll();
+  var v = state.lastVolt;
+  if (v >= 4.2 && v <= 4.8){
+    state.magOK = true;
+    beep('mag');
+    renderAll();
+    showToast('表针扫进绿区——4.5V，电磁铁「咔」地咬住门闩！', 2500);
+    if (!has('d2')) setTimeout(function(){ showResultSheet('d2'); }, 400);
+    return;
+  }
+  if (hasReversed()){
+    showToast('表针不升反降——仓里有电池反着装！', 2400);
+    if (!has('x1')) setTimeout(function(){ showResultSheet('x1'); }, 400);
+    return;
+  }
+  if (hasDead() && v <= 0.1){
+    showToast('表针纹丝不动——仓里全是出不了电的电池', 2300);
+    if (!has('x2')) setTimeout(function(){ showResultSheet('x2'); }, 400);
+    return;
+  }
+  if (hasDead()){
+    showToast('锈电池占着一位——0V，白搭', 2200);
+    if (!has('x2')) setTimeout(function(){ showResultSheet('x2'); }, 400);
+    return;
+  }
+  if (Math.abs(v - 1.5) < 0.05){
+    showToast('1.5V——表针只抬一点头，绿区够不着', 2300);
+    if (!has('d1')) setTimeout(function(){ showResultSheet('d1'); }, 400);
+    return;
+  }
+  if (v <= 0.1){
+    showToast('表针纹丝不动——仓里没有能出电的电池', 2200);
+    return;
+  }
+  showToast(v.toFixed(1) + 'V——还差 ' + (4.5 - v).toFixed(1) + '，绿区够不着', 2300);
+}
+function tapMag(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (state.magOK){
+    showToast('铁闩被磁力咬得死死的——去推门闩！', 2200);
+    if (!has('d3')) setTimeout(function(){ showResultSheet('d3'); }, 400);
+    return;
+  }
+  if (!state.powerOn){
+    showToast('线圈没通电，一点磁都没有——电磁铁要靠电流喂', 2300);
+    return;
+  }
+  showToast('通电了可电压不够，磁性咬不住闩——电压叠上去', 2300);
+}
+function tapMeter(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  showToast('电压表：绿区刻在 4.5V——表针进不去，锁就不认你', 2300);
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (!allOK()){
+    beep('wrong');
+    var miss = [];
+    if (!state.powerOn) miss.push('还没合闸');
+    else if (state.lastVolt < 4.2) miss.push('电压才 ' + state.lastVolt.toFixed(1) + 'V');
+    else miss.push('电磁铁没咬住');
+    showToast('门闩纹丝不动——' + miss.join('，'), 2400);
+    return;
+  }
+  beep('unlock');
+  showToast('哐当——门闩弹开了！', 2000);
+  startOpen();
+  updateHud(); renderTray();
+}
+function tapRinse(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  var any = state.slots.some(Boolean) || state.pending || state.powerOn;
+  state.slots = [null, null, null];
+  state.pending = null;
+  state.powerOn = false;
+  state.magOK = false;
+  state.lastVolt = 0;
+  beep('pop');
+  renderAll();
+  showToast(any ? '电池全取回、闸拉掉——从头再来' : '本来就没动过', 1900);
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  grant('d4');
+  setTimeout(function(){
+    $('#scene').classList.add('solved');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['02-08'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个法子试试——把电池反着装，或者把锈壳旧电池串进去。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '串联电工' : (normal >= 3 ? '接线好手' : '换电池学徒');
+  if (secrets >= 2) grade += ' · 双彩蛋通';
+  else if (secrets >= 1) grade += ' · 有点门道';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  if (!state.solved) return; // 再探索重开后，取消残留的结局定时器
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml = n ? state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('')
+    : '<div class="find locked"><div class="ftext">门开了——下次按"装满三节 → 方向一致 → 合闸进绿区"的路子走一遍，看点真的现象。</div></div>';
+  $('#endCard').innerHTML =
+    '<div class="tagline">02 车间 · 第 8 门</div>' +
+    '<div class="endtitle">电压，是叠出来的！</div>' +
+    '<p class="story">门开了，电池仓里三节电池还排得整整齐齐，表针稳稳停在绿区正中。老张的字条飘落在脚边：</p>' +
+    '<p class="story">「一块不够就串一列——这个理儿放大了就是<b style="color:#ffe0a3">电池组</b>。可配电间还剩最后一道坎：那池<b style="color:#ffe0a3">粗铜</b>里掺着杂，得用电解槽再过一道，纯铜会自己挂在阴极上长出来。」</p>' +
+    '<div class="tip">⚡ <b>02 配电间 · 第 8 门通过</b> —— 下一门：<b>电解精炼铜</b> · 粗铜提纯。</div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="02-09.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：电解精炼 →</a>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<p class="fineprint">再探索一次时，电池全回台面、闩复位；每块电池都能反转着玩。<br>游戏效果经过夸张，请勿模仿；真实电路操作须由专人指导。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('电池串联', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('配电间 P8 · 三节串一列 · 1.5V 叠成 4.5V', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('02 配电间 · 第 8 门 → 下一门：电解精炼', 60, 950);
+  var line = st.secrets >= 2 ? '“反着装会打架、没电的白占位——串联的门道你都踩了一遍。”'
+    : (st.normal >= 4 ? '“三节串一列，4.5 伏不多不少——你已经是接电的好手。”'
+    : (st.normal >= 3 ? '“门开了，可你试过反着装电池吗？”'
+    : '“蒙对的？想想为什么非要三节，一节不行吗。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实电路操作须由专人指导。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_02-08.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function restart(){
+  state.slots = [null, null, null];
+  state.flipped = {batA:false, batB:false, batC:false, batOld:false};
+  state.powerOn = false;
+  state.magOK = false;
+  state.lastVolt = 0;
+  state.pending = null;
+  state.usedTools = [];
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+
+  $('#endWrap').classList.remove('open'); // 修复：再探索后结局卡不关闭，浮层挡住重开整局
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  closeAllWraps();
+  renderAll();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('电池全回台面、闩复位——重新串一遍', 2100);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'power') tapPower();
+  else if (act === 'slot1') tapSlot(0);
+  else if (act === 'slot2') tapSlot(1);
+  else if (act === 'slot3') tapSlot(2);
+  else if (act === 'cell1') tapCell(0);
+  else if (act === 'cell2') tapCell(1);
+  else if (act === 'cell3') tapCell(2);
+  else if (act === 'batA' || act === 'batB' || act === 'batC' || act === 'batOld') pickTool(act);
+  else if (act === 'mag') tapMag();
+  else if (act === 'meter') tapMeter();
+  else if (act === 'latch') tapLatch();
+});
+$$('.tool[data-tool]').forEach(function(b){
+  b.addEventListener('click', function(){
+    beep('tap');
+    pickTool(b.dataset.tool);
+  });
+});
+$('#btnRinse').addEventListener('click', function(){ beep('tap'); tapRinse(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+  // 快捷键：1 甲 2 乙 3 丙 4 旧电池 · P 电闸
+  var keys = {'1':'batA', '2':'batB', '3':'batC', '4':'batOld', 'p':'power', 'P':'power'};
+  if (keys[e.key]){
+    if (keys[e.key] === 'power'){
+      tapPower();
+    } else {
+      var b = document.querySelector('.tool[data-tool="' + keys[e.key] + '"]');
+      if (b) b.click();
+    }
+  }
+});
+
+/* init */
+renderAll();
+})();
+</script>
+</body>
+</html>
