@@ -350,9 +350,13 @@ body{
     for (var i = 1; i <= 10; i++){ if (isCleared(ws.id + '-' + pad(i))) c++; }
     return c;
   }
+  function wsLiveCount(ws){
+    var c = 0;
+    for (var i = 1; i <= 10; i++){ if (LIVE[ws.id + '-' + pad(i)]) c++; }
+    return c;
+  }
   function wsOpen(idx){
-    if (idx === 0) return true;
-    return wsClearedCount(WORKSHOPS[idx - 1]) === 10;
+    return wsLiveCount(WORKSHOPS[idx]) > 0;
   }
   function totalCleared(){
     var n = 0;
@@ -366,20 +370,22 @@ body{
     for (var i = 0; i < WORKSHOPS.length; i++){
       var ws = WORKSHOPS[i];
       var c = wsClearedCount(ws);
+      var live = wsLiveCount(ws);
       var open = wsOpen(i);
       var stat;
-      if (!open) stat = '<span class="cstat lk">未解锁</span>';
+      if (!open) stat = '<span class="cstat lk">筹备中</span>';
       else if (c === 10) stat = '<span class="cstat">✓ <b>10</b><i>/10</i></span>';
-      else stat = '<span class="cstat"><b>' + c + '</b><i>/10</i></span>';
+      else stat = '<span class="cstat"><b>' + c + '</b><i>/' + live + '</i></span>';
 
       var cells = '';
       for (var d = 1; d <= 10; d++){
         var id = ws.id + '-' + pad(d);
         var cls = 'door';
-        if (isCleared(id)) cls += ' done';
-        else if (open && LIVE[id]) cls += ' open';
-        else cls += ' lock';
-        cells += '<div class="' + cls + '" data-id="' + id + '">' + d + '</div>';
+        var label = d;
+        if (isCleared(id)){ cls += ' done'; }
+        else if (LIVE[id]){ cls += ' open'; }
+        else { cls += ' lock'; label = '🔒'; }
+        cells += '<div class="' + cls + '" data-id="' + id + '">' + label + '</div>';
       }
 
       html += '<div class="card' + (open ? '' : ' locked') + '">' +
@@ -409,8 +415,6 @@ body{
     if (!d) return;
     var id = d.getAttribute('data-id');
     if (LIVE[id]){ location.href = LIVE[id]; return; }
-    var idx = parseInt(id.slice(0, 2), 10) - 1;
-    if (!wsOpen(idx)){ toast('这间车间还没解锁——先把上一间走完'); return; }
     toast('第 ' + id.slice(0, 2) + ' 车间 · 第 ' + parseInt(id.slice(3), 10) + ' 门，图纸还没画好');
   });
 
