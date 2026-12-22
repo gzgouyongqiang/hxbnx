@@ -858,10 +858,10 @@ function awardAch(){
     p.ach = p.ach || {};
     var earned = [];
     if (rec.t <= MINI_CFG.swift) earned.push('swift');
-    if (rec.found >= 6) earned.push('full');
+    if ((rec.f !== undefined ? rec.f : rec.found) >= 6) earned.push('full');
     var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
     if (used <= MINI_CFG.clean) earned.push('clean');
-    p.streak = (rec.found >= 6) ? ((p.streak || 0) + 1) : 0;
+    p.streak = ((rec.f !== undefined ? rec.f : rec.found) >= 6) ? ((p.streak || 0) + 1) : 0;
     if (p.streak >= 3) earned.push('streak');
     state.newAch = earned.filter(function(id){ return !p.ach[id]; });
     earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
