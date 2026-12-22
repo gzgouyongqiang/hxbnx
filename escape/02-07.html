@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>配电间 · 氯碱分家 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:11.5px;color:#8fb0a4;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:11.5px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 电源灯 */
+#powerLamp{fill:#263f38;transition:fill .4s}
+#scene.powered #powerLamp{fill:#7fe0a8;filter:drop-shadow(0 0 6px rgba(127,224,168,.85))}
+/* 电闸拨杆 */
+#swLever{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+#scene.powered #swLever{transform:rotate(-34deg)}
+/* 通电导线 */
+#wireHot{opacity:0;transition:opacity .5s}
+#scene.powered #wireHot{opacity:1}
+/* 气泡：通电后上升 */
+#bubClG,#bubHgG{opacity:0;transition:opacity .5s}
+#scene.powered #bubClG,#scene.powered #bubHgG{opacity:1}
+#bubClG circle,#bubHgG circle{transform-box:fill-box;animation:rise 2.6s linear infinite;opacity:0}
+#bubClG circle:nth-child(1){animation-delay:0s}
+#bubClG circle:nth-child(2){animation-delay:.9s}
+#bubClG circle:nth-child(3){animation-delay:1.7s}
+#bubHgG circle:nth-child(1){animation-delay:.4s}
+#bubHgG circle:nth-child(2){animation-delay:1.3s}
+#bubHgG circle:nth-child(3){animation-delay:2.1s}
+@keyframes rise{0%{transform:translateY(0);opacity:0}18%{opacity:.85}85%{opacity:.5}100%{transform:translateY(-130px);opacity:0}}
+/* 试纸变色 */
+#paperStrip{fill:#ece7d8;transition:fill .4s}
+#scene.paperwet #paperStrip{fill:#c9d6e6}
+#scene.cl2ok #paperStrip{fill:#8296d8}
+/* 阴极区液体变红（酚酞） */
+#cathLiq{transition:fill .5s}
+#scene.alkali #cathLiq{fill:#c85a6e}
+/* 阴极管口氢焰 */
+#h2Flame{opacity:0;transition:opacity .4s;transform-box:fill-box;transform-origin:50% 100%;animation:flick .5s ease-in-out infinite alternate}
+#scene.h2on #h2Flame{opacity:1}
+@keyframes flick{from{transform:scaleY(1)}to{transform:scaleY(1.22)}}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:13.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tool{
+  flex:1;min-width:72px;border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;border-radius:12px;
+  padding:9px 6px;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;
+  transition:transform .08s,border-color .15s,background .15s;touch-action:manipulation;
+}
+.tool:active{transform:scale(.97)}
+.tool.sel{border-color:#f2b34a;background:#2b3d26;color:#ffe0a3;box-shadow:0 0 0 1px rgba(242,179,74,.4)}
+.bag{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
+.baglabel{font-size:11px;color:#7fa396;letter-spacing:1px;flex:none}
+.chip{font-size:11.5px;color:#8fb0a4;background:#122a24;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+.chip.on{color:#ffe0a3;border-color:#f2b34a;background:#2b2b1a}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:13px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:13px;line-height:1.7;color:#8fb0a4;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#4a4433;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:11.5px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:13px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:11px;line-height:1.6;color:#6f9286;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:11px;color:#8fb0a4}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:13px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:12.5px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:12.5px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:12px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:11.5px;letter-spacing:3px;color:#7fa396;padding:0 2px}
+  #bar .tools{flex-direction:column}
+  #bar .tools .tool{min-width:0}
+  #bar .actions{flex-direction:column}
+  .bag{min-height:88px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .tool:hover{border-color:#3f7a69}
+  .tool.sel:hover{border-color:#f2b34a}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="game">
+
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 配电间 P7</div>
+        <div class="h2" id="hudSub">氯碱分家 · 电解饱和食盐水</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="立式隔膜电解槽灌满饱和食盐水，中间一道隔膜把槽分成阳极区和阴极区。合上电闸，阳极冒黄绿色的氯气，阴极冒氢气、液体里长出烧碱。三路货各收各的，收货槽三格全亮才能推插销开门">
+      <defs>
+        <linearGradient id="doorG7" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#335349"/>
+          <stop offset="1" stop-color="#1a3029"/>
+        </linearGradient>
+        <radialGradient id="behindG7" cx="50%" cy="50%" r="60%">
+          <stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="brineG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8fb8a8" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#5f8a80" stop-opacity=".8"/>
+        </linearGradient>
+        <linearGradient id="steelG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#aeb8bc"/>
+          <stop offset=".45" stop-color="#8a959b"/>
+          <stop offset="1" stop-color="#6f7b81"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 门后透光 -->
+      <rect x="0" y="340" width="400" height="220" fill="#f4e3b0"/>
+      <ellipse id="doorLight" cx="200" cy="450" rx="190" ry="120" fill="url(#behindG7)"/>
+
+      <!-- ===== 老张字条 ===== -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="12" y="6" width="376" height="40" fill="#ffffff" fill-opacity="0"/>
+        <rect x="14" y="8" width="372" height="36" rx="6" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+        <text x="200" y="23" text-anchor="middle" font-size="12.5" font-weight="700" fill="#5a5138" letter-spacing="1">检修牌 · 配电间 P7</text>
+        <text x="200" y="37" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b3f26">饱和食盐水通上电——两边电极，各收各的货</text>
+      </g>
+
+      <!-- ===== 电源行：DC 电源 + 电闸 ===== -->
+      <text x="18" y="56" font-size="13" fill="#8fc0b0" letter-spacing="1">直流电源 · 电闸</text>
+      <g class="hot" data-act="power">
+        <rect class="hit" x="14" y="60" width="146" height="40" fill="#ffffff" fill-opacity="0"/>
+        <rect x="18" y="62" width="76" height="34" rx="6" fill="#0c1d18" stroke="#3f6b60" stroke-width="1.4"/>
+        <text x="56" y="76" text-anchor="middle" font-size="11.5" font-weight="700" fill="#8fb0a4">DC 电源</text>
+        <circle id="powerLamp" cx="30" cy="86" r="5" stroke="#3f6b60" stroke-width="1.2"/>
+        <text x="82" y="90" font-size="10.5" fill="#6f9488">通电</text>
+        <rect x="104" y="62" width="52" height="34" rx="6" fill="#22423a" stroke="#3f6b60" stroke-width="1.4"/>
+        <line x1="118" y1="92" x2="142" y2="92" stroke="#3f6b60" stroke-width="2"/>
+        <line id="swLever" x1="122" y1="92" x2="122" y2="70" stroke="#ffd27a" stroke-width="3.5" stroke-linecap="round"/>
+        <text x="130" y="106" text-anchor="middle" font-size="10.5" fill="#6f9488">电闸</text>
+      </g>
+      <text x="176" y="76" font-size="11.5" fill="#6f9488">接电源的才叫电解池</text>
+      <text x="176" y="90" font-size="11.5" fill="#6f9488">离子搬家 · 各奔一头</text>
+
+      <!-- ===== 通电导线：电源 → 两极 ===== -->
+      <path d="M56 96 L56 122 L116 122" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path d="M143 96 L143 112 L284 112 L284 122" fill="none" stroke="#3f6b60" stroke-width="2.2"/>
+      <path id="wireHot" d="M56 96 L56 122 L116 122 M143 96 L143 112 L284 112 L284 122" fill="none" stroke="#ffd27a" stroke-width="2.2"/>
+
+      <!-- ===== 立式隔膜电解槽 ===== -->
+      <text x="18" y="130" font-size="13" fill="#8fc0b0" letter-spacing="1">立式隔膜电解槽 · 饱和食盐水</text>
+
+      <!-- 阳极管口（验氯） -->
+      <g class="hot" data-act="anodePort">
+        <rect class="hit" x="72" y="136" width="44" height="40" fill="#ffffff" fill-opacity="0"/>
+        <path d="M92 176 L92 156 L92 148" fill="none" stroke="#6f9488" stroke-width="4"/>
+        <circle cx="92" cy="144" r="8" fill="none" stroke="#8fb0a4" stroke-width="2"/>
+        <text x="106" y="142" font-size="11" fill="#7fa396">阳极管口</text>
+      </g>
+      <!-- 阴极管口（验氢） -->
+      <g class="hot" data-act="cathPort">
+        <rect class="hit" x="284" y="136" width="44" height="40" fill="#ffffff" fill-opacity="0"/>
+        <path d="M308 176 L308 156 L308 148" fill="none" stroke="#6f9488" stroke-width="4"/>
+        <circle cx="308" cy="144" r="8" fill="none" stroke="#8fb0a4" stroke-width="2"/>
+        <text x="308" y="132" text-anchor="middle" font-size="11" fill="#7fa396">阴极管口</text>
+      </g>
+      <!-- 氢焰 -->
+      <path id="h2Flame" d="M308 132 C302 122 306 116 308 108 C310 116 314 122 308 132 Z" fill="#ffcf6e"/>
+      <path d="M308 130 C305 124 307 121 308 117 C309 121 311 124 308 130 Z" fill="#8fc8ff"/>
+
+      <!-- 试纸（贴阳极管口旁支架） -->
+      <g class="hot" data-act="paper">
+        <rect class="hit" x="30" y="150" width="40" height="42" fill="#ffffff" fill-opacity="0"/>
+        <line x1="50" y1="160" x2="50" y2="150" stroke="#8fb0a4" stroke-width="1.6"/>
+        <rect id="paperStrip" x="36" y="158" width="28" height="20" rx="3" stroke="#7fa396" stroke-width="1.2"/>
+        <text x="50" y="190" text-anchor="middle" font-size="10.5" fill="#7fa396">KI 试纸</text>
+      </g>
+
+      <!-- 槽体 -->
+      <rect x="60" y="176" width="280" height="150" rx="10" fill="#0c1d18" stroke="#6f9488" stroke-width="2"/>
+      <!-- 阳极区液体 / 阴极区液体 -->
+      <rect id="anLiq" x="64" y="204" width="134" height="118" rx="6" fill="url(#brineG)"/>
+      <rect id="cathLiq" x="202" y="204" width="134" height="118" rx="6" fill="url(#brineG)"/>
+      <path d="M64 204 Q94 199 124 204 T184 204" fill="none" stroke="#bfe3d8" stroke-width="2" opacity=".5"/>
+      <path d="M202 204 Q232 199 262 204 T336 204" fill="none" stroke="#bfe3d8" stroke-width="2" opacity=".5"/>
+
+      <!-- 阳极区液体（可点） -->
+      <g class="hot" data-act="anodeLiq">
+        <rect class="hit" x="66" y="206" width="120" height="114" fill="#ffffff" fill-opacity="0"/>
+      </g>
+      <!-- 阴极区液体（可点） -->
+      <g class="hot" data-act="cathLiq">
+        <rect class="hit" x="214" y="206" width="120" height="114" fill="#ffffff" fill-opacity="0"/>
+      </g>
+
+      <!-- 隔膜（可点） -->
+      <g class="hot" data-act="diaphragm">
+        <rect class="hit" x="188" y="180" width="24" height="142" fill="#ffffff" fill-opacity="0"/>
+        <line x1="198" y1="184" x2="198" y2="318" stroke="#8fb0a4" stroke-width="2.4" stroke-dasharray="5 4"/>
+        <line x1="205" y1="184" x2="205" y2="318" stroke="#6f9488" stroke-width="1.4" stroke-dasharray="3 5"/>
+        <text id="diaphTxt" x="200" y="178" text-anchor="middle" font-size="10.5" fill="#7fa396">隔膜</text>
+      </g>
+
+      <!-- 阳极碳棒 -->
+      <g>
+        <rect x="116" y="182" width="9" height="126" rx="3" fill="#3a3f42" stroke="#23282b" stroke-width="1"/>
+        <text x="104" y="198" font-size="10.5" fill="#7fa396">阳极+</text>
+      </g>
+      <!-- 阴极铁棒 -->
+      <g>
+        <rect x="284" y="182" width="9" height="126" rx="3" fill="url(#steelG)" stroke="#6f7b81" stroke-width="1"/>
+        <text x="272" y="198" font-size="10.5" fill="#7fa396">阴极−</text>
+      </g>
+
+      <!-- 气泡（通电后） -->
+      <g id="bubClG">
+        <circle cx="120" cy="296" r="3.4" fill="#b8d94a"/>
+        <circle cx="128" cy="304" r="2.6" fill="#b8d94a"/>
+        <circle cx="113" cy="300" r="2.2" fill="#b8d94a"/>
+      </g>
+      <g id="bubHgG">
+        <circle cx="288" cy="296" r="3.2" fill="#cfe8ef"/>
+        <circle cx="281" cy="305" r="2.4" fill="#cfe8ef"/>
+        <circle cx="293" cy="301" r="2.2" fill="#cfe8ef"/>
+      </g>
+
+      <!-- 槽底标注 -->
+      <text x="128" y="340" text-anchor="middle" font-size="10.5" fill="#7fa396">阳极区 · 出黄绿气</text>
+      <text x="272" y="340" text-anchor="middle" font-size="10.5" fill="#7fa396">阴极区 · 出气长碱</text>
+
+      <!-- 盐水桶 -->
+      <g class="hot" data-act="brine">
+        <rect class="hit" x="42" y="348" width="58" height="42" fill="#ffffff" fill-opacity="0"/>
+        <ellipse cx="71" cy="352" rx="22" ry="5" fill="#22423a" stroke="#3f6b60" stroke-width="1.2"/>
+        <path d="M50 352 L50 382 L92 382 L92 352" fill="none" stroke="#3f6b60" stroke-width="2"/>
+        <ellipse cx="71" cy="382" rx="21" ry="5" fill="#22423a" stroke="#3f6b60" stroke-width="1.2"/>
+        <path d="M53 360 Q71 356 89 360 L89 376 Q71 380 53 376 Z" fill="#8fb8a8" opacity=".6"/>
+        <text x="71" y="374" text-anchor="middle" font-size="11" font-weight="700" fill="#d8ecdf">盐水</text>
+      </g>
+      <text id="brineTxt" x="130" y="378" font-size="11" fill="#6f9488">点桶把饱和食盐水灌进槽</text>
+
+      <!-- ===== 门：收货槽 + 插销 ===== -->
+      <g id="doorPanel">
+        <rect x="0" y="396" width="400" height="164" fill="url(#doorG7)"/>
+        <line x1="0" y1="396" x2="400" y2="396" stroke="#2c4f46" stroke-width="2"/>
+
+        <!-- 操作提示牌 -->
+        <g class="hot" data-act="rule">
+          <rect class="hit" x="14" y="404" width="372" height="26" fill="#ffffff" fill-opacity="0"/>
+          <rect x="16" y="406" width="368" height="22" rx="5" fill="#e6dcc0" stroke="#8f8259" stroke-width="1.2"/>
+          <text x="200" y="422" text-anchor="middle" font-size="12" font-weight="700" fill="#6b3f26">灌盐水 → 合闸 → 验氯 · 验氢 · 验碱 → 推插销</text>
+        </g>
+
+        <!-- 收货槽三格 -->
+        <g class="hot" data-act="gateCl">
+          <rect class="hit" x="14" y="436" width="80" height="72" fill="#ffffff" fill-opacity="0"/>
+          <rect x="16" y="438" width="76" height="68" rx="8" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+          <text x="54" y="456" text-anchor="middle" font-size="13" font-weight="700" fill="#8fb0a4">Cl₂</text>
+          <circle id="lampCl" cx="54" cy="472" r="10" fill="#263f38" stroke="#3f6b60" stroke-width="1.3"/>
+          <text id="txtCl" x="54" y="498" text-anchor="middle" font-size="10.5" fill="#7fa396">试纸验</text>
+        </g>
+        <g class="hot" data-act="gateH2">
+          <rect class="hit" x="100" y="436" width="80" height="72" fill="#ffffff" fill-opacity="0"/>
+          <rect x="102" y="438" width="76" height="68" rx="8" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+          <text x="140" y="456" text-anchor="middle" font-size="13" font-weight="700" fill="#8fb0a4">H₂</text>
+          <circle id="lampH" cx="140" cy="472" r="10" fill="#263f38" stroke="#3f6b60" stroke-width="1.3"/>
+          <text id="txtH" x="140" y="498" text-anchor="middle" font-size="10.5" fill="#7fa396">点火验</text>
+        </g>
+        <g class="hot" data-act="gateNaoh">
+          <rect class="hit" x="186" y="436" width="80" height="72" fill="#ffffff" fill-opacity="0"/>
+          <rect x="188" y="438" width="76" height="68" rx="8" fill="#0c1d18" stroke="#2c4f46" stroke-width="1.2"/>
+          <text x="226" y="456" text-anchor="middle" font-size="13" font-weight="700" fill="#8fb0a4">NaOH</text>
+          <circle id="lampNaoh" cx="226" cy="472" r="10" fill="#263f38" stroke="#3f6b60" stroke-width="1.3"/>
+          <text id="txtNaoh" x="226" y="498" text-anchor="middle" font-size="10.5" fill="#7fa396">酚酞验</text>
+        </g>
+
+        <!-- 推插销 -->
+        <g class="hot" data-act="latch">
+          <rect class="hit" x="276" y="452" width="108" height="56" fill="#ffffff" fill-opacity="0"/>
+          <circle class="ping" id="pingLatch" cx="330" cy="480" r="28"/>
+          <rect x="278" y="458" width="104" height="44" rx="8" fill="#375a50" stroke="#6f9488" stroke-width="1.6"/>
+          <text x="330" y="486" text-anchor="middle" font-size="12" font-weight="700" fill="#dff2ea">推插销 ▶</text>
+        </g>
+        <text x="180" y="526" text-anchor="middle" font-size="11" fill="#8fc0b0">试纸先喷湿 · 验氯阳极 验氢阴极 · 碱长在阴极区</text>
+        <text x="180" y="544" text-anchor="middle" font-size="11" fill="#6f9488">快捷键：1 试纸 2 洗瓶 3 酚酞 4 木条 · P 电闸</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="bag" class="bag"></div>
+    <div class="tools">
+      <button class="tool" data-tool="paper">🧻 KI 淀粉试纸</button>
+      <button class="tool" data-tool="water">💧 洗瓶（喷湿）</button>
+      <button class="tool" data-tool="phen">🟣 酚酞滴管</button>
+      <button class="tool" data-tool="torch">🕯️ 燃着木条</button>
+    </div>
+    <div class="actions">
+      <button id="btnRinse" class="btn">🔄 倒掉重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">02 车间 · 第 7 门</div>
+      <div class="ctitle">配电间 · 氯碱分家</div>
+      <p class="story">电解槽立在配电间正中，中间一道隔膜把它分成两半，槽顶左右各伸出一根管口。门上嵌着三格收货槽：Cl₂、H₂、NaOH——一格一格全亮，门才放行。老张的字条压在槽边：<b style="color:#ffe0a3">「灌饱和食盐水，合闸。两边的电极各收各的货：一边冒黄绿的气，一边冒能点着的气，液体里还悄悄长出一味新东西。」</b></p>
+      <div class="tip">💡 <b>先灌盐水再合闸</b>；验氯的试纸要先拿洗瓶喷湿；验氯找阳极管口、验氢找阴极管口、验碱往阴极区的液体里滴。选错了也不扣分，点别处换个法子就行。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；氯气有毒，真实实验须在通风橱由专人操作。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'合闸 · 两极各冒各的泡',
+    text:'合闸的一瞬，两根电极同时冒泡——阳极那边带黄绿色，阴极这边无色。通电和原电池不一样：这是<b>电解池</b>，电源在逼着离子搬家。Cl⁻ 跑向阳极丢电子变成氯气，水里的 H⁺ 在阴极得电子变成氢气——一条电路，两路货。',
+    eq:['阳极（氧化）：2Cl⁻ − 2e⁻ → Cl₂↑（黄绿色）','阴极（还原）：2H⁺(水) + 2e⁻ → H₂↑（无色）','总式：2NaCl + 2H₂O --通电--> 2NaOH + H₂↑ + Cl₂↑']},
+  d2:{title:'试纸变蓝 · 氯气到手',
+    text:'喷湿的 KI 淀粉试纸刚伸到阳极管口，唰地变成蓝紫色——黄绿色的气体是<b>氯气</b>！氯气把碘化钾里的碘离子氧化成碘单质，碘一遇淀粉就显蓝。这是检验氯气的标准动作，考卷上的老朋友。',
+    eq:['湿润试纸：Cl₂ + 2KI → 2KCl + I₂（遇淀粉变蓝）','氯气：黄绿色、有刺激性气味、有毒']},
+  d3:{title:'淡蓝火焰 · 氢气到手',
+    text:'燃着的木条凑近阴极管口，气体安安静静地烧起来，一簇<b>淡蓝色火焰</b>——氢气！它比氯气轻得多、能烧。工业上这就是重要的化工原料和干净的燃料。记住：不纯的氢气点燃会爆鸣，真要点之前必须先验纯。',
+    eq:['H₂ 在空气里安静燃烧，淡蓝色火焰','点燃氢气前必须验纯——不纯会爆鸣']},
+  d4:{title:'酚酞变红 · 烧碱到手',
+    text:'往阴极区滴两滴酚酞，液体晕开一圈红——<b>氢氧化钠长在这儿</b>！阴极上 H⁺ 不断得电子跑掉，水里的 OH⁻ 留下来越攒越多，和 Na⁺ 凑成 NaOH。氯、氢、碱三路货就此分家，这就是课本里的「氯碱工业」。',
+    eq:['阴极区：H⁺ 放电 → OH⁻ 富集 → NaOH 生成','酚酞遇碱变红——验碱的招牌动作','氯碱工业：氯气 + 氢气 + 烧碱，一口槽三样货']},
+  x1:{title:'干的试纸不显色',
+    text:'没喷湿的试纸伸上去，纹丝不变！氯气得先溶进试纸上的水里，生成的「氯水」才氧化得了碘离子；干试纸接触不到"水里的氯"，自然不显蓝。所以课本专门强调四个字：<b>湿润的</b>淀粉 KI 试纸。',
+    eq:['Cl₂ 溶于水 → 氯水（含 HCl、HClO）→ 才氧化 I⁻','检验氯气：必须用湿润的 KI 淀粉试纸']},
+  x2:{title:'隔膜 · 不让它们打架',
+    text:'槽中间那道网是<b>隔膜</b>。要是没有它，阳极的氯气一碰到阴极区的烧碱就反应，把烧碱变成漂白液（NaClO），白忙一场；氢气和氯气混在一起还危险。一道膜，让氯、氢、碱各走各的门——这就是「氯碱<b>分家</b>」的"分"字。',
+    eq:['Cl₂ + 2NaOH → NaCl + NaClO + H₂O','隔膜作用：防氯气吃掉烧碱 · 防氢氯混合遇火爆炸']}
+};
+
+var TOOLS = {
+  paper:{name:'KI 淀粉试纸（验氯）', short:'试纸'},
+  water:{name:'洗瓶（润湿试纸）', short:'洗瓶'},
+  phen:{name:'酚酞滴管（验碱）', short:'酚酞'},
+  torch:{name:'燃着木条（验氢）', short:'木条'}
+};
+
+var state = {
+  filled:false,               // 槽里灌了饱和食盐水
+  powerOn:false,              // 电闸合上
+  paperWet:false,             // 试纸已喷湿
+  clOK:false, hOK:false, naohOK:false,
+  pending:null,               // 手里拿着的工具
+  usedTools:[],
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else if (kind === 'pop'){ o.type='triangle'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(260, t+0.1); dur = 0.12; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+/* ---------- 判定 ---------- */
+function allOK(){ return state.clOK && state.hOK && state.naohOK; }
+
+/* ---------- 渲染 ---------- */
+function renderScene(){
+  var sc = $('#scene');
+  sc.classList.toggle('filled', state.filled);
+  sc.classList.toggle('powered', state.powerOn);
+  sc.classList.toggle('paperwet', state.paperWet);
+  sc.classList.toggle('cl2ok', state.clOK);
+  sc.classList.toggle('h2on', state.hOK);
+  sc.classList.toggle('alkali', state.naohOK);
+  sc.classList.toggle('solved', state.solved);
+}
+function renderGates(){
+  function gate(idLamp, idTxt, on, word){
+    var l = $(idLamp);
+    l.setAttribute('fill', on ? '#7fe0a8' : '#263f38');
+    l.setAttribute('filter', on ? 'drop-shadow(0 0 6px rgba(127,224,168,.85))' : 'none');
+    var t = $(idTxt);
+    t.textContent = on ? word : t.getAttribute('data-base') || t.textContent;
+    t.setAttribute('fill', on ? '#7fe0a8' : '#7fa396');
+    if (on) t.setAttribute('data-base', word);
+  }
+  gate('#lampCl', '#txtCl', state.clOK, '✓ 到手');
+  gate('#lampH', '#txtH', state.hOK, '✓ 到手');
+  gate('#lampNaoh', '#txtNaoh', state.naohOK, '✓ 到手');
+}
+function renderTray(){
+  var chips = '<span class="baglabel">本局进度</span>';
+  chips += '<span class="chip' + (state.filled ? ' on' : '') + '">槽 · ' + (state.filled ? '盐水' : '空') + '</span>';
+  chips += '<span class="chip' + (state.powerOn ? ' on' : '') + '">电流 · ' + (state.powerOn ? '通' : '断') + '</span>';
+  chips += '<span class="chip' + (state.clOK ? ' on' : '') + '">氯 · ' + (state.clOK ? '到手' : '未收') + '</span>';
+  chips += '<span class="chip' + (state.hOK ? ' on' : '') + '">氢 · ' + (state.hOK ? '到手' : '未收') + '</span>';
+  chips += '<span class="chip' + (state.naohOK ? ' on' : '') + '">碱 · ' + (state.naohOK ? '到手' : '未收') + '</span>';
+  $('#bag').innerHTML = chips;
+}
+function renderTools(){
+  $$('.tool[data-tool]').forEach(function(b){
+    var rid = b.dataset.tool;
+    var used = state.usedTools.indexOf(rid) >= 0;
+    b.classList.toggle('used', used && state.pending !== rid);
+    b.classList.toggle('sel', state.pending === rid);
+  });
+}
+function phaseDesc(){
+  if (state.solved) return '三路货收齐，门开了';
+  if (allOK()) return '三格全亮 · 推插销走人';
+  if (state.naohOK && !state.hOK) return '碱到手了 · 拿木条验阴极的氢';
+  if (state.hOK && !state.clOK) return '氢到手了 · 喷湿试纸验阳极的氯';
+  if (state.clOK && !state.hOK) return '氯到手了 · 木条验氢 · 酚酞验碱';
+  if (state.clOK) return '氯 · 氢 · 碱就差碱了';
+  if (state.powerOn) return '通电了 · 湿试纸验氯 / 木条验氢 / 酚酞验碱';
+  if (state.filled) return '槽满着呢 · 合闸通电';
+  return '先点盐水桶灌槽';
+}
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#hudSub').textContent = phaseDesc();
+  var bt = $('#brineTxt');
+  if (bt) bt.textContent = state.filled ? '槽里灌满了饱和食盐水' : '点桶把饱和食盐水灌进槽';
+}
+function renderAll(){ renderScene(); renderGates(); renderTools(); renderTray(); updateHud(); }
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper"><b>氯碱分家 · 收货三步</b><br>① 点盐水桶，把<b>饱和食盐水</b>灌进槽，合闸通电。<br>② 阳极管口冒黄绿气——<b>喷湿的</b> KI 淀粉试纸伸上去，变蓝就是氯气。<br>③ 阴极管口的气拿燃着木条点——淡蓝火焰是氢气；再往阴极区液体里滴酚酞，变红就是烧碱。</div>' +
+    '<p class="shentxt">牌背小字：「这回接的是真电源——离子搬家全靠它逼。试纸别偷懒不喷湿；槽中间那道隔膜也别嫌碍事，没有它两路货见面就打架。三格收货槽全亮，门就认你。」</p>' +
+    '<button class="btn primary wide" data-close>记住了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var eq = f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('');
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + f.text + '</p>' +
+    '<div class="paper">' + eq + '</div>' +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+/* ---------- 流程操作 ---------- */
+function pickTool(rid){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  state.pending = (state.pending === rid) ? null : rid;
+  beep('pop');
+  renderTools(); updateHud(); renderTray();
+  showToast(state.pending ? '拿着' + TOOLS[rid].name + '——伸到对应的地方' : '放回去了', 1900);
+}
+function tapBrine(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (state.filled){ showToast('槽满着呢——下一步合闸', 1900); return; }
+  state.filled = true;
+  beep('pop');
+  renderAll();
+  showToast('饱和食盐水灌进槽了——Na⁺、Cl⁻ 在水里游开', 2400);
+}
+function tapPower(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (!state.filled){
+    beep('wrong');
+    showToast('空槽合什么闸——先拿盐水桶灌满', 2200);
+    return;
+  }
+  state.powerOn = !state.powerOn;
+  beep(state.powerOn ? 'pop' : 'zap');
+  renderAll();
+  if (state.powerOn){
+    showToast('合闸——两极同时冒泡，离子开始搬家', 2400);
+    if (!has('d1')) setTimeout(function(){ showResultSheet('d1'); }, 400);
+  } else {
+    showToast('断电了——气泡停了，收好的货还在', 2100);
+  }
+}
+function tapAnodePort(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  var p = state.pending;
+  if (p === 'paper'){
+    if (!state.powerOn){ showToast('管口静悄悄——还没通电呢', 2000); return; }
+    if (!state.paperWet){
+      if (!has('x1')) setTimeout(function(){ showResultSheet('x1'); }, 300);
+      else showToast('干的试纸不显色——先拿洗瓶喷湿', 2200);
+      return;
+    }
+    state.clOK = true;
+    state.usedTools.push('paper');
+    state.pending = null;
+    beep('pop');
+    renderAll();
+    showToast('试纸唰地变蓝——阳极收货：氯气！', 2400);
+    if (!has('d2')) setTimeout(function(){ showResultSheet('d2'); }, 400);
+    return;
+  }
+  if (p === 'torch'){
+    if (!state.powerOn){ showToast('管口静悄悄——还没通电呢', 2000); return; }
+    showToast('火焰被黄绿色气体呛灭了——氯气不烧也不助燃', 2400);
+    return;
+  }
+  if (p === 'phen'){ showToast('酚酞是验碱的——往阴极区液体里滴', 2100); return; }
+  if (p === 'water'){ showToast('喷管口没用——先喷试纸，试纸湿了才显色', 2100); return; }
+  showToast(state.powerOn ? '阳极管口在冒黄绿泡——拿喷湿的试纸来收' : '管口静悄悄——先灌盐水再合闸', 2300);
+}
+function tapCathPort(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  var p = state.pending;
+  if (p === 'torch'){
+    if (!state.powerOn){ showToast('管口静悄悄——还没通电呢', 2000); return; }
+    state.hOK = true;
+    state.usedTools.push('torch');
+    state.pending = null;
+    beep('pop');
+    renderAll();
+    showToast('淡蓝色火焰——阴极收货：氢气！', 2400);
+    if (!has('d3')) setTimeout(function(){ showResultSheet('d3'); }, 400);
+    return;
+  }
+  if (p === 'paper'){ showToast('试纸验氯不验氢——氯气在阳极那边', 2100); return; }
+  if (p === 'phen'){ showToast('验氢拿燃着木条——酚酞是验碱的', 2100); return; }
+  showToast(state.powerOn ? '阴极管口在冒泡——拿燃着木条来点' : '管口静悄悄——先灌盐水再合闸', 2200);
+}
+function tapCathLiq(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  var p = state.pending;
+  if (p === 'phen'){
+    if (!state.powerOn){ showToast('还没通电，液体中性——酚酞纹丝不动', 2200); return; }
+    state.naohOK = true;
+    state.usedTools.push('phen');
+    state.pending = null;
+    beep('pop');
+    renderAll();
+    showToast('晕开一圈红——阴极区长出烧碱了！', 2400);
+    if (!has('d4')) setTimeout(function(){ showResultSheet('d4'); }, 400);
+    return;
+  }
+  if (p === 'torch'){ showToast('别往溶液里伸木条——氢气在管口呢', 2000); return; }
+  if (p === 'paper'){ showToast('验碱滴酚酞——试纸留给阳极的氯', 2000); return; }
+  showToast('阴极区的液体——拿酚酞滴管来滴', 2100);
+}
+function tapAnodeLiq(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  var p = state.pending;
+  if (p === 'phen'){
+    state.ops++;
+    showToast('阳极区滴不出红——碱不在这一边生成', 2300);
+    return;
+  }
+  showToast('阳极区的液体没什么好验——货在管口', 2100);
+}
+function tapPaper(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (state.pending === 'water'){
+    if (state.paperWet){ showToast('已经喷湿了——伸到阳极管口去', 1900); return; }
+    state.paperWet = true;
+    beep('pop');
+    renderAll();
+    showToast('喷湿了——湿试纸才接得住氯气', 2200);
+    return;
+  }
+  if (state.clOK){ showToast('试纸已经蓝了——氯气那路货收了', 2000); return; }
+  showToast('KI 淀粉试纸——先拿洗瓶喷湿，再伸到阳极管口', 2200);
+}
+function tapDiaphragm(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  if (has('x2')){ showToast('隔膜：让氯、氢、碱各走各的门', 2100); return; }
+  showResultSheet('x2');
+}
+function tapGate(kind){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  var tips = {
+    cl: 'Cl₂ 格——喷湿的试纸伸阳极管口验',
+    h: 'H₂ 格——燃着木条点阴极管口验',
+    naoh: 'NaOH 格——酚酞滴进阴极区液体验'
+  };
+  showToast(tips[kind], 2200);
+}
+function tapLatch(){
+  if (state.solved){ showToast('门开着，走你的', 1400); return; }
+  state.ops++;
+  if (!allOK()){
+    beep('wrong');
+    var miss = [];
+    if (!state.filled) miss.push('槽还是空的');
+    if (!state.clOK) miss.push('氯气没收');
+    if (!state.hOK) miss.push('氢气没收');
+    if (!state.naohOK) miss.push('烧碱没收');
+    showToast('插销纹丝不动——' + miss.join('，'), 2500);
+    return;
+  }
+  beep('unlock');
+  showToast('咔哒——三路货收齐，插销弹开了', 2000);
+  startOpen();
+  updateHud(); renderTray();
+}
+function tapRinse(){
+  if (state.solved){ showToast('门开了，走你的', 1400); return; }
+  state.ops++;
+  var any = state.filled || state.powerOn || state.pending || state.clOK || state.hOK || state.naohOK;
+  state.filled = false;
+  state.powerOn = false;
+  state.paperWet = false;
+  state.clOK = false;
+  state.hOK = false;
+  state.naohOK = false;
+  state.pending = null;
+  state.usedTools = [];
+  beep('pop');
+  renderAll();
+  showToast(any ? '盐水倒掉、试纸晾干——从头再来' : '本来就没动过', 1900);
+}
+
+/* ---------- 开门 ---------- */
+function startOpen(){
+  if (state.solving) return;
+  state.solving = true;
+  setTimeout(function(){
+    $('#scene').classList.add('solved');
+    $('#flash').classList.add('on');
+    finish();
+  }, 550);
+}
+function finish(){
+  if (state.solved) return;
+  state.solved = true;
+  state.tEnd = Date.now();
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    p.cleared = p.cleared || {};
+    var sp = statsSnapshot();
+    p.cleared['02-07'] = {t: sp.secs, found: state.found.length, secrets: sp.secrets, grade: sp.grade, at: Date.now()};
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+  closeAllWraps();
+  updateHud();
+  setTimeout(function(){
+    $('#flash').classList.remove('on');
+    showEnd();
+  }, 1500);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个法子试试——试纸先别喷湿，或者点一点隔膜。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:11px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + f.text + '</div>' +
+      f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+/* ---------- end ---------- */
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '氯碱行家' : (normal >= 3 ? '分家好手' : '电解学徒');
+  if (secrets >= 2) grade += ' · 双彩蛋通';
+  else if (secrets >= 1) grade += ' · 有点门道';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  if (!state.solved) return; // 再探索重开后，取消残留的结局定时器
+  var st = statsSnapshot();
+  var total = DISCOVERY_ORDER.length;
+  var n = state.found.length;
+  var findHtml = n ? state.found.map(function(f){
+      var secret = f.id.charAt(0) === 'x';
+      return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' +
+        f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>';
+    }).join('')
+    : '<div class="find locked"><div class="ftext">门开了——下次按"灌槽→合闸→三路验货"的路子走一遍，看点真的现象。</div></div>';
+  $('#endCard').innerHTML =
+    '<div class="tagline">02 车间 · 第 7 门</div>' +
+    '<div class="endtitle">氯、氢、碱，各回各家！</div>' +
+    '<p class="story">插销弹开，电解槽还在咕嘟咕嘟冒泡：阳极的黄绿气排进管道，阴极的氢气攒着待用，阴极区的液体红得透亮——烧碱就长在那儿。老张的字条压在收货槽上：</p>' +
+    '<p class="story">「离子搬家，靠的是电逼。可你摸摸配电柜里的老电池——一块才一点五伏。下一门把电池<b style="color:#ffe0a3">排成一列</b>，一块不够就串一列，电压叠上去，大门才推得动。」</p>' +
+    '<div class="tip">⚡ <b>02 配电间 · 第 7 门通过</b> —— 下一门：<b>电池串联</b> · 电压叠上去。</div>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + n + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="02-08.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：电池串联 →</a>' +
+    '<a class="btn big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:8px">🗺️ 返回厂区地图</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<p class="fineprint">再探索一次时，槽排空、试纸晾干、三路货重收；四个工具都能乱试。<br>游戏效果经过夸张，请勿模仿；氯气有毒，真实实验须在通风橱由专人操作。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#17392f'); bg.addColorStop(1, '#0a1c17');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('氯碱分家', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('配电间 P7 · 电解饱和食盐水 · 氯氢碱三路分收', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('02 配电间 · 第 7 门 → 下一门：电池串联', 60, 950);
+  var line = st.secrets >= 2 ? '“干试纸不显色、隔膜防打架——氯碱分家的“分”字，你摸透了。”'
+    : (st.normal >= 4 ? '“黄绿气、淡蓝焰、一圈红——三路货你都叫得出名字了？”'
+    : (st.normal >= 3 ? '“门开了，可烧碱为什么长在阴极区？”'
+    : '“蒙对的？下次按灌槽、合闸、三路验货的路子一步步走。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；氯气有毒，真实实验须在通风橱由专人操作。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_02-07.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+/* ---------- timer / restart ---------- */
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved){
+      $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+    }
+  }, 300);
+}
+function restart(){
+  state.filled = false;
+  state.powerOn = false;
+  state.paperWet = false;
+  state.clOK = false;
+  state.hOK = false;
+  state.naohOK = false;
+  state.pending = null;
+  state.usedTools = [];
+  state.solving = false;
+  state.ops = 0;
+  state.found = [];
+  state.solved = false;
+
+  $('#scene').setAttribute('class', '');
+
+  $('#endWrap').classList.remove('open'); // 修复：再探索后结局卡不关闭，浮层挡住重开整局
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+
+  closeAllWraps();
+  renderAll();
+
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  showToast('盐水倒掉、试纸晾干——重新收一遍货', 2100);
+}
+
+/* ---------- wiring ---------- */
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var act = el.dataset.act;
+  if (act === 'rule') openRuleSheet();
+  else if (act === 'brine') tapBrine();
+  else if (act === 'power') tapPower();
+  else if (act === 'anodePort') tapAnodePort();
+  else if (act === 'cathPort') tapCathPort();
+  else if (act === 'cathLiq') tapCathLiq();
+  else if (act === 'anodeLiq') tapAnodeLiq();
+  else if (act === 'paper') tapPaper();
+  else if (act === 'diaphragm') tapDiaphragm();
+  else if (act === 'gateCl') tapGate('cl');
+  else if (act === 'gateH2') tapGate('h');
+  else if (act === 'gateNaoh') tapGate('naoh');
+  else if (act === 'latch') tapLatch();
+});
+$$('.tool[data-tool]').forEach(function(b){
+  b.addEventListener('click', function(){
+    beep('tap');
+    pickTool(b.dataset.tool);
+  });
+});
+$('#btnRinse').addEventListener('click', function(){ beep('tap'); tapRinse(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+
+document.addEventListener('click', function(e){
+  if (e.target.closest('[data-close]')) closeAllWraps();
+});
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now();
+  state.started = true;
+  startTimer();
+  beep('tap');
+});
+
+/* ---------- 键盘（电脑端） ---------- */
+$$('#scene [data-act]').forEach(function(el){
+  el.setAttribute('tabindex', '0');
+  el.setAttribute('role', 'button');
+});
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles: true})); }
+  }
+  // 快捷键：1 试纸 2 洗瓶 3 酚酞 4 木条 P 电闸
+  var keys = {'1':'paper', '2':'water', '3':'phen', '4':'torch', 'p':'power', 'P':'power'};
+  if (keys[e.key]){
+    var b = document.querySelector('.tool[data-tool="' + keys[e.key] + '"]');
+    if (keys[e.key] === 'p' || keys[e.key] === 'P'){
+      tapPower();
+    } else if (b) b.click();
+  }
+});
+
+/* init */
+renderAll();
+})();
+</script>
+</body>
+</html>
