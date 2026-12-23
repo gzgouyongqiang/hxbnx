@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>合成釜 · 卤代烃的水解与消去 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 液体渐变 */
+.liq{transition:fill .45s ease,fill-opacity .45s ease}
+/* 瓶子选中 */
+.bottleSel .bottleRing{stroke:#f2b34a;stroke-width:3}
+.bottleSel .bottleLbl{fill:#ffe0a3}
+/* 电导灯 */
+.glow{transition:opacity .4s ease}
+.lampBulb{transition:fill .4s ease,stroke .4s ease}
+.lampTxt{transition:fill .4s ease}
+/* 电流表指针 */
+#needle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 电磁铁 */
+#armature{transition:transform .45s ease}
+#scene.magnetOn #armature{transform:translateY(15px)}
+.magGlow{transition:opacity .4s ease}
+#scene.magnetOn .magGlow{opacity:.85}
+/* 开门 */
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:13px;color:#bcd8cd}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:14px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
+.more{margin:6px 0 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
+
+
+/* ---------- 06 合成釜 · 微变色板（青瓷绿 + 琥珀玻璃） ---------- */
+body{background:#07110f}
+#game{background:linear-gradient(180deg,#173630 0%,#0a1614 100%)}
+.pill{color:#bfe8d8;background:#173a32;border-color:#3a7060}
+.chip{background:#1c4639;border-color:#3a705e;color:#e2f6ee}
+.btn{background:#18382f;border-color:#3a7060}
+#bar{background:linear-gradient(180deg,rgba(10,22,20,0),#0a1614 32%)}
+.card{background:linear-gradient(180deg,#1c4036,#0f2721);border-color:#3a7060}
+.sheet{background:linear-gradient(180deg,#1a3d33,#0f2620);border-color:#3a7060}
+.paper{background:#e9dfc4;color:#3f3822}
+.paper b{color:#2f2a1a}
+.stat,.find{background:rgba(255,255,255,.04);border-color:#356a58}
+@media (min-width:760px){
+  body{background:#060e0c}
+  #game{border-color:#2f5e4f}
+  #hud{border-bottom-color:#1f4439}
+  #bar{border-left-color:#22493d;background:linear-gradient(180deg,#122b25,#0a1614)}
+  .overlay .sheet{border-color:#3a7060}
+}
+.more summary{font-size:13.5px;color:#b4d8ca}
+.more[open] summary{color:#9fe0c6}
+.more .feq{margin-top:4px}
+#stepHint{font-size:14px;line-height:1.6;color:#ffe0a3;background:rgba(242,179,74,.09);border:1px solid rgba(242,179,74,.28);border-radius:12px;padding:9px 11px}
+.badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
+@media (min-width:760px){#stepHint{margin-top:6px}}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 合成釜 S06</div>
+        <div class="h2" id="hudSub">同是溴乙烷：水溶液成醇，醇溶液成烯</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="合成釜卤代间：左右两支盛溴乙烷的试管，A管水解路线、B管消去路线，导管通入右侧溴水试管；下方是两瓶NaOH溶液与稀硝酸、AgNO₃按钮，右下是带卤锁的出口门">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#173630"/>
+          <stop offset="1" stop-color="#0a1714"/>
+        </linearGradient>
+        <clipPath id="tubeAClip"><rect x="48" y="120" width="40" height="150" rx="20"/></clipPath>
+        <clipPath id="tubeBClip"><rect x="240" y="120" width="40" height="150" rx="20"/></clipPath>
+        <clipPath id="bromClip"><rect x="328" y="158" width="32" height="140" rx="16"/></clipPath>
+      </defs>
+      <rect x="0" y="0" width="400" height="560" fill="url(#wallG)"/>
+      <rect x="0" y="0" width="400" height="12" fill="#07110f"/>
+      <line x1="0" y1="414" x2="400" y2="414" stroke="#3a6e5c" stroke-width="2"/>
+      <rect x="0" y="414" width="400" height="146" fill="#081210"/>
+      <text x="200" y="32" text-anchor="middle" font-size="16" font-weight="700" fill="#d8efe6" letter-spacing="1">合成釜 · 卤代间</text>
+      <!-- 老张检修牌 -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="12" y="42" width="120" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect x="16" y="44" width="112" height="52" rx="5" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.5"/>
+        <circle cx="24" cy="52" r="2.5" fill="#8a6a44"/>
+        <text x="72" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3822">水液成醇</text>
+        <text x="72" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3822">醇液成烯</text>
+      </g>
+      <!-- 完成读数 -->
+      <g>
+        <rect x="298" y="42" width="88" height="58" rx="7" fill="#0e231e" stroke="#3a7060" stroke-width="2"/>
+        <text x="342" y="62" text-anchor="middle" font-size="14" fill="#9fd8c8">两路</text>
+        <text id="doneTxt" x="342" y="88" text-anchor="middle" font-size="16" font-weight="700" fill="#ffe0a3">完成 0/2</text>
+      </g>
+      <!-- A 管：水解 -->
+      <g class="hot" data-act="tubeA">
+        <rect class="hit" x="40" y="112" width="56" height="166" fill="#ffffff" fill-opacity="0"/>
+        <rect id="gATube" x="48" y="120" width="40" height="150" rx="20" fill="#0d241e" stroke="#7fd0b6" stroke-width="2.5"/>
+        <g clip-path="url(#tubeAClip)">
+          <rect id="gALiq" x="52" y="206" width="32" height="60" fill="#cfe8dc" opacity=".55"/>
+          <rect id="gAOil" x="52" y="240" width="32" height="24" fill="#e0b95e" opacity=".9"/>
+          <g id="gABub" opacity="0">
+            <circle cx="60" cy="230" r="3" fill="#fff6df" opacity=".85"/>
+            <circle cx="72" cy="212" r="3.5" fill="#fff6df" opacity=".85"/>
+            <circle cx="66" cy="246" r="3" fill="#fff6df" opacity=".85"/>
+            <circle cx="78" cy="236" r="2.5" fill="#fff6df" opacity=".85"/>
+          </g>
+          <g id="gAgBr" opacity="0">
+            <ellipse cx="62" cy="256" rx="9" ry="5" fill="#f0dc86"/>
+            <ellipse cx="74" cy="252" rx="8" ry="5" fill="#f0dc86"/>
+            <circle cx="68" cy="246" r="3.5" fill="#f0dc86"/>
+            <circle cx="78" cy="258" r="3" fill="#f0dc86"/>
+          </g>
+        </g>
+      </g>
+      <text x="96" y="142" font-size="14" font-weight="700" fill="#d8efe6">A 管</text>
+      <text x="96" y="162" font-size="14" fill="#9fd8c8">水解</text>
+      <!-- A 灯 -->
+      <g class="hot" data-act="lampA">
+        <rect class="hit" x="36" y="266" width="64" height="80" fill="#ffffff" fill-opacity="0"/>
+        <g id="gAFlame" opacity="0">
+          <path d="M68 300 Q55 287 68 270 Q81 287 68 300 Z" fill="#f0914e"/>
+          <path d="M68 298 Q62 289 68 279 Q74 289 68 298 Z" fill="#ffe0a3"/>
+        </g>
+        <rect x="64" y="300" width="8" height="9" fill="#25584a" stroke="#7fd0b6" stroke-width="1.2"/>
+        <rect x="46" y="308" width="44" height="34" rx="6" fill="#1b3a30" stroke="#7fd0b6" stroke-width="2"/>
+      </g>
+      <!-- B 管：消去 -->
+      <g class="hot" data-act="tubeB">
+        <rect class="hit" x="232" y="112" width="56" height="166" fill="#ffffff" fill-opacity="0"/>
+        <rect id="gBTube" x="240" y="120" width="40" height="150" rx="20" fill="#0d241e" stroke="#7fd0b6" stroke-width="2.5"/>
+        <g clip-path="url(#tubeBClip)">
+          <rect id="gBLiq" x="244" y="206" width="32" height="60" fill="#cfe8dc" opacity=".55"/>
+          <rect id="gBOil" x="244" y="240" width="32" height="24" fill="#e0b95e" opacity=".9"/>
+          <g id="gBBub" opacity="0">
+            <circle cx="252" cy="230" r="3" fill="#fff6df" opacity=".85"/>
+            <circle cx="264" cy="212" r="3.5" fill="#fff6df" opacity=".85"/>
+            <circle cx="258" cy="246" r="3" fill="#fff6df" opacity=".85"/>
+            <circle cx="270" cy="236" r="2.5" fill="#fff6df" opacity=".85"/>
+          </g>
+        </g>
+        <rect x="254" y="112" width="12" height="10" rx="2" fill="#8a6a44" stroke="#e0b67e" stroke-width="1.2"/>
+      </g>
+      <text x="232" y="142" text-anchor="end" font-size="14" font-weight="700" fill="#d8efe6">B 管</text>
+      <text x="232" y="162" text-anchor="end" font-size="14" fill="#9fd8c8">消去</text>
+      <!-- 导管：B 管口 → 溴水试管 -->
+      <path d="M260 122 L260 98 L344 98 L344 158" fill="none" stroke="#5fae94" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M260 122 L260 98 L344 98 L344 158" fill="none" stroke="#122f27" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <g id="gGas" opacity="0">
+        <circle cx="272" cy="98" r="3" fill="#ffe0a3"/>
+        <circle cx="304" cy="98" r="3" fill="#ffe0a3"/>
+        <circle cx="332" cy="108" r="3" fill="#ffe0a3"/>
+        <circle cx="344" cy="136" r="3" fill="#ffe0a3"/>
+      </g>
+      <!-- 溴水试管 -->
+      <g>
+        <rect x="328" y="158" width="32" height="140" rx="16" fill="#0d241e" stroke="#7fd0b6" stroke-width="2.5"/>
+        <g clip-path="url(#bromClip)">
+          <rect id="gBromine" x="332" y="198" width="24" height="96" fill="#e08a3c" opacity=".85"/>
+          <g id="gBromBub" opacity="0">
+            <circle cx="340" cy="250" r="2.6" fill="#fff6df" opacity=".8"/>
+            <circle cx="348" cy="230" r="3" fill="#fff6df" opacity=".8"/>
+            <circle cx="342" cy="212" r="2.4" fill="#fff6df" opacity=".8"/>
+          </g>
+        </g>
+        <text x="344" y="318" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">溴水</text>
+      </g>
+      <!-- B 灯 -->
+      <g class="hot" data-act="lampB">
+        <rect class="hit" x="228" y="266" width="64" height="80" fill="#ffffff" fill-opacity="0"/>
+        <g id="gBFlame" opacity="0">
+          <path d="M260 300 Q247 287 260 270 Q273 287 260 300 Z" fill="#f0914e"/>
+          <path d="M260 298 Q254 289 260 279 Q266 289 260 298 Z" fill="#ffe0a3"/>
+        </g>
+        <rect x="256" y="300" width="8" height="9" fill="#25584a" stroke="#7fd0b6" stroke-width="1.2"/>
+        <rect x="238" y="308" width="44" height="34" rx="6" fill="#1b3a30" stroke="#7fd0b6" stroke-width="2"/>
+      </g>
+      <!-- 中部提示 -->
+      <text x="200" y="366" text-anchor="middle" font-size="14" fill="#9fd8c8">先点一支试管 · 再点下面的溶剂</text>
+      <text x="200" y="390" text-anchor="middle" font-size="14" fill="#9fd8c8">水溶液 → 醇　乙醇溶液 → 烯</text>
+      <!-- 溶剂卡 -->
+      <g class="hot" data-act="solW">
+        <rect class="hit" x="8" y="422" width="126" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect id="kSolW" x="8" y="424" width="126" height="54" rx="8" fill="#112a22" stroke="#35705e" stroke-width="2"/>
+        <text x="71" y="457" text-anchor="middle" font-size="15" font-weight="700" fill="#e2f6ee">NaOH 水溶液</text>
+      </g>
+      <g class="hot" data-act="solA">
+        <rect class="hit" x="142" y="422" width="126" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect id="kSolA" x="142" y="424" width="126" height="54" rx="8" fill="#112a22" stroke="#35705e" stroke-width="2"/>
+        <text x="205" y="457" text-anchor="middle" font-size="15" font-weight="700" fill="#e2f6ee">NaOH 乙醇溶液</text>
+      </g>
+      <!-- 检验按钮 -->
+      <g class="hot" data-act="hno3">
+        <rect class="hit" x="8" y="484" width="126" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect id="kHno3" x="8" y="486" width="126" height="54" rx="8" fill="#112a22" stroke="#35705e" stroke-width="2"/>
+        <text x="71" y="519" text-anchor="middle" font-size="16" font-weight="700" fill="#e2f6ee">加稀硝酸</text>
+      </g>
+      <g class="hot" data-act="agno3">
+        <rect class="hit" x="142" y="484" width="126" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect id="kAg" x="142" y="486" width="126" height="54" rx="8" fill="#112a22" stroke="#35705e" stroke-width="2"/>
+        <text x="205" y="519" text-anchor="middle" font-size="16" font-weight="700" fill="#e2f6ee">滴 AgNO₃</text>
+      </g>
+      <!-- 出口门 + 卤锁 -->
+      <g id="gExit" class="hot" data-act="door">
+        <rect class="hit" x="302" y="416" width="92" height="140" fill="#ffffff" fill-opacity="0"/>
+        <rect x="312" y="426" width="72" height="118" rx="4" fill="#0e231e" stroke="#4f8f79" stroke-width="2.5"/>
+        <rect x="322" y="434" width="52" height="26" rx="3" fill="#091410" stroke="#2f5a4c" stroke-width="1.5"/>
+        <text id="lockTxt" x="348" y="484" text-anchor="middle" font-size="14" font-weight="700" fill="#e8cbb4">卤锁</text>
+        <path d="M342 500 v-7 a7 7 0 0 1 14 0 v7" fill="none" stroke="#e0b67e" stroke-width="2.5"/>
+        <rect id="gLock" x="335" y="500" width="28" height="22" rx="4" fill="#8a6a44" stroke="#e0b67e" stroke-width="1.8"/>
+        <circle id="gKeyhole" cx="349" cy="511" r="3" fill="#ffe0a3"/>
+        <text x="348" y="538" text-anchor="middle" font-size="14" font-weight="700" fill="#e8cbb4">出口</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="stepHint">先看分层，再开塞</div>
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnReset" class="btn">↻ 重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">06 车间 · 第 6 门</div>
+      <div class="ctitle">合成釜 · 卤代烃的水解与消去</div>
+      <p class="story">显色间尽头是一张对照台：两支试管里各卧着一层沉在底下的油状溴乙烷，管口塞着塞子；B 管的导管弯向右边一支盛溴水的试管。台面上两瓶 NaOH 溶液并排放着——一瓶贴着「水溶液」，一瓶贴着「乙醇溶液」。老张在台沿刻了两行：<b style="color:#ffe0a3">「水液成醇，醇液成烯。」</b></p>
+      <div class="tip">💡 <b>点一支试管 → 点下面的溶剂倒入 → 点灯加热 → A 管先加稀硝酸再滴 AgNO₃；B 管溴水褪色</b>。倒错溶剂不扣分，换一瓶再倒。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'水解：溴乙烷变成了乙醇',
+    text:'A 管里溴乙烷沉在管底（它比水重），滴入 NaOH 水溶液一加热，油层慢慢消失——溴原子被羟基取代，生成了乙醇和 NaBr。这是水解反应，属于取代反应。',
+    eq:['CH₃CH₂Br + NaOH →(水Δ) CH₃CH₂OH + NaBr']},
+  d2:{title:'淡黄色沉淀：溴离子现形',
+    text:'水解液里还泡着过量的 NaOH，先加稀硝酸把它中和掉，再滴 AgNO₃，立刻生出淡黄色沉淀 AgBr——溴乙烷里确实有溴元素。',
+    eq:['AgNO₃ + NaBr → AgBr↓(淡黄) + NaNO₃']},
+  d3:{title:'消去：乙烯让溴水褪色',
+    text:'B 管里改用 NaOH 乙醇溶液加热，溴乙烷在分子内脱去 HBr，生出乙烯——这是消去反应。气体顺着导管通进溴水，溴水褪色：乙烯和 Br₂ 加成生成了无色的 1,2-二溴乙烷。',
+    eq:['CH₃CH₂Br + NaOH →(乙醇Δ) CH₂=CH₂↑ + NaBr + H₂O','CH₂=CH₂ + Br₂ → CH₂BrCH₂Br（溴水褪色）']},
+  d4:{title:'卤锁开了，推门',
+    text:'A 管验出了溴，B 管试出了烯，两路走通，卤锁自己弹开。门后刻着下一间的名字——「皂化锅」。',
+    eq:['出口 → 下一间：油脂的皂化']},
+  x1:{title:'直接滴 AgNO₃：褐色沉淀糊住了结果',
+    text:'水解液里还泡着过量的 NaOH，直接滴 AgNO₃ 会先生成棕褐色 AgOH 沉淀（随即变 Ag₂O），到底有没有淡黄色的 AgBr 根本看不清。必须先加稀硝酸中和 NaOH，再滴 AgNO₃。',
+    eq:['AgNO₃ + NaOH → AgOH↓(褐) → Ag₂O；先加稀硝酸再检验']},
+  x2:{title:'B 管倒成水溶液：水解去了，溴水不褪色',
+    text:'B 管要走消去成烯，该用 NaOH 乙醇溶液；倒成 NaOH 水溶液，加热只会水解成乙醇，不产生乙烯，溴水纹丝不动。换乙醇溶液再来。',
+    eq:['B 管：NaOH 乙醇溶液 → 消去出乙烯；水溶液只水解']}
+};
+var state = {
+  pick:'', leftSolv:'', rightSolv:'',
+  leftHot:false, leftDilute:false, leftDone:false,
+  rightHot:false, bromineFade:false,
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+
+
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/6';
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/6';
+}
+function bothDone(){ return state.leftDone && state.bromineFade; }
+function renderAll(){
+  $('#gATube').setAttribute('stroke', state.pick === 'A' ? '#ffd27a' : '#7fd0b6');
+  $('#gBTube').setAttribute('stroke', state.pick === 'B' ? '#ffd27a' : '#7fd0b6');
+  $('#gAFlame').setAttribute('opacity', state.leftHot ? '1' : '0');
+  $('#gABub').setAttribute('opacity', state.leftHot ? '1' : '0');
+  $('#gAOil').setAttribute('opacity', state.leftHot ? '0' : '1');
+  $('#gAgBr').setAttribute('opacity', state.leftDone ? '1' : '0');
+  $('#gBFlame').setAttribute('opacity', state.rightHot ? '1' : '0');
+  $('#gBBub').setAttribute('opacity', state.rightHot ? '1' : '0');
+  $('#gBOil').setAttribute('opacity', state.rightHot ? '0' : '1');
+  $('#gBromine').setAttribute('fill', state.bromineFade ? '#d8efe6' : '#e08a3c');
+  $('#gBromine').setAttribute('opacity', state.bromineFade ? '.22' : '.85');
+  $('#gBromBub').setAttribute('opacity', state.rightHot ? '1' : '0');
+  $('#gGas').setAttribute('opacity', state.rightHot ? '1' : '0');
+  var done = (state.leftDone ? 1 : 0) + (state.bromineFade ? 1 : 0);
+  $('#doneTxt').textContent = '完成 ' + done + '/2';
+  $('#gLock').setAttribute('fill', bothDone() ? '#2f7d62' : '#8a6a44');
+  $('#gLock').setAttribute('stroke', bothDone() ? '#7ee0a8' : '#e0b67e');
+  $('#lockTxt').textContent = bothDone() ? '已开' : '卤锁';
+  $('#stepHint').textContent = state.solved ? '两路都通了——从结局卡走' :
+    bothDone() ? '两路都通了——推右侧的门' :
+    state.pick ? '已选中 ' + state.pick + ' 管——点下面的溶剂倒进去' :
+    (!state.leftHot && !state.bromineFade) ? 'A 管：点 A 管 → 选 NaOH 水溶液 → 点 A 灯加热' :
+    (state.leftHot && !state.leftDone) ? 'A 管水解好了——先「加稀硝酸」，再「滴 AgNO₃」' :
+    !state.bromineFade ? 'B 管：点 B 管 → 选 NaOH 乙醇溶液 → 点 B 灯加热' :
+    'A 管：点 A 管 → 选 NaOH 水溶液 → 点 A 灯加热';
+  updateHud(); renderTray();
+}
+function renderTray(){
+  var bag = $('#bag');
+  var chips = state.found.map(function(f){ return '<span class="chip on">' + (f.id.charAt(0)==='x' ? '✦ ' : '✓ ') + f.title + '</span>'; });
+  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">先点一支试管</span>');
+}
+function flashWhite(){
+  var fl = $('#flash');
+  fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+}
+function shakeScene(){
+  var st = $('#stage');
+  st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper">' + "溴乙烷（CH₃CH₂Br）里的溴原子在不同条件下走两条路。① 水解（取代）：在 NaOH 水溶液里加热，溴被羟基取代，生成乙醇和 NaBr——CH₃CH₂Br + NaOH →(水Δ) CH₃CH₂OH + NaBr。② 消去：在 NaOH 乙醇溶液里加热，分子内脱去 HBr 生成乙烯——CH₃CH₂Br + NaOH →(乙醇Δ) CH₂=CH₂↑ + NaBr + H₂O。检验水解生成的 Br⁻：水解液里有过量的 NaOH，直接滴 AgNO₃ 会先生成棕褐色 AgOH，必须先加稀硝酸中和，再滴 AgNO₃，看到淡黄色 AgBr 沉淀才算数。检验乙烯：把气体通入溴水，溴水褪色（CH₂=CH₂ + Br₂ → CH₂BrCH₂Br，加成反应）。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+
+
+function pickTube(k){
+  state.ops++;
+  if (state.solved) return;
+  if (k === 'A' && state.leftDone){ showToast('A 管已经验出溴了——换 B 管', 1500); return; }
+  if (k === 'B' && state.bromineFade){ showToast('B 管已经消去完了——换 A 管', 1500); return; }
+  state.pick = k;
+  beep('tap');
+  showToast(k + ' 管选中——点下面的溶剂倒进去', 1500);
+  renderAll();
+}
+function addSolvent(kind){
+  state.ops++;
+  if (state.solved) return;
+  if (!state.pick){ beep('wrong'); shakeScene(); showToast('先点上面的一支试管，再选溶剂', 1700); return; }
+  var name = kind === 'water' ? 'NaOH 水溶液' : 'NaOH 乙醇溶液';
+  if (state.pick === 'A'){
+    if (state.leftHot){ showToast('A 管已经加热反应了——不用再倒', 1600); return; }
+    state.leftSolv = kind;
+    beep('tap');
+    showToast('A 管倒入 ' + name + '——点 A 灯加热试试', 1900);
+  } else {
+    if (state.bromineFade){ showToast('B 管已经消去完了', 1500); return; }
+    state.rightSolv = kind;
+    beep('tap');
+    showToast('B 管倒入 ' + name + '——点 B 灯加热试试', 1900);
+  }
+  state.pick = '';
+  renderAll();
+}
+function heatA(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.leftHot){ showToast('A 管已经加热过了', 1400); return; }
+  if (!state.leftSolv){ beep('wrong'); shakeScene(); showToast('A 管还没倒溶剂——点 A 管，再选 NaOH 水溶液', 2000); return; }
+  if (state.leftSolv === 'alcohol'){
+    beep('wrong'); shakeScene();
+    showToast('A 管要水解成醇：NaOH 乙醇溶液走的是消去——换 NaOH 水溶液', 2400);
+    return;
+  }
+  state.leftHot = true;
+  grant('d1');
+  beep('unlock');
+  showToast('A 管加热：油层消失，溴乙烷水解成乙醇和 NaBr', 2300);
+  renderAll();
+}
+function heatB(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.bromineFade){ showToast('B 管已经消去完了', 1400); return; }
+  if (!state.rightSolv){ beep('wrong'); shakeScene(); showToast('B 管还没倒溶剂——点 B 管，再选 NaOH 乙醇溶液', 2000); return; }
+  if (state.rightSolv === 'water'){
+    if (!has('x2')) grant('x2');
+    beep('wrong'); shakeScene();
+    showToast('B 管倒成 NaOH 水溶液：只水解成乙醇，不产生乙烯——溴水不褪色。换乙醇溶液', 2600);
+    renderAll();
+    return;
+  }
+  state.rightHot = true;
+  state.bromineFade = true;
+  grant('d3');
+  beep('unlock'); flashWhite();
+  showToast('B 管加热：溴乙烷消去成乙烯，通入溴水——溴水褪色了！', 2500);
+  renderAll();
+}
+function addHno3(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.leftDone){ showToast('A 管已经验完了', 1300); return; }
+  if (!state.leftHot){ beep('wrong'); shakeScene(); showToast('A 管还没水解出东西——先加热让它水解', 2000); return; }
+  if (state.leftDilute){ showToast('已经加过稀硝酸了——滴 AgNO₃ 吧', 1600); return; }
+  state.leftDilute = true;
+  beep('unlock');
+  showToast('加了稀硝酸：中和掉过量的 NaOH——现在可以滴 AgNO₃ 了', 2200);
+  renderAll();
+}
+function addAg(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.leftDone){ showToast('A 管已经验出溴了', 1300); return; }
+  if (!state.leftHot){ beep('wrong'); shakeScene(); showToast('A 管还没水解——先加热', 1900); return; }
+  if (!state.leftDilute){
+    if (!has('x1')) grant('x1');
+    beep('wrong'); shakeScene();
+    showToast('水解液里还泡着 NaOH——直接滴 AgNO₃ 会先生成棕褐色 AgOH。先加稀硝酸', 2600);
+    renderAll();
+    return;
+  }
+  state.leftDone = true;
+  grant('d2');
+  beep('unlock');
+  showToast('淡黄色沉淀 AgBr——溴乙烷里确实有溴', 2300);
+  renderAll();
+}
+function tapDoor(){
+  state.ops++;
+  if (state.solved) return;
+  if (!bothDone()){
+    beep('wrong'); shakeScene();
+    showToast('卤锁还锁着——A 管验出溴、B 管让溴水褪色，两路都要走完', 2200);
+    return;
+  }
+  showToast('门开了——从结局卡走', 1700);
+  beep('tap');
+  startOpen();
+}
+function startOpen(){
+  if (state.solving || state.solved) return;
+  state.solving = true;
+  state.tEnd = Date.now();
+  grant('d4');
+  state.solved = true;
+  state.solving = false;
+  renderAll();
+  flashWhite();
+  setTimeout(showEnd, 700);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+
+
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '卤代台主手' : (normal >= 2 ? '卤代台帮工' : '看火的');
+  if (secrets >= 2) grade += ' · 两路通吃';
+  else if (secrets === 1) grade += ' · 差点意思';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var p = {};
+  try{ p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {}; }catch(e){}
+  p.started = true;
+  p.cleared = p.cleared || {};
+  p.cleared['06-06'] = {t: st.secs, f: state.found.length, secrets: st.secrets, grade: st.grade, at: Date.now()};
+  try{ localStorage.setItem('chem_escape_v1', JSON.stringify(p)); }catch(e){}
+  awardAch();
+  var total = DISCOVERY_ORDER.length;
+  var findHtml = state.found.map(function(f){
+    var secret = f.id.charAt(0) === 'x';
+    return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#endCard').innerHTML =
+    '<div class="tagline">06 车间 · 第 6 门</div>' +
+    '<div class="endtitle">两路通了，卤锁开了！</div>' +
+    '<p class="story">同一支溴乙烷：NaOH <b style="color:#ffe0a3">水溶液</b>里加热，水解成乙醇（先加稀硝酸再滴 AgNO₃，淡黄色 AgBr 证明有溴）；NaOH <b style="color:#ffe0a3">乙醇溶液</b>里加热，消去成乙烯，通进溴水让它褪色。老张在门后新刻了一行：<br>「下一间是皂化锅——一口大锅，油脂加碱一熬，能熬出肥皂来。」</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + state.found.length + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="06-07.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：合成釜 · 油脂的皂化 →</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
+    '<p class="fineprint">下一关：合成釜 · 油脂的皂化 →</p>' +
+    '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1b4036'); bg.addColorStop(1, '#0a1614');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('两路通了，卤锁开了', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('合成釜 S06 · 卤代烃的水解与消去 · 取代与消去', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('06 合成釜 · 第 6 门 → 下一门：油脂的皂化', 60, 950);
+  var line = st.secrets >= 2 ? '“先硝后银、水醇分清，两条路你一步没走岔。”'
+    : (st.normal >= 4 ? '“醇和烯都出来了，溴乙烷的脾气摸清了。”'
+    : (st.normal >= 3 ? '“门开了，为什么滴银前要先加稀硝酸，想透了没。”'
+    : '“两路都亮了，水解和消去再顺一遍。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_06-06.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+
+
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved) $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+  }, 300);
+}
+function restart(){
+  state.pick = ''; state.leftSolv = ''; state.rightSolv = '';
+  state.leftHot = false; state.leftDilute = false; state.leftDone = false;
+  state.rightHot = false; state.bromineFade = false;
+  state.solving = false; state.solved = false;
+  state.ops = 0; state.found = [];
+  $('#endWrap').classList.remove('open');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+  closeAllWraps();
+  renderAll();
+  state.t0 = Date.now(); state.started = true; startTimer();
+  showToast('重来一次：点试管 → 选溶剂 → 加热 → A 管加硝滴银 / B 管看溴水', 2000);
+}
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var a = el.dataset.act;
+  if (a === 'rule') openRuleSheet();
+  else if (a === 'door') tapDoor();
+  else if (a === 'tubeA') pickTube('A');
+  else if (a === 'tubeB') pickTube('B');
+  else if (a === 'solW') addSolvent('water');
+  else if (a === 'solA') addSolvent('alcohol');
+  else if (a === 'lampA') heatA();
+  else if (a === 'lampB') heatB();
+  else if (a === 'hno3') addHno3();
+  else if (a === 'agno3') addAg();
+});
+$('#btnReset').addEventListener('click', function(){ beep('tap'); restart(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+document.addEventListener('click', function(e){ if (e.target.closest('[data-close]')) closeAllWraps(); });
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now(); state.started = true; startTimer(); beep('tap');
+});
+$$('#scene [data-act]').forEach(function(el){ el.setAttribute('tabindex','0'); el.setAttribute('role','button'); });
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+  }
+});
+renderAll();
+window.__gameState = state;
+
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "水解成乙醇", "d2": "淡黄色 AgBr", "d3": "消去出乙烯、溴水褪色", "d4": "推门", "x1": "直接滴银被碱干扰", "x2": "B 管倒成水溶液"};
+var MINI_CFG = {"mode": "timing", "title": "两路通了！", "sub": "卡进绿区——推门", "btn": "推！", "steps": 3, "lo": 40, "hi": 64, "speed": 1.05, "clean": 16, "swift": 90, "code": "06-06"};
+var ACH4 = {"swift": {"name": "两路快手", "desc": "90 秒内开门"}, "clean": {"name": "卤代熟手", "desc": "16 步以内开门"}, "full": {"name": "火眼金睛", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if ((rec.f !== undefined ? rec.f : rec.found) >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = ((rec.f !== undefined ? rec.f : rec.found) >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+})();
+</script>
+</body>
+</html>

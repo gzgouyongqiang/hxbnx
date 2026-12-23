@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>合成釜 · 葡萄糖的检验 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 液体渐变 */
+.liq{transition:fill .45s ease,fill-opacity .45s ease}
+/* 瓶子选中 */
+.bottleSel .bottleRing{stroke:#f2b34a;stroke-width:3}
+.bottleSel .bottleLbl{fill:#ffe0a3}
+/* 电导灯 */
+.glow{transition:opacity .4s ease}
+.lampBulb{transition:fill .4s ease,stroke .4s ease}
+.lampTxt{transition:fill .4s ease}
+/* 电流表指针 */
+#needle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 电磁铁 */
+#armature{transition:transform .45s ease}
+#scene.magnetOn #armature{transform:translateY(15px)}
+.magGlow{transition:opacity .4s ease}
+#scene.magnetOn .magGlow{opacity:.85}
+/* 开门 */
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:13px;color:#bcd8cd}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:14px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
+.more{margin:6px 0 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
+
+
+/* ---------- 06 合成釜 · 微变色板（青瓷绿 + 琥珀玻璃） ---------- */
+body{background:#07110f}
+#game{background:linear-gradient(180deg,#173630 0%,#0a1614 100%)}
+.pill{color:#bfe8d8;background:#173a32;border-color:#3a7060}
+.chip{background:#1c4639;border-color:#3a705e;color:#e2f6ee}
+.btn{background:#18382f;border-color:#3a7060}
+#bar{background:linear-gradient(180deg,rgba(10,22,20,0),#0a1614 32%)}
+.card{background:linear-gradient(180deg,#1c4036,#0f2721);border-color:#3a7060}
+.sheet{background:linear-gradient(180deg,#1a3d33,#0f2620);border-color:#3a7060}
+.paper{background:#e9dfc4;color:#3f3822}
+.paper b{color:#2f2a1a}
+.stat,.find{background:rgba(255,255,255,.04);border-color:#356a58}
+@media (min-width:760px){
+  body{background:#060e0c}
+  #game{border-color:#2f5e4f}
+  #hud{border-bottom-color:#1f4439}
+  #bar{border-left-color:#22493d;background:linear-gradient(180deg,#122b25,#0a1614)}
+  .overlay .sheet{border-color:#3a7060}
+}
+.more summary{font-size:13.5px;color:#b4d8ca}
+.more[open] summary{color:#9fe0c6}
+.more .feq{margin-top:4px}
+#stepHint{font-size:14px;line-height:1.6;color:#ffe0a3;background:rgba(242,179,74,.09);border:1px solid rgba(242,179,74,.28);border-radius:12px;padding:9px 11px}
+.badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
+@media (min-width:760px){#stepHint{margin-top:6px}}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 合成釜 S09</div>
+        <div class="h2" id="hudSub">新制氢氧化铜，煮沸见砖红</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="合成釜糖检室：左侧三瓶试剂NaOH、CuSO₄、葡萄糖，中央铁架台夹着试管，管下酒精灯，右侧检验三步面板，右下是带糖锁的出口门">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#173630"/>
+          <stop offset="1" stop-color="#0a1714"/>
+        </linearGradient>
+        <clipPath id="tubeClip"><rect x="182" y="132" width="36" height="198" rx="18"/></clipPath>
+      </defs>
+      <rect x="0" y="0" width="400" height="560" fill="url(#wallG)"/>
+      <rect x="0" y="0" width="400" height="12" fill="#07110f"/>
+      <line x1="0" y1="428" x2="400" y2="428" stroke="#3a6e5c" stroke-width="2"/>
+      <rect x="0" y="428" width="400" height="132" fill="#081210"/>
+      <text x="200" y="32" text-anchor="middle" font-size="16" font-weight="700" fill="#d8efe6" letter-spacing="1">合成釜 · 糖罐</text>
+      <!-- 老张检修牌 -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="12" y="42" width="120" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect x="16" y="44" width="112" height="52" rx="5" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.5"/>
+        <circle cx="24" cy="52" r="2.5" fill="#8a6a44"/>
+        <text x="72" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3822">碱打底</text>
+        <text x="72" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3822">铜几滴</text>
+      </g>
+      <!-- 试管读数 -->
+      <g>
+        <rect x="298" y="42" width="88" height="58" rx="7" fill="#0e231e" stroke="#3a7060" stroke-width="2"/>
+        <text x="342" y="62" text-anchor="middle" font-size="14" fill="#9fd8c8">试管</text>
+        <text id="stateTxt" x="342" y="88" text-anchor="middle" font-size="16" font-weight="700" fill="#ffe0a3">空管</text>
+      </g>
+      <!-- 三瓶试剂 -->
+      <g class="hot" data-act="naoh">
+        <rect class="hit" x="4" y="118" width="122" height="72" fill="#ffffff" fill-opacity="0"/>
+        <rect id="kNaoh" x="6" y="122" width="118" height="64" rx="7" fill="#112a22" stroke="#35705e" stroke-width="2"/>
+        <rect x="18" y="142" width="16" height="30" rx="4" fill="#b8d8e0" opacity=".9"/>
+        <rect x="22" y="132" width="8" height="12" rx="2" fill="#b8d8e0" opacity=".9"/>
+        <text x="42" y="150" font-size="14" font-weight="700" fill="#e2f6ee">NaOH</text>
+        <text x="42" y="170" font-size="14" fill="#9fd8c8">氢氧化钠</text>
+      </g>
+      <g class="hot" data-act="cuso4">
+        <rect class="hit" x="4" y="194" width="122" height="72" fill="#ffffff" fill-opacity="0"/>
+        <rect id="kCuso4" x="6" y="198" width="118" height="64" rx="7" fill="#112a22" stroke="#35705e" stroke-width="2"/>
+        <rect x="18" y="218" width="16" height="30" rx="4" fill="#4a90c8" opacity=".9"/>
+        <rect x="22" y="208" width="8" height="12" rx="2" fill="#4a90c8" opacity=".9"/>
+        <text x="42" y="226" font-size="14" font-weight="700" fill="#e2f6ee">CuSO₄</text>
+        <text x="42" y="246" font-size="14" fill="#9fd8c8">硫酸铜</text>
+      </g>
+      <g class="hot" data-act="gluc">
+        <rect class="hit" x="4" y="270" width="122" height="72" fill="#ffffff" fill-opacity="0"/>
+        <rect id="kGluc" x="6" y="274" width="118" height="64" rx="7" fill="#112a22" stroke="#35705e" stroke-width="2"/>
+        <rect x="18" y="294" width="16" height="30" rx="4" fill="#e8d6a0" opacity=".9"/>
+        <rect x="22" y="284" width="8" height="12" rx="2" fill="#e8d6a0" opacity=".9"/>
+        <text x="42" y="302" font-size="14" font-weight="700" fill="#e2f6ee">葡萄糖</text>
+        <text x="42" y="322" font-size="14" fill="#9fd8c8">C₆H₁₂O₆</text>
+      </g>
+      <!-- 铁架台 -->
+      <rect x="140" y="434" width="164" height="10" rx="3" fill="#1b3a30" stroke="#4f8f79" stroke-width="2"/>
+      <rect x="250" y="112" width="8" height="326" rx="3" fill="#25584a" stroke="#4f8f79" stroke-width="1.8"/>
+      <rect x="218" y="172" width="34" height="8" rx="4" fill="#25584a" stroke="#4f8f79" stroke-width="1.8"/>
+      <rect x="210" y="166" width="14" height="20" rx="3" fill="#35705e" stroke="#7fd0b6" stroke-width="1.6"/>
+      <!-- 试管 -->
+      <text x="200" y="124" text-anchor="middle" font-size="14" font-weight="700" fill="#b8dccf">试管</text>
+      <rect x="182" y="132" width="36" height="198" rx="18" fill="#0d241e" stroke="#7fd0b6" stroke-width="2.5"/>
+      <g clip-path="url(#tubeClip)">
+        <rect id="gLiq" x="186" y="200" width="28" height="126" rx="10" fill="#cfe8f0" opacity="0"/>
+        <g id="gBluePpt" opacity="0">
+          <ellipse cx="200" cy="318" rx="12" ry="6" fill="#4a90c8"/>
+          <ellipse cx="192" cy="304" rx="8" ry="6" fill="#5aa0d4"/>
+          <ellipse cx="208" cy="300" rx="8" ry="7" fill="#4a90c8"/>
+          <circle cx="198" cy="290" r="6" fill="#5aa0d4"/>
+          <circle cx="206" cy="314" r="5" fill="#3f80b8"/>
+        </g>
+        <g id="gRedPpt" opacity="0">
+          <ellipse cx="200" cy="320" rx="13" ry="7" fill="#b5452a"/>
+          <ellipse cx="190" cy="308" rx="8" ry="6" fill="#c25a30"/>
+          <ellipse cx="208" cy="306" rx="8" ry="6" fill="#b5452a"/>
+          <circle cx="198" cy="296" r="6" fill="#c25a30"/>
+          <circle cx="204" cy="326" r="6" fill="#a83e26"/>
+        </g>
+        <g id="gBub" opacity="0">
+          <circle cx="194" cy="250" r="3" fill="#fff6df" opacity=".85"/>
+          <circle cx="206" cy="230" r="3.5" fill="#fff6df" opacity=".85"/>
+          <circle cx="196" cy="214" r="3" fill="#fff6df" opacity=".85"/>
+          <circle cx="206" cy="270" r="2.6" fill="#fff6df" opacity=".85"/>
+        </g>
+      </g>
+      <!-- 酒精灯 -->
+      <g class="hot" data-act="lamp">
+        <rect class="hit" x="164" y="334" width="72" height="92" fill="#ffffff" fill-opacity="0"/>
+        <g id="gFlame" opacity="0">
+          <path d="M200 384 Q184 366 200 340 Q216 366 200 384 Z" fill="#f0914e"/>
+          <path d="M200 380 Q192 368 200 352 Q208 368 200 380 Z" fill="#ffe0a3"/>
+        </g>
+        <rect x="196" y="384" width="8" height="10" fill="#25584a" stroke="#7fd0b6" stroke-width="1.2"/>
+        <rect x="176" y="392" width="48" height="36" rx="6" fill="#1b3a30" stroke="#7fd0b6" stroke-width="2"/>
+        <text x="200" y="416" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">点灯</text>
+      </g>
+      <!-- 检验三步面板 -->
+      <g>
+        <rect x="278" y="150" width="112" height="140" rx="8" fill="#112a22" stroke="#35705e" stroke-width="1.8"/>
+        <text x="334" y="174" text-anchor="middle" font-size="14" font-weight="700" fill="#e2f6ee">检验三步</text>
+        <circle id="dot1" cx="294" cy="202" r="6" fill="#1d3a32" stroke="#35705e" stroke-width="2"/>
+        <text x="306" y="207" font-size="14" fill="#9fd8c8">配悬浊液</text>
+        <circle id="dot2" cx="294" cy="230" r="6" fill="#1d3a32" stroke="#35705e" stroke-width="2"/>
+        <text x="306" y="235" font-size="14" fill="#9fd8c8">加葡萄糖</text>
+        <circle id="dot3" cx="294" cy="258" r="6" fill="#1d3a32" stroke="#35705e" stroke-width="2"/>
+        <text x="306" y="263" font-size="14" fill="#9fd8c8">煮沸见红</text>
+      </g>
+      <!-- 尿糖小牌 -->
+      <g>
+        <rect x="278" y="302" width="112" height="86" rx="8" fill="#0e231e" stroke="#2f5a4c" stroke-width="1.5"/>
+        <text x="334" y="326" text-anchor="middle" font-size="14" fill="#9fd8c8">尿糖检验</text>
+        <text x="334" y="350" text-anchor="middle" font-size="14" fill="#9fd8c8">砖红 = 有糖</text>
+        <text x="334" y="372" text-anchor="middle" font-size="14" fill="#9fd8c8">现配现用</text>
+      </g>
+      <!-- 底部提示 -->
+      <text x="170" y="474" text-anchor="middle" font-size="14" fill="#9fd8c8">葡萄糖 + Cu(OH)₂ →(Δ)</text>
+      <text x="170" y="498" text-anchor="middle" font-size="14" fill="#9fd8c8">砖红色 Cu₂O ↓</text>
+      <!-- 出口门 + 糖锁 -->
+      <g id="gExit" class="hot" data-act="door">
+        <rect class="hit" x="304" y="416" width="92" height="140" fill="#ffffff" fill-opacity="0"/>
+        <rect x="314" y="424" width="68" height="126" rx="4" fill="#0e231e" stroke="#4f8f79" stroke-width="2.5"/>
+        <rect x="324" y="432" width="48" height="30" rx="3" fill="#091410" stroke="#2f5a4c" stroke-width="1.5"/>
+        <text id="lockTxt" x="348" y="484" text-anchor="middle" font-size="14" font-weight="700" fill="#e8cbb4">糖锁</text>
+        <path d="M342 500 v-7 a7 7 0 0 1 14 0 v7" fill="none" stroke="#e0b67e" stroke-width="2.5"/>
+        <rect id="gLock" x="335" y="500" width="28" height="22" rx="4" fill="#8a6a44" stroke="#e0b67e" stroke-width="1.8"/>
+        <circle id="gKeyhole" cx="349" cy="511" r="3" fill="#ffe0a3"/>
+        <text x="348" y="544" text-anchor="middle" font-size="14" font-weight="700" fill="#e8cbb4">出口</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="stepHint">先看分层，再开塞</div>
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnReset" class="btn">↻ 重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">06 车间 · 第 9 门</div>
+      <div class="ctitle">合成釜 · 葡萄糖的检验</div>
+      <p class="story">加氢塔旁边是一间小小的糖检室，台上竖着一支洗得透亮的试管，铁架台的夹子夹在管口上方，管下镇着一盏酒精灯。左边的架子上三瓶并排：NaOH 溶液、CuSO₄ 溶液、葡萄糖溶液。老张在铁架台上刻了一行：<b style="color:#ffe0a3">「碱打底，铜几滴，糖入管，火一烫，红就出来了。」</b></p>
+      <div class="tip">💡 <b>点 NaOH → 点 CuSO₄ → 点葡萄糖 → 点酒精灯煮沸 → 推门</b>。铜滴多了、没加糖就点火，都不扣分，倒掉重配就好。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'新制 Cu(OH)₂ 悬浊液配成了',
+    text:'试管里先加 NaOH 溶液打底（碱要过量），再滴几滴 CuSO₄ 溶液：立刻生出蓝色絮状的新制氢氧化铜悬浊液。它必须现配现用，放久了就失效。',
+    eq:['CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄']},
+  d2:{title:'葡萄糖入管',
+    text:'滴入葡萄糖溶液：葡萄糖分子里带着醛基，在碱性和加热条件下，能把 Cu(OH)₂ 里的铜从 +2 价还原成 +1 价。',
+    eq:['CH₂OH(CHOH)₄CHO + 2Cu(OH)₂ + NaOH →(Δ) CH₂OH(CHOH)₄COONa + Cu₂O↓ + 3H₂O']},
+  d3:{title:'煮沸，砖红沉淀沉底',
+    text:'加热到沸腾：蓝色絮状沉淀慢慢变成砖红色——Cu₂O 生成了。葡萄糖被氧化成葡萄糖酸钠，Cu(OH)₂ 被还原成砖红色的氧化亚铜。医院和实验室就靠这一手检验尿液里有没有葡萄糖。',
+    eq:['砖红色 Cu₂O↓：葡萄糖含醛基，有还原性']},
+  d4:{title:'糖锁开了，推门',
+    text:'砖红沉淀沉在管底，糖锁应声弹开。门后刻着两个字——「釜心」，06 车间的最后一间。',
+    eq:['出口 → 下一间：釜心']},
+  x1:{title:'CuSO₄ 滴多了',
+    text:'CuSO₄ 滴得太多，蓝色太深，就算生成了砖红色也会被蓝色糊住看不清。新制 Cu(OH)₂ 只要几滴 CuSO₄，NaOH 才要过量——碱打底、铜几滴。',
+    eq:['NaOH 过量 · CuSO₄ 几滴：蓝色浅，砖红才看得清']},
+  x2:{title:'没加葡萄糖就加热：黑色 CuO',
+    text:'试管里只有新制 Cu(OH)₂，一加热它自己就分解成黑色的 CuO，砖红色毫无踪影。倒掉重配：NaOH → CuSO₄ → 葡萄糖 → 再加热。',
+    eq:['Cu(OH)₂ →(Δ) CuO↓(黑) + H₂O（没糖就白烧）']}
+};
+var state = {
+  naoh:false, cuso4:false, gluc:false, cooked:false,
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+
+
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/6';
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/6';
+}
+function tubeState(){
+  if (state.cooked) return '砖红！';
+  if (state.gluc) return '加糖了';
+  if (state.cuso4) return 'Cu(OH)₂';
+  if (state.naoh) return 'NaOH';
+  return '空管';
+}
+function renderAll(){
+  $('#kNaoh').setAttribute('opacity', state.naoh ? '.35' : '1');
+  $('#kCuso4').setAttribute('opacity', state.cuso4 ? '.35' : '1');
+  $('#kGluc').setAttribute('opacity', state.gluc ? '.35' : '1');
+  $('#gLiq').setAttribute('opacity', (state.naoh || state.cuso4) ? '1' : '0');
+  $('#gLiq').setAttribute('fill', state.gluc ? '#d8ecd8' : (state.cuso4 ? '#bfe0f0' : '#cfe8f0'));
+  $('#gBluePpt').setAttribute('opacity', (state.cuso4 && !state.cooked) ? '1' : '0');
+  $('#gRedPpt').setAttribute('opacity', state.cooked ? '1' : '0');
+  $('#gFlame').setAttribute('opacity', state.cooked ? '1' : '0');
+  $('#gBub').setAttribute('opacity', state.cooked ? '1' : '0');
+  $('#stateTxt').textContent = tubeState();
+  $('#dot1').setAttribute('fill', state.cuso4 ? '#ffbb73' : '#1d3a32');
+  $('#dot1').setAttribute('stroke', state.cuso4 ? '#ffe0a3' : '#35705e');
+  $('#dot2').setAttribute('fill', state.gluc ? '#ffbb73' : '#1d3a32');
+  $('#dot2').setAttribute('stroke', state.gluc ? '#ffe0a3' : '#35705e');
+  $('#dot3').setAttribute('fill', state.cooked ? '#ffbb73' : '#1d3a32');
+  $('#dot3').setAttribute('stroke', state.cooked ? '#ffe0a3' : '#35705e');
+  $('#gLock').setAttribute('fill', state.cooked ? '#2f7d62' : '#8a6a44');
+  $('#gLock').setAttribute('stroke', state.cooked ? '#7ee0a8' : '#e0b67e');
+  $('#lockTxt').textContent = state.cooked ? '已开' : '糖锁';
+  $('#stepHint').textContent = state.solved ? '糖锁开了——从结局卡走' :
+    state.cooked ? '砖红出来了——推右侧的门' :
+    state.gluc ? '葡萄糖加好了——点酒精灯煮沸' :
+    state.cuso4 ? '蓝色悬浊液配好了——滴入葡萄糖' :
+    state.naoh ? '碱打底好了——滴几滴 CuSO₄' :
+    '先点 NaOH，给试管打底';
+  updateHud(); renderTray();
+}
+function renderTray(){
+  var bag = $('#bag');
+  var chips = state.found.map(function(f){ return '<span class="chip on">' + (f.id.charAt(0)==='x' ? '✦ ' : '✓ ') + f.title + '</span>'; });
+  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">先加 NaOH 打底</span>');
+}
+function flashWhite(){
+  var fl = $('#flash');
+  fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+}
+function shakeScene(){
+  var st = $('#stage');
+  st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper">' + "葡萄糖的还原性检验：在试管里先加 NaOH 溶液（碱要过量，保证碱性环境），再滴几滴 CuSO₄ 溶液，生成蓝色絮状的新制 Cu(OH)₂ 悬浊液——CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄，必须现配现用。滴入葡萄糖溶液并加热到沸腾：葡萄糖分子里的醛基把 Cu(OH)₂ 还原成砖红色的 Cu₂O 沉淀，自己被氧化成葡萄糖酸钠——CH₂OH(CHOH)₄CHO + 2Cu(OH)₂ + NaOH →(Δ) CH₂OH(CHOH)₄COONa + Cu₂O↓ + 3H₂O。CuSO₄ 不能多加（蓝色太深掩盖砖红）；没加葡萄糖就加热，Cu(OH)₂ 会自己分解成黑色 CuO。医院用它检验尿液中是否含葡萄糖。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+
+
+function resetTube(){ state.naoh = false; state.cuso4 = false; state.gluc = false; state.cooked = false; }
+function tapNaoh(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.cooked){ showToast('已经煮沸见红了——别再往管里倒东西', 1800); return; }
+  if (state.naoh){ showToast('NaOH 已经打底了——不必再加', 1500); return; }
+  state.naoh = true; beep('tap');
+  showToast('试管里加了 NaOH 溶液——溶液显碱性，底打好了', 2200);
+  renderAll();
+}
+function tapCuso4(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.cooked){ showToast('已经煮沸见红了——别再往管里倒东西', 1800); return; }
+  if (state.cuso4){
+    if (!has('x1')) grant('x1');
+    beep('wrong'); shakeScene();
+    showToast('CuSO₄ 滴多了：蓝色太深会糊住砖红——NaOH 要过量，CuSO₄ 只要几滴', 2500);
+    renderAll();
+    return;
+  }
+  if (!state.naoh){
+    beep('wrong'); shakeScene();
+    showToast('试管里还没有 NaOH——先加碱打底，再滴 CuSO₄ 才能得到新制 Cu(OH)₂', 2400);
+    return;
+  }
+  state.cuso4 = true; grant('d1'); beep('unlock');
+  showToast('蓝色絮状沉淀——新制 Cu(OH)₂ 悬浊液配成了，现配现用', 2300);
+  renderAll();
+}
+function tapGluc(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.cooked){ showToast('已经煮沸见红了——别再往管里倒东西', 1800); return; }
+  if (state.gluc){ showToast('葡萄糖已经加过了', 1400); return; }
+  if (!state.cuso4){
+    beep('wrong'); shakeScene();
+    showToast(state.naoh ? '还没有新制 Cu(OH)₂——先滴几滴 CuSO₄' : '试管还空着——先加 NaOH、再滴 CuSO₄ 配悬浊液', 2200);
+    return;
+  }
+  state.gluc = true; grant('d2'); beep('unlock');
+  showToast('葡萄糖滴入悬浊液——摇匀，可以加热了', 2000);
+  renderAll();
+}
+function tapLamp(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.cooked){ showToast('已经煮沸见红了——不用再加热', 1600); return; }
+  if (!state.gluc){
+    if (state.cuso4){
+      if (!has('x2')) grant('x2');
+      beep('wrong'); shakeScene();
+      resetTube();
+      showToast('没加葡萄糖就加热：Cu(OH)₂ 自己分解成黑色 CuO——倒掉重配（NaOH → CuSO₄ → 葡萄糖）', 2600);
+      renderAll();
+      return;
+    }
+    beep('wrong'); shakeScene();
+    showToast('试管里还没配好——先 NaOH、再 CuSO₄、再葡萄糖', 2100);
+    return;
+  }
+  MINI_CFG.mode = 'timing';
+  MINI_CFG.title = '煮沸它！';
+  MINI_CFG.sub = '卡进绿区——加热到刚好沸腾';
+  MINI_CFG.btn = '煮！';
+  MINI_CFG.lo = 40; MINI_CFG.hi = 64; MINI_CFG.speed = 1.05;
+  miniStart(function(){
+    state.cooked = true;
+    grant('d3');
+    beep('unlock'); flashWhite();
+    showToast('煮沸了：蓝色褪去，砖红色 Cu₂O 沉到管底——糖锁弹开', 2500);
+    renderAll();
+  });
+}
+function tapDoor(){
+  state.ops++;
+  if (state.solved) return;
+  if (!state.cooked){
+    beep('wrong'); shakeScene();
+    showToast('糖锁还锁着——加热煮沸，等砖红沉淀出来', 2100);
+    return;
+  }
+  showToast('门开了——从结局卡走', 1700);
+  beep('tap');
+  startOpen();
+}
+function startOpen(){
+  if (state.solving || state.solved) return;
+  state.solving = true;
+  state.tEnd = Date.now();
+  grant('d4');
+  state.solved = true;
+  state.solving = false;
+  renderAll();
+  flashWhite();
+  setTimeout(showEnd, 700);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+
+
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '糖检员' : (normal >= 2 ? '糖罐帮工' : '看火的');
+  if (secrets >= 2) grade += ' · 铜红老手';
+  else if (secrets === 1) grade += ' · 差点意思';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var p = {};
+  try{ p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {}; }catch(e){}
+  p.started = true;
+  p.cleared = p.cleared || {};
+  p.cleared['06-09'] = {t: st.secs, f: state.found.length, secrets: st.secrets, grade: st.grade, at: Date.now()};
+  try{ localStorage.setItem('chem_escape_v1', JSON.stringify(p)); }catch(e){}
+  awardAch();
+  var total = DISCOVERY_ORDER.length;
+  var findHtml = state.found.map(function(f){
+    var secret = f.id.charAt(0) === 'x';
+    return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#endCard').innerHTML =
+    '<div class="tagline">06 车间 · 第 9 门</div>' +
+    '<div class="endtitle">砖红沉底，糖锁开了！</div>' +
+    '<p class="story">NaOH 打底、CuSO₄ 几滴，蓝色絮状的新制 <b style="color:#ffe0a3">Cu(OH)₂</b> 就配好了；滴入葡萄糖、加热煮沸，蓝色慢慢退去，砖红色的 <b style="color:#ffe0a3">Cu₂O</b> 沉到管底——葡萄糖的醛基把 Cu(OH)₂ 还原了。老张在门后新刻了一行：<br>「最后一间是釜心——这一路攒下的每条路线，都要到那儿对一对。」</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + state.found.length + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="06-10.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：合成釜 · 釜心 →</a>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
+    '<p class="fineprint">下一关：合成釜 · 釜心 →</p>' +
+    '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1b4036'); bg.addColorStop(1, '#0a1614');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('砖红沉底，糖锁开了', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('合成釜 S09 · 葡萄糖的检验 · 醛基还原性', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('06 合成釜 · 第 9 门 → 下一门：釜心', 60, 950);
+  var line = st.secrets >= 2 ? '“碱量、铜量、火候都拿得稳，这管砖红骗不了人。”'
+    : (st.normal >= 4 ? '“砖红出来了，葡萄糖的醛基没藏住。”'
+    : (st.normal >= 3 ? '“门开了，为什么 CuSO₄ 只要几滴，想透了没。”'
+    : '“砖红见着了，葡萄糖检验的路子再顺一遍。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_06-09.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+
+
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved) $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+  }, 300);
+}
+function restart(){
+  state.naoh = false; state.cuso4 = false; state.gluc = false; state.cooked = false;
+  state.solving = false; state.solved = false;
+  state.ops = 0; state.found = [];
+  $('#endWrap').classList.remove('open');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+  closeAllWraps();
+  renderAll();
+  state.t0 = Date.now(); state.started = true; startTimer();
+  showToast('重来一次：NaOH 打底 → CuSO₄ 几滴 → 葡萄糖 → 煮沸 → 推门', 2000);
+}
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var a = el.dataset.act;
+  if (a === 'rule') openRuleSheet();
+  else if (a === 'door') tapDoor();
+  else if (a === 'naoh') tapNaoh();
+  else if (a === 'cuso4') tapCuso4();
+  else if (a === 'gluc') tapGluc();
+  else if (a === 'lamp') tapLamp();
+});
+$('#btnReset').addEventListener('click', function(){ beep('tap'); restart(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+document.addEventListener('click', function(e){ if (e.target.closest('[data-close]')) closeAllWraps(); });
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now(); state.started = true; startTimer(); beep('tap');
+});
+$$('#scene [data-act]').forEach(function(el){ el.setAttribute('tabindex','0'); el.setAttribute('role','button'); });
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+  }
+});
+renderAll();
+window.__gameState = state;
+
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "新制 Cu(OH)₂ 配成", "d2": "葡萄糖入管", "d3": "煮沸见砖红", "d4": "推门", "x1": "CuSO₄ 滴多了", "x2": "没加糖就加热变黑"};
+var MINI_CFG = {"mode": "timing", "title": "煮沸它！", "sub": "卡进绿区——加热到刚好沸腾", "btn": "煮！", "steps": 3, "lo": 40, "hi": 64, "speed": 1.05, "clean": 18, "swift": 100, "code": "06-09"};
+var ACH4 = {"swift": {"name": "糖检快手", "desc": "100 秒内开门"}, "clean": {"name": "铜红熟手", "desc": "18 步以内开门"}, "full": {"name": "火眼金睛", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if ((rec.f !== undefined ? rec.f : rec.found) >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = ((rec.f !== undefined ? rec.f : rec.found) >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+})();
+</script>
+</body>
+</html>
