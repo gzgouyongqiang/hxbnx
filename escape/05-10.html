@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>配电间 · 电导锁门 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 液体渐变 */
+.liq{transition:fill .45s ease,fill-opacity .45s ease}
+/* 瓶子选中 */
+.bottleSel .bottleRing{stroke:#f2b34a;stroke-width:3}
+.bottleSel .bottleLbl{fill:#ffe0a3}
+/* 电导灯 */
+.glow{transition:opacity .4s ease}
+.lampBulb{transition:fill .4s ease,stroke .4s ease}
+.lampTxt{transition:fill .4s ease}
+/* 电流表指针 */
+#needle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 电磁铁 */
+#armature{transition:transform .45s ease}
+#scene.magnetOn #armature{transform:translateY(15px)}
+.magGlow{transition:opacity .4s ease}
+#scene.magnetOn .magGlow{opacity:.85}
+/* 开门 */
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:13px;color:#bcd8cd}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:14px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
+.more{margin:6px 0 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
+
+
+/* ---------- 05 焙烧炉 · 微变色板（炉火暖橙） ---------- */
+body{background:#120b09}
+#game{background:linear-gradient(180deg,#261a15 0%,#130d0b 100%)}
+.pill{color:#f0d3b8;background:#3a2419;border-color:#7a4c32}
+.chip{background:#472b1c;border-color:#8a5636;color:#ffe6c8}
+.btn{background:#3a2419;border-color:#7a4c32}
+#bar{background:linear-gradient(180deg,rgba(19,13,11,0),#130d0b 32%)}
+.card{background:linear-gradient(180deg,#2b1c15,#170f0c);border-color:#7a4c32}
+.sheet{background:linear-gradient(180deg,#2a1b14,#160f0c);border-color:#7a4c32}
+.paper{background:#e9dfc4;color:#3f3822}
+.paper b{color:#2f2a1a}
+.stat,.find{background:rgba(255,255,255,.04);border-color:#6e4630}
+@media (min-width:760px){
+  body{background:#0b0706}
+  #game{border-color:#5c3b28}
+  #hud{border-bottom-color:#3d281c}
+  #bar{border-left-color:#422b1e;background:linear-gradient(180deg,#241710,#130d0b)}
+  .overlay .sheet{border-color:#7a4c32}
+}
+.more summary{font-size:13.5px;color:#d4bcae}
+.more[open] summary{color:#ffbb73}
+.more .feq{margin-top:4px}
+#stepHint{font-size:14px;line-height:1.6;color:#ffe0a3;background:rgba(242,179,74,.09);border:1px solid rgba(242,179,74,.28);border-radius:12px;padding:9px 11px}
+.badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
+@media (min-width:760px){#stepHint{margin-top:6px}}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 焙烧炉 M10</div>
+        <div class="h2" id="hudSub">火要养，别拉总闸——炉底压着没说完的话</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="焙烧炉第十间，中央圆形炉心带三道信物环和炉底石板，右上红色点火总闸，右下装了玻璃的出口门，底部三信物与养炉撬板按钮">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2b1d16"/>
+          <stop offset="1" stop-color="#130d0a"/>
+        </linearGradient>
+        <radialGradient id="coreG" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#d96b3c" stop-opacity=".65"/>
+          <stop offset="1" stop-color="#1b120e" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="glassG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#9fd8c8"/>
+          <stop offset="1" stop-color="#d8f6ee"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="400" height="560" fill="url(#wallG)"/>
+      <rect x="0" y="0" width="400" height="12" fill="#0d0806"/>
+      <line x1="0" y1="410" x2="400" y2="410" stroke="#6e4630" stroke-width="2"/>
+      <rect x="0" y="410" width="400" height="150" fill="#0d0806"/>
+      <text x="200" y="32" text-anchor="middle" font-size="16" font-weight="700" fill="#f0d3b8" letter-spacing="1">焙烧炉 · 炉心</text>
+      <!-- 老张检修牌 -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="8" y="42" width="96" height="56" fill="#ffffff" fill-opacity="0"/>
+        <rect x="12" y="44" width="88" height="50" rx="5" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.5"/>
+        <circle cx="20" cy="52" r="2.5" fill="#8a6a44"/>
+        <text x="56" y="67" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3822">火要养</text>
+        <text x="56" y="86" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3822">别拉总闸</text>
+      </g>
+      <!-- 圆形炉心 -->
+      <circle cx="170" cy="240" r="96" fill="#201611" stroke="#8a5636" stroke-width="6"/>
+      <circle cx="170" cy="240" r="88" fill="#140e0b" stroke="#a9784a" stroke-width="2"/>
+      <circle id="gCoreGlow" cx="170" cy="240" r="86" fill="url(#coreG)" opacity=".25"/>
+      <circle id="gRing1" cx="170" cy="240" r="76" fill="none" stroke="#5c3b28" stroke-width="3" stroke-dasharray="8 6"/>
+      <circle id="gRing2" cx="170" cy="240" r="60" fill="none" stroke="#5c3b28" stroke-width="3" stroke-dasharray="8 6"/>
+      <circle id="gRing3" cx="170" cy="240" r="44" fill="none" stroke="#5c3b28" stroke-width="3" stroke-dasharray="8 6"/>
+      <!-- 三样信物在炉心环上的位置 -->
+      <g id="gRelicMg" class="hot" data-act="mg">
+        <rect class="hit" x="148" y="150" width="44" height="42" fill="#ffffff" fill-opacity="0"/>
+        <line x1="170" y1="160" x2="170" y2="180" stroke="#8a5636" stroke-width="3" stroke-linecap="round"/>
+        <circle id="dotMg" cx="170" cy="156" r="5" fill="#5c3b28" stroke="#e0b67e" stroke-width="1"/>
+        <text id="txtMg" x="170" y="196" text-anchor="middle" font-size="14" font-weight="700" fill="#d4bcae">镁条</text>
+      </g>
+      <g id="gRelicCat" class="hot" data-act="cat">
+        <rect class="hit" x="76" y="206" width="56" height="42" fill="#ffffff" fill-opacity="0"/>
+        <rect id="dotCat" x="94" y="210" width="20" height="14" rx="2" fill="#5c3b28" stroke="#e0b67e" stroke-width="1"/>
+        <text id="txtCat" x="104" y="242" text-anchor="middle" font-size="14" font-weight="700" fill="#d4bcae">V₂O₅</text>
+      </g>
+      <g id="gRelicSand" class="hot" data-act="sand">
+        <rect class="hit" x="210" y="206" width="56" height="42" fill="#ffffff" fill-opacity="0"/>
+        <polygon id="dotSand" points="224,224 238,208 252,224" fill="#5c3b28" stroke="#e0b67e" stroke-width="1"/>
+        <text id="txtSand" x="238" y="242" text-anchor="middle" font-size="14" font-weight="700" fill="#d4bcae">石英砂</text>
+      </g>
+      <text id="coreTxt" x="170" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">等信物归位</text>
+      <!-- 炉底石板与字条 -->
+      <g id="gSlab" opacity="1">
+        <rect id="slabRect" x="104" y="302" width="132" height="24" rx="3" fill="#3a2419" stroke="#8a5636" stroke-width="2"/>
+        <text id="slabTxt" x="170" y="320" text-anchor="middle" font-size="14" font-weight="700" fill="#e8cbb4">炉底石板</text>
+      </g>
+      <g id="gOverfire" opacity="0">
+        <rect x="96" y="294" width="148" height="40" rx="4" fill="#d96b3c" opacity=".45"/>
+        <text x="170" y="320" text-anchor="middle" font-size="14" font-weight="700" fill="#fff6df">过火！石板烧红</text>
+      </g>
+      <g id="gNote" opacity="0">
+        <rect x="90" y="340" width="160" height="52" rx="4" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.5"/>
+        <text x="170" y="362" text-anchor="middle" font-size="14" font-weight="700" fill="#3f3822">炉底字条</text>
+        <text x="170" y="382" text-anchor="middle" font-size="14" font-weight="700" fill="#6b5a44">压了二十年</text>
+      </g>
+      <!-- 右上：点火总闸（陷阱） -->
+      <g id="gBlaze" class="hot" data-act="blaze">
+        <rect class="hit" x="278" y="118" width="120" height="112" fill="#ffffff" fill-opacity="0"/>
+        <rect id="cardBlaze" x="286" y="126" width="104" height="96" rx="5" fill="#3a1f18" stroke="#d96b3c" stroke-width="2.5"/>
+        <rect x="314" y="142" width="48" height="14" rx="3" fill="#1b120e" stroke="#d96b3c" stroke-width="1.5"/>
+        <line id="blazeLever" x1="338" y1="150" x2="338" y2="186" stroke="#ffbb73" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="338" cy="150" r="7" fill="#d96b3c" stroke="#ffe0a3" stroke-width="1.5"/>
+        <text x="338" y="206" text-anchor="middle" font-size="14" font-weight="700" fill="#ffbb73">点火总闸</text>
+      </g>
+      <!-- 右下：装了玻璃的出口门 -->
+      <g id="gExit" class="hot" data-act="door">
+        <rect class="hit" x="284" y="238" width="114" height="162" fill="#ffffff" fill-opacity="0"/>
+        <rect x="302" y="242" width="84" height="150" rx="4" fill="#1b120e" stroke="#7a4c32" stroke-width="2.5"/>
+        <rect x="312" y="254" width="64" height="116" rx="2" fill="#120c0a" stroke="#5c3b28" stroke-width="1.5"/>
+        <rect x="314" y="256" width="60" height="112" fill="url(#glassG)" opacity=".85"/>
+        <text x="344" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#12332c">玻璃门</text>
+        <rect id="gExitBolt" x="302" y="316" width="84" height="14" fill="#5c3b28" stroke="#8a5636" stroke-width="1.5"/>
+        <text x="344" y="384" text-anchor="middle" font-size="14" font-weight="700" fill="#e8cbb4">出口</text>
+      </g>
+      <!-- 底部提示 -->
+      <text x="200" y="423" text-anchor="middle" font-size="14" font-weight="700" fill="#e8cbb4">三信物 → 文火养炉 → 撬炉底 → 推门</text>
+      <!-- 第一行：三样信物 -->
+      <g id="btnMg" class="hot" data-act="mg">
+        <rect class="hit" x="16" y="436" width="116" height="48" fill="#ffffff" fill-opacity="0"/>
+        <rect id="cardBtnMg" x="20" y="438" width="108" height="42" rx="6" fill="#2a1c15" stroke="#8a5636" stroke-width="1.8"/>
+        <text x="74" y="466" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">镁条</text>
+      </g>
+      <g id="btnCat" class="hot" data-act="cat">
+        <rect class="hit" x="142" y="436" width="116" height="48" fill="#ffffff" fill-opacity="0"/>
+        <rect id="cardBtnCat" x="146" y="438" width="108" height="42" rx="6" fill="#2a1c15" stroke="#8a5636" stroke-width="1.8"/>
+        <text x="200" y="466" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">V₂O₅</text>
+      </g>
+      <g id="btnSand" class="hot" data-act="sand">
+        <rect class="hit" x="268" y="436" width="116" height="48" fill="#ffffff" fill-opacity="0"/>
+        <rect id="cardBtnSand" x="272" y="438" width="108" height="42" rx="6" fill="#2a1c15" stroke="#8a5636" stroke-width="1.8"/>
+        <text x="326" y="466" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">石英砂</text>
+      </g>
+      <!-- 第二行：养炉 / 撬板 / 总闸 -->
+      <g id="btnTend" class="hot" data-act="tend">
+        <rect class="hit" x="16" y="492" width="116" height="50" fill="#ffffff" fill-opacity="0"/>
+        <rect id="cardBtnTend" x="20" y="494" width="108" height="44" rx="6" fill="#3a2419" stroke="#8a5636" stroke-width="2"/>
+        <text x="74" y="523" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">文火养炉</text>
+      </g>
+      <g id="btnSlab" class="hot" data-act="slab">
+        <rect class="hit" x="142" y="492" width="116" height="50" fill="#ffffff" fill-opacity="0"/>
+        <rect id="cardBtnSlab" x="146" y="494" width="108" height="44" rx="6" fill="#2a1c15" stroke="#8a5636" stroke-width="1.8"/>
+        <text x="200" y="523" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">撬炉底</text>
+      </g>
+      <g id="btnBlaze" class="hot" data-act="blaze">
+        <rect class="hit" x="268" y="492" width="116" height="50" fill="#ffffff" fill-opacity="0"/>
+        <rect id="cardBtnBlaze" x="272" y="494" width="108" height="44" rx="6" fill="#3a1f18" stroke="#d96b3c" stroke-width="1.8"/>
+        <text x="326" y="523" text-anchor="middle" font-size="14" font-weight="700" fill="#ffbb73">拉总闸！</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="stepHint">先看分层，再开塞</div>
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnReset" class="btn">↻ 重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">05 车间 · 第 10 门 · 终门</div>
+      <div class="ctitle">焙烧炉 · 炉心</div>
+      <p class="story">焙烧炉最深处的圆形炉心还亮着一点暗红的火，炉底压着一块熏黑的石板。石壁上有老张刻的两行字：<b style="color:#ffe0a3">「炉子别急着封，火要养。」</b> 旁边一根红漆总闸擦得发亮，像是在等人拉它。炉心环上留着三个空位，正好放得下这一路攒下来的镁条、催化剂网和石英砂。</p>
+      <div class="tip">💡 <b>三样信物归位 → 文火养炉 → 撬炉底取字条 → 推门</b>。别拉总闸、别硬撬石板，都不扣分，压火重来就行。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'三样信物归位',
+    text:'镁条、V₂O₅ 催化剂网、石英砂——引火、催化、成玻璃，九扇门攒下的手艺全在炉心环上亮了起来。',
+    eq:['镁条高温引燃 / V₂O₅ 催化 / SiO₂ 高温熔融']},
+  d2:{title:'文火养炉，石板松动',
+    text:'不拉总闸，稳稳地送风、稳稳地控温，炉心保持暗红，压了二十年的炉底石板慢慢松了劲。',
+    eq:['稳定供氧与适度火候，切忌一次过猛']},
+  d3:{title:'掀开炉底，取出字条',
+    text:'石板底下压着老张没说完的那句话——原来「怕你真去点那把火」，是怕过火烧了这张纸。',
+    eq:['炉底字条：火要养，别封炉']},
+  d4:{title:'推门，读完最后一课',
+    text:'字条收好，装了玻璃的出口门一推就开，门后是老张留给 06 合成釜的最后一句话。',
+    eq:['05 焙烧炉 · 10/10 通关']},
+  x1:{title:'拉了总闸，炉心过火',
+    text:'红漆总闸一拉，风和燃料一齐猛冲进来，炉膛瞬间过火，炉底石板烧红锁死，底下的纸差点一同烧掉——点「文火养炉」压火养回。',
+    eq:['猛送风、猛加料 → 温度骤升，易烧坏炉衬']},
+  x2:{title:'没养火就硬撬，石板咬死',
+    text:'炉子还没养稳，石板烫得死死咬住，撬不动也别硬来——先让三样信物归位、文火养炉。',
+    eq:['先养火，再动炉底']}
+};
+var state = {
+  mg:false, cat:false, sand:false,
+  tended:false, blaze:false, slabOpen:false, note:false,
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+
+
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/6';
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/6';
+}
+function renderAll(){
+  var relics = state.mg && state.cat && state.sand;
+  var n = (state.mg ? 1 : 0) + (state.cat ? 1 : 0) + (state.sand ? 1 : 0);
+  $('#dotMg').setAttribute('fill', state.mg ? '#ffbb73' : '#5c3b28');
+  $('#dotCat').setAttribute('fill', state.cat ? '#9fd8c8' : '#5c3b28');
+  $('#dotSand').setAttribute('fill', state.sand ? '#e8e4d8' : '#5c3b28');
+  $('#txtMg').setAttribute('fill', state.mg ? '#ffbb73' : '#d4bcae');
+  $('#txtCat').setAttribute('fill', state.cat ? '#9fd8c8' : '#d4bcae');
+  $('#txtSand').setAttribute('fill', state.sand ? '#e8e4d8' : '#d4bcae');
+  $('#cardBtnMg').setAttribute('stroke', state.mg ? '#7ee0a8' : '#8a5636');
+  $('#cardBtnCat').setAttribute('stroke', state.cat ? '#7ee0a8' : '#8a5636');
+  $('#cardBtnSand').setAttribute('stroke', state.sand ? '#7ee0a8' : '#8a5636');
+  $('#gRing1').setAttribute('stroke', state.mg ? '#ffbb73' : '#5c3b28');
+  $('#gRing2').setAttribute('stroke', state.cat ? '#9fd8c8' : '#5c3b28');
+  $('#gRing3').setAttribute('stroke', state.sand ? '#e8e4d8' : '#5c3b28');
+  $('#gCoreGlow').setAttribute('opacity', state.blaze ? '.95' : (state.tended ? '.5' : (n ? '.32' : '.2')));
+  $('#coreTxt').textContent = state.blaze ? '过火！压火养回' : (state.note ? '字条到手' : (state.tended ? '文火稳着' : (relics ? '信物齐了 · 养火' : '等信物归位')));
+  $('#coreTxt').setAttribute('fill', state.blaze ? '#fff6df' : (state.tended ? '#7ee0a8' : '#ffe0a3'));
+  $('#cardBtnTend').setAttribute('stroke', state.tended ? '#7ee0a8' : (state.blaze ? '#f0d264' : '#8a5636'));
+  $('#cardBtnSlab').setAttribute('stroke', state.note ? '#7ee0a8' : '#8a5636');
+  $('#cardBtnBlaze').setAttribute('stroke', state.blaze ? '#ff9966' : '#d96b3c');
+  $('#cardBlaze').setAttribute('stroke', state.blaze ? '#ff9966' : '#d96b3c');
+  $('#blazeLever').setAttribute('transform', state.blaze ? 'rotate(38 338 150)' : '');
+  $('#gSlab').setAttribute('opacity', state.blaze ? '.2' : (state.slabOpen ? '0' : '1'));
+  $('#gOverfire').setAttribute('opacity', state.blaze ? '1' : '0');
+  $('#gNote').setAttribute('opacity', state.note ? '1' : '0');
+  $('#gExitBolt').setAttribute('fill', state.solved ? '#7ee0a8' : '#5c3b28');
+  $('#stepHint').textContent = state.solved ? '炉底的话读完了——从结局卡走' :
+    state.blaze ? '总闸拉过火了——点「文火养炉」压火' :
+    state.note ? '字条到手了——推出口玻璃门' :
+    !relics ? '把镁条、V₂O₅、石英砂送进炉心' :
+    !state.tended ? '别拉总闸——点「文火养炉」慢慢养' :
+    '炉底石板松了——点「撬炉底」取字条';
+  updateHud(); renderTray();
+}
+function renderTray(){
+  var bag = $('#bag');
+  var chips = state.found.map(function(f){ return '<span class="chip on">' + (f.id.charAt(0)==='x' ? '✦ ' : '✓ ') + f.title + '</span>'; });
+  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">先投三样信物</span>');
+}
+function flashWhite(){
+  var fl = $('#flash');
+  fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+}
+function shakeScene(){
+  var st = $('#stage');
+  st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper">' + "炉心不是拿来一把点着的。把这九扇门里攒下的三样物件——镁条、V₂O₅ 催化剂网、石英砂——送进炉心，再用文火慢慢养着，炉底被压了二十年的石板才会松动。旁边那根「点火总闸」别碰：猛地大量送风、一次把火催到过猛，炉膛瞬间过火，石板烧红锁死，底下的纸反倒保不住。稳火、稳氧、稳温，才是看炉子的手艺。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+
+
+function clearDownstream(){
+  state.tended = false; state.blaze = false; state.slabOpen = false; state.note = false;
+}
+function allRelics(){ return state.mg && state.cat && state.sand; }
+function tapRelic(k){
+  state.ops++;
+  if (state.solved) return;
+  state[k] = !state[k];
+  clearDownstream();
+  beep('tap');
+  if (allRelics() && !has('d1')){
+    grant('d1');
+    beep('unlock');
+    showToast('三样信物归位，炉心三环亮了——点「文火养炉」，别碰总闸', 2400);
+  } else {
+    showToast((k==='mg' ? '镁条' : (k==='cat' ? 'V₂O₅ 催化剂网' : '石英砂')) + (state[k] ? ' 送进炉心' : ' 取回炉心'), 1500);
+  }
+  renderAll();
+}
+function tapTend(){
+  state.ops++;
+  if (state.solved) return;
+  if (state.blaze){
+    state.blaze = false; state.tended = false; state.slabOpen = false; state.note = false;
+    beep('tap');
+    showToast('压住火，改回文火慢慢养——石板不红了，重新来', 2200);
+    renderAll();
+    return;
+  }
+  if (!allRelics()){
+    beep('wrong'); shakeScene();
+    showToast('炉心环还空着，先把镁条、V₂O₅、石英砂送进来', 2100);
+    return;
+  }
+  if (state.tended){
+    showToast('火稳着呢——点「撬炉底」吧', 1600); beep('tap');
+    return;
+  }
+  state.tended = true;
+  if (!has('d2')) grant('d2');
+  beep('unlock');
+  showToast('文火养住，炉心暗红，炉底石板慢慢松了——点「撬炉底」', 2400);
+  renderAll();
+}
+function tapBlaze(){
+  state.ops++;
+  if (state.solved) return;
+  state.blaze = true; state.tended = false; state.slabOpen = false; state.note = false;
+  if (!has('x1')) grant('x1');
+  beep('wrong'); shakeScene();
+  showToast('总闸一拉，炉膛过火！石板烧红锁死，纸差点烧了——点「文火养炉」压火', 2800);
+  renderAll();
+}
+function tapSlab(){
+  state.ops++;
+  if (state.solved) return;
+  if (!state.tended){
+    if (!has('x2')) grant('x2');
+    beep('wrong'); shakeScene();
+    showToast(state.blaze ? '石板烧得通红，先压火养回再撬' : '石板还咬得死紧，先文火养炉再撬', 2200);
+    renderAll();
+    return;
+  }
+  if (state.note){ showToast('字条已经在手里了——推门', 1600); beep('tap'); return; }
+  state.slabOpen = true; state.note = true;
+  if (!has('d3')) grant('d3');
+  beep('unlock');
+  showToast('石板掀开了——底下压着老张的字条，推门读全文', 2400);
+  renderAll();
+}
+function tapDoor(){
+  state.ops++;
+  if (!state.note){
+    beep('wrong'); shakeScene();
+    showToast('炉底的字条还没取出来——门闩咬着呢', 2000);
+    return;
+  }
+  if (state.solved) return;
+  state.tEnd = Date.now();
+  grant('d4');
+  state.solved = true;
+  renderAll();
+  flashWhite();
+  showToast('门开了——从结局卡走', 2000);
+  beep('tap');
+  setTimeout(showEnd, 700);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+
+
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '守炉人' : (normal >= 2 ? '看火学徒' : '拉闸侠');
+  if (secrets >= 2) grade += ' · 窑规全懂';
+  else if (secrets === 1) grade += ' · 踩过坑';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var p = {};
+  try{ p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {}; }catch(e){}
+  p.started = true;
+  p.cleared = p.cleared || {};
+  p.cleared['05-10'] = {t: st.secs, f: state.found.length, secrets: st.secrets, grade: st.grade, at: Date.now()};
+  try{ localStorage.setItem('chem_escape_v1', JSON.stringify(p)); }catch(e){}
+  awardAch();
+  var total = DISCOVERY_ORDER.length;
+  var findHtml = state.found.map(function(f){
+    var secret = f.id.charAt(0) === 'x';
+    return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#endCard').innerHTML =
+    '<div class="tagline">05 车间 · 第 10 门 · 终门</div>' +
+    '<div class="endtitle">炉底那句话，说完了！</div>' +
+    '<div class="secretCard"><b>🎓 05 焙烧炉 · 通关纪念</b><p>引火、控温、催化、熔融、浇模……十间炉火走完，你没去拉那根总闸，把火稳稳养到了最后。</p></div>' +
+    '<div class="secretCard"><b>🔥 炉心底下的最后一张字条</b><p>「小满：<br>炉子别封，火要养。我没敢在信里写这句——怕你为了找我，真去点那把总闸，把炉底这张纸一并烧了。<br>我不是逃走的。这二十年我一直在替这厂子看火，也一路替你留着路：登记板、总闸、塔顶的钥匙、柜底的信，把你带到了这儿。<br>天亮以后，值班表上不该有我。可火还亮着，就说明我来过。<br>最后一课在合成釜——那瓶没配完的试剂，交给你了。」<br><small>—— 老张</small></p></div>' +
+    '<p class="story">镁条引燃、V₂O₅ 催化、石英砂高温熔融，九扇门的手艺在炉心归位；<b style="color:#ffe0a3">稳火稳氧慢慢养，才掀得开炉底石板</b>——猛拉总闸只会让炉膛瞬间过火，连纸一起烧掉。老张把没说完的话压在火底二十年，就是等一个肯慢下来的人。</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + state.found.length + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn big" href="index.html#frag=05-10" style="display:block;text-align:center;text-decoration:none;margin-top:8px">📓 老张的记录 · 翻开这页 →</a>' +
+    '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
+    '<p class="fineprint">下一车间：06 合成釜 · 筹备中。全部 50 页记录已集齐，回地图翻「老张的记录」看第三句 ↑</p>' +
+    '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实炉窑与明火极度危险，请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '##332118'); bg.addColorStop(1, '##130d0b');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('炉底那句话，我替他说完了', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('焙烧炉 K10 · 炉心 · 05 车间终门', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('05 焙烧炉 · 10/10 通关 → 下一车间：合成釜', 60, 950);
+  var line = st.secrets >= 2 ? '“总闸和石板都试过了……这炉火到底还是得文火慢慢养。”'
+    : (st.normal >= 4 ? '“三样物件归位，文火养住，炉底那页字总算见着了。”'
+    : (st.normal >= 3 ? '“门开了，炉底那张纸你读全了吗？”'
+    : '“别拉总闸也蒙对了？老张留的话，就压在文火底下。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_02-01.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+
+
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved) $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+  }, 300);
+}
+function restart(){
+  state.mg = false; state.cat = false; state.sand = false;
+  state.tended = false; state.blaze = false; state.slabOpen = false; state.note = false;
+  state.solving = false; state.solved = false;
+  state.ops = 0; state.found = [];
+  $('#endWrap').classList.remove('open');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+  closeAllWraps();
+  renderAll();
+  state.t0 = Date.now(); state.started = true; startTimer();
+  showToast('重来一次：三信物 · 文火养炉 · 撬炉底', 1900);
+}
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var a = el.dataset.act;
+  if (a === 'rule') openRuleSheet();
+  else if (a === 'door') tapDoor();
+  else if (a === 'mg') tapRelic('mg');
+  else if (a === 'cat') tapRelic('cat');
+  else if (a === 'sand') tapRelic('sand');
+  else if (a === 'tend') tapTend();
+  else if (a === 'blaze') tapBlaze();
+  else if (a === 'slab') tapSlab();
+});
+$('#btnReset').addEventListener('click', function(){ beep('tap'); restart(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+document.addEventListener('click', function(e){ if (e.target.closest('[data-close]')) closeAllWraps(); });
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now(); state.started = true; startTimer(); beep('tap');
+});
+$$('#scene [data-act]').forEach(function(el){ el.setAttribute('tabindex','0'); el.setAttribute('role','button'); });
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+  }
+});
+renderAll();
+window.__gameState = state;
+
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "三信物归位", "d2": "文火养炉", "d3": "取炉底字条", "d4": "推门", "x1": "拉总闸过火", "x2": "没养火硬撬"};
+var MINI_CFG = {"mode": "timing", "title": "稳住文火！", "sub": "养炉不点总闸", "btn": "停！", "steps": 4, "clean": 22, "swift": 100, "code": "05-10"};
+var ACH4 = {"swift": {"name": "守炉人", "desc": "100 秒内开门"}, "clean": {"name": "炉心守夜人", "desc": "22 步以内开门"}, "full": {"name": "火眼金睛", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if ((rec.f !== undefined ? rec.f : rec.found) >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = ((rec.f !== undefined ? rec.f : rec.found) >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+})();
+</script>
+</body>
+</html>
