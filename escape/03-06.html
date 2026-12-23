@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1a16">
-<title>配电间 · 电导锁门 ｜ 废弃化工厂密室</title>
+<title>蒸馏塔 · 萃取间 ｜ 废弃化工厂密室</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -246,7 +246,7 @@ body{background:#06110d}
       <span class="lampdot"></span>
       <div>
         <div class="h1">废弃化工厂 · 蒸馏塔 T06</div>
-        <div class="h2" id="hudSub">开塞，摇匀，放气，推门</div>
+        <div class="h2" id="hudSub">按住塞子，摇匀放气，推门</div>
       </div>
     </div>
     <div class="hright">
@@ -275,7 +275,7 @@ body{background:#06110d}
       <!-- 老张检修牌 -->
       <g class="hot" data-act="rule">
         <rect class="hit" x="18" y="50" width="108" height="90" fill="#ffffff" fill-opacity="0"/>
-        <rect x="22" y="54" width="98" height="66" rx="5" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.5"/>
+        <rect x="20" y="54" width="102" height="66" rx="5" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.5"/>
         <circle cx="30" cy="62" r="2.5" fill="#8a6a44"/>
         <text x="71" y="80" text-anchor="middle" font-size="14.5" font-weight="700" fill="#3f3822">摇几下就放气</text>
         <text x="71" y="103" text-anchor="middle" font-size="14.5" font-weight="700" fill="#3f3822">别捂着不放</text>
@@ -303,7 +303,7 @@ body{background:#06110d}
       <!-- 瓶塞 -->
       <g id="gStopper">
         <text x="170" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">瓶塞</text>
-        <rect x="144" y="192" width="52" height="24" rx="9" fill="#a9784a" stroke="#e0b67e" stroke-width="2"/>
+        <rect id="stopperRect" x="144" y="192" width="52" height="24" rx="9" fill="#a9784a" stroke="#e0b67e" stroke-width="2"/>
         <circle cx="170" cy="190" r="7" fill="#c49a63" stroke="#e0b67e" stroke-width="1.5"/>
       </g>
       <!-- 摇瓶热区 -->
@@ -323,7 +323,7 @@ body{background:#06110d}
         <line x1="225" y1="282" x2="247" y2="282" stroke="#3f3822" stroke-width="2.5"/>
         <text x="256" y="320" text-anchor="middle" font-size="14" font-weight="700" fill="#b6e0d0">放气阀</text>
       </g>
-      <text x="190" y="520" text-anchor="middle" font-size="14" fill="#9abdb0">拔塞 · 连点摇 · 放气 · 推门</text>
+      <text x="190" y="520" text-anchor="middle" font-size="14" fill="#9abdb0">按住塞 · 倒转摇 · 放气 · 推门</text>
       <!-- 右侧铁门 -->
       <g class="hot" data-act="door" id="gDoor">
         <rect class="hit" x="330" y="150" width="70" height="290" fill="#ffffff" fill-opacity="0"/>
@@ -356,7 +356,7 @@ body{background:#06110d}
       <div class="tagline">03 车间 · 第 6 门</div>
       <div class="ctitle">蒸馏塔 · 萃取间</div>
       <p class="story">六层摆着一只大萃取瓶，下层水色沉沉，上层油色几乎透明，瓶肩装着一只放气阀。检修牌上写着：<b style="color:#ffe0a3">「摇几下就要放气，别捂着不放。」</b></p>
-      <div class="tip">💡 <b>点瓶塞拔塞 → 连点瓶身摇匀 → 点肩上放气阀嘶一声 → 静置分层 → 推门</b>。塞没拔就摇也只顶一下手，不扣分。</div>
+      <div class="tip">💡 <b>按住玻璃塞倒转振荡（连点瓶身）→ 振荡中/后开活塞放气（点放气阀）→ 静置分层 → 推门</b>。塞没按住就摇只顶一下手，不扣分。</div>
       <button class="btn primary big" id="btnStart">开始探索</button>
       <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
     </div>
@@ -386,21 +386,21 @@ var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAl
 
 var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
 var FIND = {
-  d1:{title:'塞子拔开了',
-    text:'塞一拔，瓶口敞气。等会儿摇出来的气压，总算有地方去。',
-    eq:['萃取振荡前 → 先开塞放压']},
+  d1:{title:'塞子按住了',
+    text:'拇指压住玻璃塞，倒转过来摇——既不会漏液，也不怕塞子飞。',
+    eq:['振荡前 → 按住玻璃塞，塞紧不漏']},
   d2:{title:'颜色跑上去了',
     text:'连点摇了几十下，水里的颜色整层挪进了上层油里——下层变淡，上层浓得发亮。',
     eq:['溶质转入有机层 → 萃取完成，颜色可见']},
   d3:{title:'嘶——放气了',
-    text:'放气阀一拧，一股气冲出来。摇过的瓶子不先放气，塞子会自己飞。',
-    eq:['振荡后 → 先放气 → 再静置分层']},
+    text:'放气阀一拧，一股气冲出来。振荡中/后都要开活塞放气，不然内压一顶，塞子会自己飞。',
+    eq:['振荡中/后 → 开活塞放气 → 静置分层']},
   d4:{title:'门开了',
     text:'两层液体在瓶里各自安稳。门后的楼梯绕着塔身拐上去。',
     eq:['萃取间通过 → 前往七层']},
-  x1:{title:'塞没拔，摇不动',
-    text:'瓶塞顶着手，瓶里的气压出不去，瓶子纹丝不摇。先拔塞，再使腕子。',
-    eq:['密闭容器振荡 → 气压累积 → 危险']},
+  x1:{title:'没按住塞，摇不动',
+    text:'塞子没压住，倒转就漏——瓶里气压也出不去，瓶子纹丝不摇。先按住瓶塞，再使腕子。',
+    eq:['未按住玻璃塞 → 无法倒转振荡']},
   x2:{title:'瓶还鼓着',
     text:'摇出来的气没放，瓶身鼓鼓的。放气阀就在肩上，嘶一声再走。',
     eq:['未放气 → 内压高 → 推门被卡']}
@@ -466,10 +466,10 @@ function updateHud(){
 function renderTray(){
   var bag = $('#bag');
   var chips = state.found.map(function(f){ return '<span class="chip on">' + (f.id.charAt(0)==='x' ? '✦ ' : '✓ ') + f.title + '</span>'; });
-  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">先拔瓶塞</span>');
+  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">先按住瓶塞</span>');
 }
 function renderAll(){
-  $('#gStopper').setAttribute('opacity', state.open ? '0' : '1');
+  $('#stopperRect').setAttribute('stroke', state.open ? '#ffe0a3' : '#e0b67e');
   $('#liqWater').setAttribute('opacity', state.mixed ? '.35' : '.85');
   $('#liqOil').setAttribute('fill', state.mixed ? '#d98a3d' : '#22423a');
   $('#liqOil').setAttribute('opacity', state.mixed ? '.95' : '.5');
@@ -480,7 +480,7 @@ function renderAll(){
   $('#doorBolt').setAttribute('fill', state.ready ? '#9fd8c8' : '#8a6a44');
   $('#doorTxt').textContent = state.ready ? '推门 →' : '还锁着';
   $('#stepHint').textContent = state.solved ? '门开了，往七层走' :
-    (!state.open ? '先点瓶塞，拔了它' :
+    (!state.open ? '先按住瓶塞，再倒转振荡' :
     (!state.mixed ? '连点瓶身，把颜色摇上去' :
     (!state.vented ? '摇过了——点肩上的放气阀' : '分层清楚了，推门 →')));
   updateHud(); renderTray();
@@ -501,7 +501,7 @@ function closeAllWraps(){
 function openRuleSheet(){
   openSheet(
     '<div class="sheetTitle">老张的检修牌</div>' +
-    '<div class="paper">' + "摇几下就要放气，别捂着不放——密闭的瓶子会鼓。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<div class="paper">' + "真实操作：按住玻璃塞、倒转振荡，振荡过程中开活塞放气；摇几下就放，别捂着不放——密闭的瓶子会鼓。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
     '<button class="btn primary wide" data-close>知道了</button>'
   );
 }
@@ -522,11 +522,11 @@ function showResultSheet(id){
 function tapStopper(){
   state.ops++;
   if (state.solved) return;
-  if (state.open){ showToast('塞子已经拔了', 1400); return; }
+  if (state.open){ showToast('已经按住塞子了', 1400); return; }
   state.open = true;
   grant('d1');
   beep('tap');
-  showToast('塞一拔，瓶口敞气——摇出来的压有地方去', 2000);
+  showToast('拇指压住塞子——连点瓶身倒转振荡', 2000);
   renderAll();
 }
 function tapShake(){
@@ -536,7 +536,7 @@ function tapShake(){
     if (!has('x1')) grant('x1');
     beep('wrong');
     shakeScene();
-    showToast('塞子顶着手，气压出不去——先拔塞', 2100);
+    showToast('塞子没按住，倒转就漏——先按住瓶塞', 2100);
     return;
   }
   if (state.mixed){ showToast('颜色已经跑上去了，别摇散了', 1600); return; }
@@ -673,7 +673,7 @@ function drawScoreCard(){
   var g = c.getContext('2d');
   var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
   var bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '##1a352d'); bg.addColorStop(1, '##0b1915');
+  bg.addColorStop(0, '#1a352d'); bg.addColorStop(1, '#0b1915');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
   rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
@@ -687,7 +687,7 @@ function drawScoreCard(){
   g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
   g.fillText('颜色自己会搬家', 56, 208);
   g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
-  g.fillText('蒸馏塔 T6 · 萃取间 · 摇瓶萃取 + 放气', 60, 256);
+  g.fillText('蒸馏塔 蒸馏塔 T06 · 萃取间 · 摇瓶萃取 + 放气', 60, 256);
 
   g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
@@ -736,10 +736,10 @@ function drawScoreCard(){
 
   g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
   g.fillText('03 蒸馏塔 · 第 6 门 → 下一门：趁热过滤', 60, 950);
-  var line = st.secrets >= 2 ? '“塞没拔就摇？瓶塞顶手那下你躲得快。”'
+  var line = st.secrets >= 2 ? '“塞没按住就摇？瓶塞顶手那下你躲得快。”'
     : (st.normal >= 4 ? '“颜色一跑过去，谁是谁就清清楚楚。眼睛比标签老实。”'
     : (st.normal >= 3 ? '“放气嘶那一下记得吧？摇过的瓶子都有脾气。”'
-    : '“瓶都摇不响？先拔塞，再使腕子。”'));
+    : '“瓶都摇不响？先按住塞子，再使腕子。”'));
   g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
   g.fillText('老张：' + line, 60, 992);
   g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
@@ -751,7 +751,7 @@ function openCard(){
   $('#cardImg').src = url;
   var dl = $('#cardDl');
   dl.href = url;
-  dl.setAttribute('download', '化工厂密室_战绩卡_02-01.png');
+  dl.setAttribute('download', '化工厂密室_战绩卡_03-06.png');
   $('#cardWrap').classList.add('open');
   beep('found');
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1a16">
-<title>配电间 · 电导锁门 ｜ 废弃化工厂密室</title>
+<title>焙烧炉 · 石灰窑 ｜ 废弃化工厂密室</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -793,11 +793,12 @@ function showEnd(){
     '<div class="grade">称号：' + st.grade + '</div>' +
     '<div class="badges">' + badgesHtml() + '</div>' +
     '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="05-03.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：焙烧炉 · 炼铁高炉 →</a>' +
     '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
     '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
     '<a class="btn big" href="index.html#frag=05-02" style="display:block;text-align:center;text-decoration:none;margin-top:8px">📓 老张的记录 · 翻开这页 →</a>' +
     '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
-    '<p class="fineprint">下一车间：05 焙烧炉 · 3/10 筹备中。</p>' +
+    '<p class="fineprint">下一关：焙烧炉 · 炼铁高炉 →</p>' +
     '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
   $('#endWrap').classList.add('open');
   updateHud();
@@ -822,7 +823,7 @@ function drawScoreCard(){
   var g = c.getContext('2d');
   var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
   var bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '##332118'); bg.addColorStop(1, '##130d0b');
+  bg.addColorStop(0, '#332118'); bg.addColorStop(1, '#130d0b');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
   rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
@@ -836,7 +837,7 @@ function drawScoreCard(){
   g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
   g.fillText('白粉，烫手', 56, 208);
   g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
-  g.fillText('焙烧炉 F2 · 石灰窑 · 碳酸钙分解与生石灰放热', 60, 256);
+  g.fillText('焙烧炉 焙烧炉 F02 · 石灰窑 · 碳酸钙分解与生石灰放热', 60, 256);
 
   g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
@@ -900,7 +901,7 @@ function openCard(){
   $('#cardImg').src = url;
   var dl = $('#cardDl');
   dl.href = url;
-  dl.setAttribute('download', '化工厂密室_战绩卡_02-01.png');
+  dl.setAttribute('download', '化工厂密室_战绩卡_05-02.png');
   $('#cardWrap').classList.add('open');
   beep('found');
 }

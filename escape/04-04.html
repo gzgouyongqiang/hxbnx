@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1a16">
-<title>配电间 · 电导锁门 ｜ 废弃化工厂密室</title>
+<title>晶体室 · 分拣柜 ｜ 废弃化工厂密室</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -409,7 +409,7 @@ var FIND = {
     text:'脾气卡对上了——晶体分类认的是构成微粒和微粒间的作用力，不是瓶子里的长相。',
     eq:['分类 → 看作用力不看长相']},
   d2:{title:'标签掉了也能判',
-    text:'没有标签，脾气卡就是身份——硬、不导电、熔点超高，原子晶体没跑了。',
+    text:'没有标签，脾气卡就是身份——硬、不导电、熔点超高，共价晶体没跑了。',
     eq:['无标签 → 靠性质判断']},
   d3:{title:'五瓶全归位',
     text:'柜子泛起琥珀光——四支队伍各站各的，结构不同，脾气就不同。',
@@ -425,7 +425,7 @@ var FIND = {
     eq:['未校准 → 铁门锁死']}
 };
 
-var SLOT_NAMES = ['离子晶体', '原子晶体', '分子晶体', '金属晶体'];
+var SLOT_NAMES = ['离子晶体', '共价晶体', '分子晶体', '金属晶体'];
 var SLOT_OF = {A:0, B:1, C:2, D:3, E:1};
 var CARDS = {
   A:['熔点 801℃，熔融导电', '硬而脆，一敲就碎'],
@@ -550,7 +550,7 @@ function closeAllWraps(){
 function openRuleSheet(){
   openSheet(
     '<div class="sheetTitle">老张的检修牌</div>' +
-    '<div class="paper">' + "晶体分类认的是构成微粒和微粒间的作用力，不是长相：离子晶体（NaCl）硬而脆，熔融或溶于水能导电；原子晶体（金刚石、SiO₂）共价键织成空间网，极硬、熔点超高、不导电；分子晶体（干冰、冰）分子间作用力弱，熔点低、质软；金属晶体（铜）靠自由电子导电导热、有延展性。熔点、导电、硬度，都是结构写给外界的名片——分拣看脾气卡，别看瓶子里长的像什么。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<div class="paper">' + "晶体分类认的是构成微粒和微粒间的作用力，不是长相：离子晶体（NaCl）硬而脆，熔融或溶于水能导电；共价晶体（金刚石、SiO₂）共价键织成空间网，极硬、熔点超高、不导电；分子晶体（干冰、冰）分子间作用力弱，熔点低、质软；金属晶体（铜）靠自由电子导电导热、有延展性。熔点、导电、硬度，都是结构写给外界的名片——分拣看脾气卡，别看瓶子里长的像什么。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
     '<button class="btn primary wide" data-close>知道了</button>'
   );
 }
@@ -705,11 +705,12 @@ function showEnd(){
     '<div class="grade">称号：' + st.grade + '</div>' +
     '<div class="badges">' + badgesHtml() + '</div>' +
     '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="04-05.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：晶体室 · 冰花窗 →</a>' +
     '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
     '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
     '<a class="btn big" href="index.html#frag=04-04" style="display:block;text-align:center;text-decoration:none;margin-top:8px">📓 老张的记录 · 翻开这页 →</a>' +
     '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
-    '<p class="fineprint">04-05 · 筹备中。</p>' +
+    '<p class="fineprint">下一关：晶体室 · 冰花窗 →</p>' +
     '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
   $('#endWrap').classList.add('open');
   updateHud();
@@ -734,7 +735,7 @@ function drawScoreCard(){
   var g = c.getContext('2d');
   var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
   var bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '##1b3a48'); bg.addColorStop(1, '##0b151c');
+  bg.addColorStop(0, '#1b3a48'); bg.addColorStop(1, '#0b151c');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
   rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
@@ -748,7 +749,7 @@ function drawScoreCard(){
   g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
   g.fillText('脾气说了算', 56, 208);
   g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
-  g.fillText('晶体室 C4 · 分拣柜 · 四型晶体归位', 60, 256);
+  g.fillText('晶体室 晶体室 C04 · 分拣柜 · 四型晶体归位', 60, 256);
 
   g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
@@ -796,7 +797,7 @@ function drawScoreCard(){
   });
 
   g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
-  g.fillText('04 晶体室 · 第 4 门 → 下一门筹备中', 60, 950);
+  g.fillText('04 晶体室 · 第 4 门 → 下一门：冰花窗', 60, 950);
   var line = st.secrets >= 2 ? '“乱投还能全对，你是蒙的吧。”'
     : (st.normal >= 4 ? '“看脾气不看长相，出师了。”'
     : (st.normal >= 3 ? '“归位了，可为什么归那儿你说不清。”'
@@ -812,7 +813,7 @@ function openCard(){
   $('#cardImg').src = url;
   var dl = $('#cardDl');
   dl.href = url;
-  dl.setAttribute('download', '化工厂密室_战绩卡_02-01.png');
+  dl.setAttribute('download', '化工厂密室_战绩卡_04-04.png');
   $('#cardWrap').classList.add('open');
   beep('found');
 }
