@@ -1,5 +1,12 @@
 /**
- * hxbnx-handwrite.js — 课堂大屏工具条（手写标注 + 字号 + 亮度 + 打印讲义）v6
+ * hxbnx-handwrite.js — 课堂大屏工具条（手写标注 + 字号 + 亮度 + 打印讲义）v7
+ * ★ 2026-12-17 v7：笔迹跟随页面滚动 / 跟随内容重排（字号放大后不跑位）
+ *   - 每一笔按「文档坐标」记录（原来就分屏固定，滚动时笔迹会留在屏幕上）
+ *   - 滚动、缩放、字号变化时按文档坐标重绘 ⇒ 笔迹钉在课件内容上，滚走再滚回都在原位
+ *   - 每一笔额外锚定到落笔处的文字（Range）或元素：字号档位切换导致重排时，
+ *     笔迹跟着锚点一起挪，不会被新排版甩开
+ *   - 工具栏新增 🖐（滚动模式：画板穿透，手指/鼠标可正常拖动页面）；
+ *     画笔模式下也可「双指拖动」滚屏（触屏一体机用）
  * ------------------------------------------------------------------
  * 用法：与课件HTML放同一文件夹，在课件 </body> 前插入一行：
  *   [script src="hxbnx-handwrite.js"]
@@ -41,7 +48,7 @@
       // 笔迹记录（文档坐标）：屏幕上的画布是视口固定的，
       // 滚动后插位会“留在屏幕上”。但打印讲义时要把笔迹对准内容。
       // 所以每一点都记一份文档坐标，打印时再按页的坐标区间叠加。
-      var strokes = [];         // { c:颜色, w:粗细, e:1表示模擦, p:[[x,y],...] }
+      var strokes = [];         // { c:颜色, w:粗细, ew:橡皮宽, e:1表示橡皮, p:[[docX,docY],...], a:锚点, bb:[x0,y0,x1,y1] }
       try { window.__hxbnxHandwriteStrokes = strokes; } catch (ex) {}
 
       // 挂载点：body 之外（documentElement），避免受 body 的 filter/zoom 影响
@@ -50,23 +57,24 @@
       // ===== Canvas =====
       var canvas = document.createElement('canvas');
       canvas.id = 'hxbnx-draw-canvas';
-      canvas.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;pointer-events:none;z-index:99998;touch-action:none;';
+      canvas.style.cssText = 'position:fixed;top:0;left:0;pointer-events:none;z-index:99998;touch-action:none;';
       host.appendChild(canvas);
       var ctx = canvas.getContext('2d');
+      var dpr = 1, viewW = 0, viewH = 0;
 
-      function resizeKeep() {
-        var img = null;
-        try { img = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch (ex) {}
-        var dpr = window.devicePixelRatio || 1;
-        canvas.width = window.innerWidth * dpr;
-        canvas.height = window.innerHeight * dpr;
-        ctx.scale(dpr, dpr);
+      function sizeCanvas() {
+        viewW = document.documentElement.clientWidth || window.innerWidth || 1;
+        viewH = document.documentElement.clientHeight || window.innerHeight || 1;
+        dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.round(viewW * dpr));
+        canvas.height = Math.max(1, Math.round(viewH * dpr));
+        canvas.style.width = viewW + 'px';
+        canvas.style.height = viewH + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        if (img) ctx.putImageData(img, 0, 0);
       }
-      resizeKeep();
-      window.addEventListener('resize', resizeKeep);
+      sizeCanvas();
 
       // ===== 工具栏：外容器（右上角，竖向向下展开） =====
       var toolbar = document.createElement('div');
@@ -103,8 +111,7 @@
         b.style.cssText = 'width:34px;height:34px;border:2px solid rgba(255,255,255,0.4);border-radius:50%;background:' + c + ';cursor:pointer;padding:0;';
         b.addEventListener('click', function () {
           config.penColor = c;
-          mode = 'pen';
-          eraserBtn.style.background = 'rgba(255,255,255,0.12)';
+          setMode('pen');
         });
         menuWrap.appendChild(b);
       });
@@ -127,16 +134,41 @@
 
       // 橡皮擦（独占一行）
       eraserBtn = mkBtn('🧽', '橡皮擦', function () {
-        mode = (mode === 'eraser') ? 'pen' : 'eraser';
-        eraserBtn.style.background = (mode === 'eraser') ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
+        setMode(mode === 'eraser' ? 'pen' : 'eraser');
       });
       menuWrap.appendChild(eraserBtn);
 
+      // 滚屏模式（独占一行）：画板穿透，手指/鼠标可直接拖动页面，笔迹留在原位
+      var handBtn = mkBtn('🖐', '滚动模式：画板穿透，拖动页面滚屏（再点回到画笔）', function () {
+        setMode(mode === 'hand' ? 'pen' : 'hand');
+      });
+      menuWrap.appendChild(handBtn);
+
       // 清空（独占一行）
       menuWrap.appendChild(mkBtn('🗑', '清空画板（Ctrl+Shift+C）', function () {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        strokes.length = 0;   // 一起清掉记录，打印时也不会出现
+        clearAll();
       }));
+
+      function clearAll() {
+        strokes.length = 0;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, viewW, viewH);
+      }
+
+      function setMode(m) {
+        mode = m;
+        drawing = false;
+        curStroke = null;
+        eraserBtn.style.background = (mode === 'eraser') ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
+        handBtn.style.background = (mode === 'hand') ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
+        updatePointer();
+      }
+
+      function updatePointer() {
+        var live = enabled && mode !== 'hand';
+        canvas.style.pointerEvents = live ? 'auto' : 'none';
+        canvas.style.cursor = live ? (mode === 'eraser' ? 'cell' : 'crosshair') : 'default';
+      }
 
       // ===== 笔图标开关按钮（第一行，始终可见，菜单在其下方展开） =====
       var toggleBtn = document.createElement('button');
@@ -150,7 +182,6 @@
 
       function setEnabled(on) {
         enabled = on;
-        canvas.style.pointerEvents = enabled ? 'auto' : 'none';
         if (enabled) {
           menuWrap.style.display = 'flex';
           toolbar.style.padding = '0 10px 8px 10px';
@@ -162,34 +193,218 @@
           toggleBtn.style.background = 'rgba(255,255,255,0.12)';
           toggleBtn.style.transform = 'rotate(0deg)';
           drawing = false;           // 防止关菜单时笔画悬空
+          curStroke = null;
           mode = 'pen';              // 关闭时重置回画笔模式
           eraserBtn.style.background = 'rgba(255,255,255,0.12)';
+          handBtn.style.background = 'rgba(255,255,255,0.12)';
         }
+        updatePointer();
       }
       setEnabled(false); // 初始收起，只显示笔图标
 
       toggleBtn.addEventListener('click', function () { setEnabled(!enabled); });
 
       // ===== 绘画 =====
-      function getPos(e) {
+      // 指针 → 画布内部坐标（逻辑 px）。
+      // ★ 2026-12-17 修复「字号放大后笔迹漂移」：
+      //   字号条（dispbar 或本脚本的通用模式）可能给 body 加 zoom，
+      //   若画布被落在被缩放的祖先里（例如旧版脚本把 canvas 挂在 body），
+      //   getBoundingClientRect 得到的宽高会是缩放后的值，
+      //   直接用 clientX-rect.left 当坐标就会偏移（倍率越大偏得越多）。
+      //   这里按「视口逻辑尺寸 / 实际渲染尺寸」把坐标换算回画布自己的坐标系，
+      //   不管祖先有没有 zoom / transform，落笔点都在指针正下方。
+      function normPos(cx, cy) {
         var rect = canvas.getBoundingClientRect();
-        if (e.touches && e.touches.length > 0) {
-          return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
-        }
-        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        var lw = viewW || document.documentElement.clientWidth || window.innerWidth || 1;
+        var lh = viewH || document.documentElement.clientHeight || window.innerHeight || 1;
+        var sx = (rect.width > 0) ? (lw / rect.width) : 1;
+        var sy = (rect.height > 0) ? (lh / rect.height) : 1;
+        return { x: (cx - rect.left) * sx, y: (cy - rect.top) * sy };
       }
 
-      // 文档坐标（相对页面顶部）
-      function docPos(e) {
-        var rect = canvas.getBoundingClientRect();
-        var cx, cy;
-        if (e.touches && e.touches.length > 0) { cx = e.touches[0].clientX; cy = e.touches[0].clientY; }
-        else { cx = e.clientX; cy = e.clientY; }
-        return [cx - rect.left + (window.scrollX || 0), cy - rect.top + (window.scrollY || 0)];
+      function clientXY(e) {
+        if (e.touches && e.touches.length > 0) return [e.touches[0].clientX, e.touches[0].clientY];
+        return [e.clientX, e.clientY];
       }
+
+      function getPos(e) {
+        var c = clientXY(e);
+        return normPos(c[0], c[1]);
+      }
+
+      function scrollXY() {
+        var x = window.scrollX, y = window.scrollY;
+        if (typeof x !== 'number' || typeof y !== 'number') {
+          var se = document.scrollingElement || document.documentElement;
+          x = se ? se.scrollLeft : 0; y = se ? se.scrollTop : 0;
+        }
+        return [x || 0, y || 0];
+      }
+
+      // 文档坐标（相对页面顶部；滚动跟随 / 打印讲义都用它）
+      function docPos(e) {
+        var c = clientXY(e);
+        var p = normPos(c[0], c[1]);
+        var s = scrollXY();
+        return [p.x + s[0], p.y + s[1]];
+      }
+
+      /* ===== 锚点：把一笔钉在落笔处的内容上 =====
+         字号档位一切换，页面会重排：光有文档坐标，笔迹会被新排版甩开。
+         所以每一笔起笔时记下「指针下面是什么」：
+           ① 文字 → 用 Range 记住那个字（排版怎么变都跟着同一个字走）
+           ② 非文字（图 / 表格框 / 图形）→ 记住元素，跟它的左上角走
+         重绘前按锚点当前位置把整笔平移过去。 */
+      function pickAnchor(clientX, clientY) {
+        var s = scrollXY(), sx = s[0], sy = s[1];
+        try {
+          var pe = canvas.style.pointerEvents;
+          canvas.style.pointerEvents = 'none';
+          var rng = null;
+          if (document.caretRangeFromPoint) {
+            rng = document.caretRangeFromPoint(clientX, clientY);
+          } else if (document.caretPositionFromPoint) {
+            var cp = document.caretPositionFromPoint(clientX, clientY);
+            if (cp && cp.offsetNode) {
+              rng = document.createRange();
+              rng.setStart(cp.offsetNode, cp.offset);
+              rng.collapse(true);
+            }
+          }
+          canvas.style.pointerEvents = pe;
+          if (rng && rng.startContainer && rng.startContainer.nodeType === 3) {
+            var rc = rng.getBoundingClientRect();
+            if (rc && (rc.left || rc.top || rc.width || rc.height)) {
+              return { rng: rng, x: rc.left + sx, y: rc.top + sy };
+            }
+          }
+        } catch (ex) { updatePointer(); }
+        try {
+          var list = document.elementsFromPoint ? document.elementsFromPoint(clientX, clientY) : [];
+          for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (el === canvas || el === toolbar || (toolbar.contains && toolbar.contains(el))) continue;
+            if (el === host || el === document.body || el === document.documentElement) continue;
+            var tag = (el.tagName || '').toUpperCase();
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'NOSCRIPT') continue;
+            if (el.closest && el.closest('#uiBar,#hxbnx-print-btn,#hxbnx-print-bar,#hxbnx-print-frame,#hxbnx-draw-toolbar')) continue;
+            var r = el.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) continue;
+            return { el: el, x: r.left + sx, y: r.top + sy };
+          }
+        } catch (ex2) {}
+        return null;
+      }
+
+      function shiftStroke(st, dx, dy) {
+        var p = st.p;
+        for (var i = 0; i < p.length; i++) { p[i][0] += dx; p[i][1] += dy; }
+        if (st.bb) { st.bb[0] += dx; st.bb[1] += dy; st.bb[2] += dx; st.bb[3] += dy; }
+      }
+
+      function syncAnchors(sx, sy) {
+        var cache = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+        for (var i = 0; i < strokes.length; i++) {
+          var st = strokes[i], a = st && st.a;
+          if (!a) continue;
+          var key = a.rng || a.el;
+          if (!key) { st.a = null; continue; }
+          if (a.el && a.el.isConnected === false) { st.a = null; continue; }
+          var r;
+          if (cache && cache.has(key)) {
+            r = cache.get(key);
+          } else {
+            try { r = key.getBoundingClientRect(); } catch (ex) { r = null; }
+            if (cache) cache.set(key, r);
+          }
+          if (!r || (r.width === 0 && r.height === 0)) continue;   // 隐藏/断开 → 本次不动
+          var dx = (r.left + sx) - a.x, dy = (r.top + sy) - a.y;
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+            shiftStroke(st, dx, dy);
+            a.x += dx; a.y += dy;
+          }
+        }
+      }
+
+      function calcBB(st) {
+        var p = st.p, m = Math.max(st.w || 3, st.ew || 0) / 2 + 3;
+        var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (var i = 0; i < p.length; i++) {
+          var x = p[i][0], y = p[i][1];
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+        return [x0 - m, y0 - m, x1 + m, y1 + m];
+      }
+
+      function drawStroke(st, ox, oy) {
+        var p = st.p;
+        if (!p || !p.length) return;
+        var isE = !!st.e;
+        var w = isE ? (st.ew || config.eraserSize) : (st.w || 3);
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.lineWidth = w;
+        if (isE) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.strokeStyle = 'rgba(0,0,0,1)';
+          ctx.fillStyle = 'rgba(0,0,0,1)';
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = st.c || '#e74c3c';
+          ctx.fillStyle = st.c || '#e74c3c';
+        }
+        if (p.length === 1) {
+          ctx.beginPath();
+          ctx.arc(p[0][0], p[0][1], w / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(p[0][0], p[0][1]);
+          for (var i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 按当前滚动位置整屏重绘：笔迹按文档坐标画 ⇒ 滚屏时钉在内容上
+      function render() {
+        if (typeof ctx.resetTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        else ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.clearRect(0, 0, viewW, viewH);
+        var s = scrollXY(), sx = s[0], sy = s[1];
+        syncAnchors(sx, sy);
+        var vx0 = sx - 60, vy0 = sy - 60, vx1 = sx + viewW + 60, vy1 = sy + viewH + 60;
+        for (var i = 0; i < strokes.length; i++) {
+          var st = strokes[i];
+          if (!st || !st.p || !st.p.length) continue;
+          if (st.bb && (st.bb[2] < vx0 || st.bb[0] > vx1 || st.bb[3] < vy0 || st.bb[1] > vy1)) continue;
+          drawStroke(st, -sx, -sy);
+        }
+      }
+
+      var rafId = 0, pendingRender = false;
+      function scheduleRender() {
+        if (rafId) return;
+        if (drawing) { pendingRender = true; return; }
+        rafId = requestAnimationFrame(function () {
+          rafId = 0;
+          if (drawing) { pendingRender = true; return; }
+          render();
+        });
+      }
+      try { window.__hxbnxHandwriteRefresh = scheduleRender; } catch (ex) {}
+      try { window.__hxbnxHandwriteRender = render; } catch (ex) {}
+
+      // ===== 落笔 / 运笔 / 收笔 =====
+      var panning = false, panX = 0, panY = 0, suppressUntil = 0;
 
       function startDraw(e) {
-        if (!enabled) return;
+        if (!enabled || mode === 'hand' || panning) return;
+        if (Date.now() < suppressUntil) return;
         if (e.cancelable) e.preventDefault();
         drawing = true;
         var p = getPos(e);
@@ -200,11 +415,16 @@
         ctx.globalCompositeOperation = (mode === 'eraser' ? 'destination-out' : 'source-over');
         ctx.fill();
         // 开始新的一笔
+        var dp = docPos(e);
+        var xy = clientXY(e);
         curStroke = {
           c: config.penColor,
           w: config.penSize,
+          ew: config.eraserSize,
           e: (mode === 'eraser' ? 1 : 0),
-          p: [docPos(e)]
+          p: [dp],
+          a: pickAnchor(xy[0], xy[1]),
+          bb: null
         };
         strokes.push(curStroke);
       }
@@ -225,19 +445,86 @@
       }
 
       function endDraw(e) {
+        if (curStroke) { curStroke.bb = calcBB(curStroke); }
         drawing = false;
         curStroke = null;
         if (e && e.cancelable) e.preventDefault();
+        if (pendingRender) { pendingRender = false; scheduleRender(); }
       }
 
-      canvas.addEventListener('touchstart', startDraw, { passive: false });
-      canvas.addEventListener('touchmove', draw, { passive: false });
-      canvas.addEventListener('touchend', endDraw, { passive: false });
-      canvas.addEventListener('touchcancel', endDraw, { passive: false });
+      // 触屏：画笔模式下双指拖动 = 滚屏（避免切模式）；滚屏模式下画板穿透，原生滚动
+      function centroid(e) {
+        var t = e.touches;
+        return { x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 };
+      }
+      function onTouchStart(e) {
+        if (!enabled || mode === 'hand') return;
+        if (e.touches && e.touches.length >= 2) {
+          if (e.cancelable) e.preventDefault();
+          // 第一根手指已起的笔作废（撤掉那一笔重绘）
+          if (drawing && curStroke) {
+            var idx = strokes.indexOf(curStroke);
+            if (idx >= 0) strokes.splice(idx, 1);
+            drawing = false; curStroke = null;
+            render();
+          }
+          panning = true;
+          var c = centroid(e); panX = c.x; panY = c.y;
+          return;
+        }
+        startDraw(e);
+      }
+      function onTouchMove(e) {
+        if (!enabled || mode === 'hand') return;
+        if (panning) {
+          if (e.cancelable) e.preventDefault();
+          if (e.touches && e.touches.length >= 2) {
+            var c = centroid(e);
+            var dx = panX - c.x, dy = panY - c.y;
+            panX = c.x; panY = c.y;
+            window.scrollBy(dx, dy);
+          }
+          return;
+        }
+        draw(e);
+      }
+      function onTouchEnd(e) {
+        if (panning) {
+          if (e.cancelable) e.preventDefault();
+          if (!e.touches || e.touches.length === 0) {
+            panning = false;
+            suppressUntil = Date.now() + 400;   // 防止最后一根手指抬起时误点出一笔
+          }
+          return;
+        }
+        endDraw(e);
+      }
+
+      canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+      canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+      canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+      canvas.addEventListener('touchcancel', onTouchEnd, { passive: false });
       canvas.addEventListener('mousedown', startDraw);
       canvas.addEventListener('mousemove', draw);
       canvas.addEventListener('mouseup', endDraw);
       canvas.addEventListener('mouseleave', endDraw);
+
+      // ===== 滚屏跟随：滚动 / 缩放 / 字号重排 都触发重绘 =====
+      window.addEventListener('scroll', scheduleRender, { passive: true });
+      try { document.addEventListener('scroll', scheduleRender, { capture: true, passive: true }); } catch (ex) {}
+      window.addEventListener('resize', function () { sizeCanvas(); scheduleRender(); });
+      try {
+        if (window.ResizeObserver) {
+          new ResizeObserver(function () { scheduleRender(); }).observe(document.body);
+        }
+      } catch (ex) {}
+      // 字号条切换档位后（body zoom / --zs 重排完成）主动刷新一次
+      // 兜底：隔几帧再刷一次，等浏览器排版落定
+      window.addEventListener('hxbnx-fontsize', function () {
+        scheduleRender();
+        setTimeout(scheduleRender, 120);
+        setTimeout(scheduleRender, 350);
+      });
 
       // ===== 快捷键 =====
       document.addEventListener('keydown', function (e) {
@@ -247,12 +534,11 @@
         }
         if (e.ctrlKey && e.shiftKey && (e.key === 'C' || e.key === 'c')) {
           e.preventDefault();
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          strokes.length = 0;
+          clearAll();
         }
       });
 
-      console.log('[hxbnx] 手写画板v6已加载：点✏️或Ctrl+H开关，Ctrl+Shift+C清空');
+      console.log('[hxbnx] 手写画板v7已加载：点✏️或Ctrl+H开关，Ctrl+Shift+C清空，笔迹跟随滚动');
     }
 
     // 无论引用这行插在 head 还是 body，都能正确初始化
