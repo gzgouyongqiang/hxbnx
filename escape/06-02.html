@@ -804,10 +804,11 @@ function showEnd(){
     '<div class="grade">称号：' + st.grade + '</div>' +
     '<div class="badges">' + badgesHtml() + '</div>' +
     '<div class="endlist">' + findHtml + '</div>' +
+    '<a class="btn primary big" href="06-03.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">下一关：合成釜 · 醇的催化氧化 →</a>' +
     '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
     '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
     '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
-    '<p class="fineprint">下一关：合成釜 · 第 3 门筹备中。</p>' +
+    '<p class="fineprint">下一关：合成釜 · 醇的催化氧化 →</p>' +
     '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
   $('#endWrap').classList.add('open');
   updateHud();
@@ -894,7 +895,7 @@ function drawScoreCard(){
   });
 
   g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
-  g.fillText('06 合成釜 · 第 2 门 → 下一门筹备中', 60, 950);
+  g.fillText('06 合成釜 · 第 2 门 → 下一门：氧化台', 60, 950);
   var line = st.secrets >= 2 ? '“火候、除杂你一处没漏——这台裂解台认你了。”'
     : (st.normal >= 4 ? '“乙烯出来了，170℃ 那个坎你没白等。”'
     : (st.normal >= 3 ? '“门开了，140 和 170 差在哪儿，想透了没。”'
