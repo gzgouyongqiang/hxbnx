@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>配电间 · 电导锁门 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 液体渐变 */
+.liq{transition:fill .45s ease,fill-opacity .45s ease}
+/* 瓶子选中 */
+.bottleSel .bottleRing{stroke:#f2b34a;stroke-width:3}
+.bottleSel .bottleLbl{fill:#ffe0a3}
+/* 电导灯 */
+.glow{transition:opacity .4s ease}
+.lampBulb{transition:fill .4s ease,stroke .4s ease}
+.lampTxt{transition:fill .4s ease}
+/* 电流表指针 */
+#needle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 电磁铁 */
+#armature{transition:transform .45s ease}
+#scene.magnetOn #armature{transform:translateY(15px)}
+.magGlow{transition:opacity .4s ease}
+#scene.magnetOn .magGlow{opacity:.85}
+/* 开门 */
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:13px;color:#bcd8cd}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:14px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
+.more{margin:6px 0 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
+
+
+/* ---------- 04 晶体室 · 微变色板（冷蓝水晶） ---------- */
+body{background:#081014}
+#game{background:linear-gradient(180deg,#152430 0%,#0b151c 100%)}
+.pill{color:#b8d8e8;background:#16303c;border-color:#2f5266}
+.chip{background:#1c3c4a;border-color:#2f5a6e;color:#dcf0f8}
+.btn{background:#183440;border-color:#2f5a6e}
+#bar{background:linear-gradient(180deg,rgba(11,21,28,0),#0b151c 32%)}
+.card{background:linear-gradient(180deg,#1b3a48,#102430);border-color:#2f5a6e}
+.sheet{background:linear-gradient(180deg,#1a3844,#112430);border-color:#2f5a6e}
+.paper{background:#e9dfc4;color:#3f3822}
+.paper b{color:#2f2a1a}
+.stat,.find{background:rgba(255,255,255,.04);border-color:#2f5266}
+@media (min-width:760px){
+  body{background:#070e13}
+  #game{border-color:#26495a}
+  #hud{border-bottom-color:#1a3442}
+  #bar{border-left-color:#1d3c4a;background:linear-gradient(180deg,#122631,#0b151c)}
+  .overlay .sheet{border-color:#2f5a6e}
+}
+.more summary{font-size:13.5px;color:#b0ccd8}
+.more[open] summary{color:#9fc8e8}
+.more .feq{margin-top:4px}
+#stepHint{font-size:14px;line-height:1.6;color:#ffe0a3;background:rgba(242,179,74,.09);border:1px solid rgba(242,179,74,.28);border-radius:12px;padding:9px 11px}
+.badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
+@media (min-width:760px){#stepHint{margin-top:6px}}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 晶体室 C10</div>
+        <div class="h2" id="hudSub">信要烤着读</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="晶体室柜底的铁盒：盒面四位数字拨盘锁，盒旁四块谜语铜牌，左下酒精灯，显形信纸，右侧铁门">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#16242e"/>
+          <stop offset="1" stop-color="#0d161d"/>
+        </linearGradient>
+        <linearGradient id="boxG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a3d4a"/>
+          <stop offset="1" stop-color="#1a2c38"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="400" height="560" fill="url(#wallG)"/>
+      <rect x="0" y="0" width="400" height="12" fill="#0b151c"/>
+      <line x1="0" y1="452" x2="400" y2="452" stroke="#2f5266" stroke-width="2"/>
+      <rect x="0" y="452" width="400" height="108" fill="#0b151c"/>
+      <text x="200" y="36" text-anchor="middle" font-size="16" font-weight="700" fill="#bfe0f5" letter-spacing="1">晶体室 · 柜底的铁盒</text>
+      <!-- 老张检修牌 -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="16" y="44" width="112" height="52" fill="#ffffff" fill-opacity="0"/>
+        <rect x="20" y="46" width="102" height="44" rx="5" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.5"/>
+        <circle cx="28" cy="54" r="2.5" fill="#8a6a44"/>
+        <text x="71" y="64" text-anchor="middle" font-size="14.5" font-weight="700" fill="#3f3822">密码不写在</text>
+        <text x="71" y="82" text-anchor="middle" font-size="14.5" font-weight="700" fill="#3f3822">纸页上</text>
+      </g>
+      <!-- 铁盒 -->
+      <g>
+        <rect x="72" y="112" width="256" height="170" rx="10" fill="url(#boxG)" stroke="#557a94" stroke-width="3"/>
+        <rect x="72" y="112" width="256" height="52" rx="10" fill="#223644" stroke="#557a94" stroke-width="2"/>
+        <text x="200" y="144" text-anchor="middle" font-size="14.5" font-weight="700" fill="#bfe0f5" letter-spacing="2">老 张 的 铁 盒</text>
+        <!-- 四位拨盘 -->
+        <g id="gDials">
+          <g class="hot" data-act="dial-0">
+            <rect class="hit" x="92" y="178" width="52" height="56" fill="#ffffff" fill-opacity="0"/>
+            <rect id="df0" x="94" y="184" width="48" height="44" rx="8" fill="#0e1c26" stroke="#3f6a84" stroke-width="2.5"/>
+            <text id="dgt0" x="118" y="216" text-anchor="middle" font-size="26" font-weight="700" fill="#ffe0a3">1</text>
+          </g>
+          <g class="hot" data-act="dial-1">
+            <rect class="hit" x="148" y="178" width="52" height="56" fill="#ffffff" fill-opacity="0"/>
+            <rect id="df1" x="150" y="184" width="48" height="44" rx="8" fill="#0e1c26" stroke="#3f6a84" stroke-width="2.5"/>
+            <text id="dgt1" x="174" y="216" text-anchor="middle" font-size="26" font-weight="700" fill="#ffe0a3">7</text>
+          </g>
+          <g class="hot" data-act="dial-2">
+            <rect class="hit" x="204" y="178" width="52" height="56" fill="#ffffff" fill-opacity="0"/>
+            <rect id="df2" x="206" y="184" width="48" height="44" rx="8" fill="#0e1c26" stroke="#3f6a84" stroke-width="2.5"/>
+            <text id="dgt2" x="230" y="216" text-anchor="middle" font-size="26" font-weight="700" fill="#ffe0a3">0</text>
+          </g>
+          <g class="hot" data-act="dial-3">
+            <rect class="hit" x="260" y="178" width="52" height="56" fill="#ffffff" fill-opacity="0"/>
+            <rect id="df3" x="262" y="184" width="48" height="44" rx="8" fill="#0e1c26" stroke="#3f6a84" stroke-width="2.5"/>
+            <text id="dgt3" x="286" y="216" text-anchor="middle" font-size="26" font-weight="700" fill="#ffe0a3">8</text>
+          </g>
+        </g>
+        <!-- 锁扣 -->
+        <g class="hot" data-act="latch">
+          <rect class="hit" x="166" y="244" width="68" height="34" fill="#ffffff" fill-opacity="0"/>
+          <rect id="gLatch" x="178" y="252" width="44" height="18" rx="5" fill="#8a6a44" stroke="#e0b67e" stroke-width="1.8"/>
+          <circle cx="200" cy="261" r="3" fill="#ffe0a3"/>
+        </g>
+        <text id="latchTxt" x="200" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">点拨盘转数</text>
+      </g>
+      <!-- 盒盖缝光（对码后） -->
+      <rect id="gSeam" x="76" y="160" width="248" height="5" rx="2" fill="#ffd98a" opacity="0" pointer-events="none"/>
+      <!-- 四块谜语铜牌 -->
+      <g id="gClues">
+        <g class="hot" data-act="clue-0">
+          <rect class="hit" x="60" y="308" width="136" height="56" fill="#ffffff" fill-opacity="0"/>
+          <rect x="64" y="312" width="128" height="48" rx="5" fill="#c7a660" fill-opacity=".18" stroke="#c49a63" stroke-width="1.8"/>
+          <text x="128" y="332" text-anchor="middle" font-size="14" font-weight="700" fill="#e0b67e">砌墙人缺的心</text>
+          <text x="128" y="352" text-anchor="middle" font-size="13.5" fill="#9fc0d0">第一间 · 棋盘墙</text>
+        </g>
+        <g class="hot" data-act="clue-1">
+          <rect class="hit" x="212" y="308" width="136" height="56" fill="#ffffff" fill-opacity="0"/>
+          <rect x="216" y="312" width="128" height="48" rx="5" fill="#c7a660" fill-opacity=".18" stroke="#c49a63" stroke-width="1.8"/>
+          <text x="280" y="332" text-anchor="middle" font-size="14" font-weight="700" fill="#e0b67e">分拣架上的瓶</text>
+          <text x="280" y="352" text-anchor="middle" font-size="13.5" fill="#9fc0d0">第四间 · 分拣柜</text>
+        </g>
+        <g class="hot" data-act="clue-2">
+          <rect class="hit" x="60" y="376" width="136" height="56" fill="#ffffff" fill-opacity="0"/>
+          <rect x="64" y="380" width="128" height="48" rx="5" fill="#c7a660" fill-opacity=".18" stroke="#c49a63" stroke-width="1.8"/>
+          <text x="128" y="400" text-anchor="middle" font-size="14" font-weight="700" fill="#e0b67e">窗上开的花</text>
+          <text x="128" y="420" text-anchor="middle" font-size="13.5" fill="#9fc0d0">第五间 · 冰花窗</text>
+        </g>
+        <g class="hot" data-act="clue-3">
+          <rect class="hit" x="212" y="376" width="136" height="56" fill="#ffffff" fill-opacity="0"/>
+          <rect x="216" y="380" width="128" height="48" rx="5" fill="#c7a660" fill-opacity=".18" stroke="#c49a63" stroke-width="1.8"/>
+          <text x="280" y="400" text-anchor="middle" font-size="14" font-weight="700" fill="#e0b67e">研钵旁的杯</text>
+          <text x="280" y="420" text-anchor="middle" font-size="13.5" fill="#9fc0d0">第八间 · 研钵</text>
+        </g>
+      </g>
+      <!-- 酒精灯 -->
+      <g class="hot" data-act="lamp">
+        <rect class="hit" x="28" y="468" width="96" height="72" fill="#ffffff" fill-opacity="0"/>
+        <g id="gFlame" opacity="0" pointer-events="none">
+          <path d="M76 462 Q70 448 76 438 Q82 448 76 462 Z" fill="#ffca7a"/>
+          <path d="M76 460 Q73 452 76 446 Q79 452 76 460 Z" fill="#fff3d0"/>
+        </g>
+        <path d="M62 470 L62 498 Q62 506 70 506 L86 506 Q94 506 94 498 L94 470" fill="#132c3a" stroke="#3f6a84" stroke-width="2.5"/>
+        <ellipse cx="78" cy="470" rx="16" ry="5" fill="#2a5568" stroke="#3f6a84" stroke-width="1.5"/>
+        <text x="78" y="530" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">酒精灯 · 烤</text>
+      </g>
+      <!-- 信纸（取出 → 显形） -->
+      <g id="gLetter" class="hot" data-act="letter" opacity="0">
+        <rect class="hit" x="150" y="470" width="150" height="76" fill="#ffffff" fill-opacity="0"/>
+        <rect x="156" y="478" width="138" height="62" rx="4" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.8"/>
+        <text id="letterTxt" x="225" y="502" text-anchor="middle" font-size="14" font-weight="700" fill="#a9b8c4">一张白纸？</text>
+        <line x1="172" y1="514" x2="278" y2="514" stroke="#b8ad93" stroke-width="1.2" opacity="0" id="inkL1"/>
+        <line x1="172" y1="524" x2="264" y2="524" stroke="#8a6a44" stroke-width="1.2" opacity="0" id="inkL2"/>
+        <text id="inkTxt" x="225" y="518" text-anchor="middle" font-size="14" font-weight="700" fill="#7a5b32" opacity="0">…字迹显出来了</text>
+        <text x="225" y="548" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffe0a3">信纸 · 读</text>
+      </g>
+      <!-- 右侧铁门 -->
+      <g class="hot" data-act="door" id="gDoor">
+        <rect class="hit" x="334" y="396" width="62" height="132" fill="#ffffff" fill-opacity="0"/>
+        <rect x="340" y="402" width="56" height="120" rx="6" fill="#122631" stroke="#2f5266" stroke-width="2"/>
+        <rect id="doorGlow" x="344" y="406" width="48" height="112" rx="4" fill="#ffd98a" opacity="0"/>
+        <rect id="doorBolt" x="346" y="448" width="48" height="16" rx="4" fill="#8a6a44" stroke="#e0b67e" stroke-width="1.5"/>
+        <circle cx="386" cy="456" r="3" fill="#ffe0a3"/>
+        <text x="368" y="434" text-anchor="middle" font-size="14" fill="#bfe0f5">下一站</text>
+        <text id="doorTxt" x="367" y="546" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">还锁着</text>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="stepHint">先看分层，再开塞</div>
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnReset" class="btn">↻ 重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">04 车间 · 第 10 门</div>
+      <div class="ctitle">晶体室 · 柜底的铁盒</div>
+      <p class="story">十室只剩这只铁盒。盒面嵌着一排四位数字拨盘，盒盖上用粉笔写着一行小字：<b style="color:#ffe0a3">「密码我这页不写——写在这儿，就不叫密室了。」</b>盒旁钉着四块小铜牌，像四道回声。</p>
+      <div class="tip">💡 读铜牌想数字 → 点拨盘转数 → 四位全对锁弹 → 开盖取信 → 点酒精灯烤信 → 读信推门。锁不认运气。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','x1','x2'];
+var FIND = {
+  d1:{title:'四位全对，锁弹开了',
+    text:'最后一位咔哒归位——锁扣弹开，盒盖缝里漏出一线金光。密码不在纸上，在这间车间的九扇门里。',
+    eq:['回声归位 → 锁开']},
+  d2:{title:'信纸是白的',
+    text:'盒盖掀起，一张信纸安安静静躺在里面——可上面一个字都没有。老张说过：写在这儿就不叫密室。这封信也在玩它的规矩。',
+    eq:['空白信纸 → 有诈']},
+  d3:{title:'火过处，字迹显形',
+    text:'酒精灯的火苗扫过纸面——写过字的地方先焦了，一行行棕色字迹从白纸里浮出来。柠檬汁写字、烤火显形，最老派的隐形墨水。',
+    eq:['有机物受热 → 先于纸碳化 → 显字']},
+  d4:{title:'信读完了，门开了',
+    text:'二十年的信终于有人读完。十室的灯稳稳亮起——晶体室的门在身后合上，下一站，沉淀池。',
+    eq:['读完 → 门开']},
+  x1:{title:'锁不认运气',
+    text:'没对码就硬拽盒盖——铁盒纹丝不动，锁扣咬得死紧。密码散在九扇门里，回头去数。',
+    eq:['硬拽 → 无效']},
+  x2:{title:'信没读就推门',
+    text:'门推不动——信还躺在盒里没读。老张等你二十年，别急这一下。',
+    eq:['流程未完成 → 门锁死']}
+};
+
+var CODE = [6, 5, 3, 2];
+var state = {
+  dials:[1, 7, 0, 8], opened:false, letter:false, revealed:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+
+
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/' + DISCOVERY_ORDER.length;
+}
+function renderTray(){
+  var bag = $('#bag');
+  var chips = state.found.map(function(f){ return '<span class="chip on">' + (f.id.charAt(0)==='x' ? '✦ ' : '✓ ') + f.title + '</span>'; });
+  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">先读铜牌</span>');
+}
+function renderAll(){
+  for (var i = 0; i < 4; i++){
+    $('#dgt' + i).textContent = state.dials[i];
+    var ok = state.opened || state.dials[i] === CODE[i];
+    $('#df' + i).setAttribute('stroke', ok ? '#9fd8c8' : '#3f6a84');
+  }
+  $('#gLatch').setAttribute('fill', state.opened ? '#9fd8c8' : '#8a6a44');
+  $('#latchTxt').textContent = state.revealed ? '信读完了' : (state.revealed === false && state.letter ? '白纸一张——烤烤看' : (state.opened ? '盒盖开了——取信' : '点拨盘转数'));
+  $('#gSeam').setAttribute('opacity', state.opened ? '.6' : '0');
+  $('#gLetter').setAttribute('opacity', state.letter ? '1' : '0');
+  $('#letterTxt').setAttribute('opacity', state.revealed ? '0' : '1');
+  $('#inkTxt').setAttribute('opacity', state.revealed ? '1' : '0');
+  $('#inkL1').setAttribute('opacity', state.revealed ? '.9' : '0');
+  $('#inkL2').setAttribute('opacity', state.revealed ? '.9' : '0');
+  $('#gFlame').setAttribute('opacity', state.revealed ? '0' : (state.letter ? '1' : '0'));
+  $('#doorGlow').setAttribute('opacity', state.solved ? '.45' : '0');
+  $('#doorBolt').setAttribute('fill', state.solved ? '#9fd8c8' : '#8a6a44');
+  $('#doorTxt').textContent = state.solved ? '门开了' : (state.revealed ? '读信' : (state.letter ? '烤信' : (state.opened ? '取信' : '还锁着')));
+  $('#stepHint').textContent = state.solved ? '信读完了——去沉淀池找老张没说完的话' :
+    (state.revealed ? '字迹显出来了——点信纸读信' :
+    (state.letter ? '白纸一张——点酒精灯烤火显字' :
+    (state.opened ? '盒盖开了——点信纸取出' :
+    '读四块铜牌，点拨盘转数——想不起来回地图重走旧门')));
+  updateHud(); renderTray();
+}
+function shakeScene(){
+  var st = $('#stage');
+  st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+}
+
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper">' + "密码不在纸页上——它散在这间车间的 nine 门里：砌墙人缺的心（04-01 缺 6 颗球）、分拣架上的瓶（04-04 五瓶）、窗上开的花（04-05 三朵）、研钵旁的杯（04-08 两只）。想不起来就回地图重走一遍，白嫖。信纸为什么是白的？老张用柠檬汁写了字——柠檬汁里的有机物受热先于纸碳化，烤一烤，写过字的地方先变焦显出棕色字迹。这就是最老派的隐形墨水：写过字的秘密，要等一把火来念。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+
+
+function tapDial(i){
+  state.ops++;
+  if (state.solved || state.opened) return;
+  state.dials[i] = (state.dials[i] + 1) % 10;
+  beep('tap');
+  var allOk = true;
+  for (var k = 0; k < 4; k++){ if (state.dials[k] !== CODE[k]) allOk = false; }
+  if (allOk){
+    state.opened = true;
+    grant('d1');
+    beep('unlock');
+    showToast('四位全对——锁扣弹开，盒缝漏出金光', 2300);
+  }
+  renderAll();
+}
+function tapClue(i){
+  state.ops++;
+  var tips = [
+    '砌墙人缺的心——第一间的棋盘墙，缺了几颗球？回地图数一数',
+    '分拣架上的瓶——第四间排了几只瓶子？回地图数一数',
+    '窗上开的花——第五间的夜窗，开过几朵冰花？回地图数一数',
+    '研钵旁的杯——第八间候着几只水杯？回地图数一数'
+  ];
+  showToast(tips[i], 2300);
+  beep('tap');
+}
+function tapLid(){
+  state.ops++;
+  if (state.solved) return;
+  if (!state.opened){
+    if (!has('x1')){
+      grant('x1');
+      beep('wrong');
+      shakeScene();
+      showToast('硬拽不动——锁不认运气，先对码', 2300);
+    } else {
+      showToast('还是拽不动——四位密码，铜牌上有谜面', 2000);
+      beep('tap');
+    }
+    return;
+  }
+  if (state.letter){ showToast('信纸在手里了', 1700); beep('tap'); return; }
+  state.letter = true;
+  grant('d2');
+  beep('unlock');
+  showToast('取出信纸——怎么是白的？！', 2400);
+  renderAll();
+}
+function tapLamp(){
+  state.ops++;
+  if (!state.letter || state.revealed) return;
+  MINI_CFG.mode = 'timing';
+  MINI_CFG.title = '卡准火候烤！';
+  MINI_CFG.sub = '火苗扫过纸面——烤过头发黄，烤不够不显字';
+  MINI_CFG.btn = '烤！';
+  MINI_CFG.lo = 35; MINI_CFG.hi = 65; MINI_CFG.speed = 1.4;
+  miniStart(function(){
+    state.revealed = true;
+    grant('d3');
+    beep('unlock');
+    showToast('火过处——棕色字迹一行行浮出来了', 2400);
+    renderAll();
+  });
+}
+function tapLetter(){
+  state.ops++;
+  if (!state.revealed || state.solved) return;
+  startOpen();
+}
+function tapDoor(){
+  state.ops++;
+  if (!state.solved){
+    if (!has('x2')) grant('x2');
+    beep('wrong');
+    shakeScene();
+    showToast(state.revealed ? '信还没读——点信纸' : '信还没读完呢——先开盒', 2100);
+    return;
+  }
+  showToast('门开了——从结局卡走', 2000);
+  beep('tap');
+}
+function startOpen(){
+  if (state.solved) return;
+  state.tEnd = Date.now();
+  beep('unlock');
+  grant('d4');
+  state.solved = true;
+  renderAll();
+  var fl = $('#flash');
+  fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+  setTimeout(showEnd, 700);
+}
+
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+
+
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 4 ? '读信人' : (normal >= 2 ? '烤火学徒' : '白忙侠');
+  if (secrets >= 2) grade += ' · 密室规矩都懂';
+  else if (secrets === 1) grade += ' · 有点东西';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var p = {};
+  try{ p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {}; }catch(e){}
+  p.started = true;
+  p.cleared = p.cleared || {};
+  p.cleared['04-10'] = {t: st.secs, f: state.found.length, secrets: st.secrets, grade: st.grade, at: Date.now()};
+  try{ localStorage.setItem('chem_escape_v1', JSON.stringify(p)); }catch(e){}
+  awardAch();
+  var total = DISCOVERY_ORDER.length;
+  var findHtml = state.found.map(function(f){
+    var secret = f.id.charAt(0) === 'x';
+    return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#endCard').innerHTML =
+    '<div class="tagline">04 车间 · 第 10 门</div>' +
+    '<div class="endtitle">信读完了！</div>' +
+    '<div class="secretCard"><b>💌 铁盒里那封没寄出的信</b><p>「小满：<br>车间要拆了，这封信写了二十年，也没敢寄出去。<br>你教我的第一个实验是蒸馏，我教你的最后一课是晶体。风化也好，潮解也好，东西留在世上，总有它的去处。<br>钥匙你拿到了，信你也读到了——别在这儿站太久。<br>下一站去沉淀池。那池子底下，还泡着我没说完的话。」<br><small>—— 老张</small></p></div>' +
+    '<p class="story">柠檬汁写的字，等一把火来念：写过字的有机物受热先于纸碳化，棕色字迹一行行浮出来。密码散在九扇门里、信烤着才读——老张的规矩：真正的秘密，从来不在纸上。</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + state.found.length + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn big" href="index.html#frag=04-10" style="display:block;text-align:center;text-decoration:none;margin-top:8px">📓 老张的记录 · 翻开这页 →</a>' +
+    '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
+    '<p class="fineprint">下一车间：05 沉淀池 · 筹备中。</p>' +
+    '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '##1b3a48'); bg.addColorStop(1, '##0b151c');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('信读完了', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('晶体室 C10 · 密码回声与隐形墨水', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('04 晶体室 · 全通 → 下一站：沉淀池', 60, 950);
+  var line = st.secrets >= 2 ? '“锁不认运气，信要烤着读——这车间的规矩你都摸清了。”'
+    : (st.normal >= 4 ? '“二十年的信，等一个愿意烤火的人。”'
+    : (st.normal >= 3 ? '“烤火的时候手要稳——字迹出来了。”'
+    : '“信读完了。老张的话还没完。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_02-01.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+
+
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved) $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+  }, 300);
+}
+function restart(){
+  state.dials = [1, 7, 0, 8];
+  state.opened = false; state.letter = false; state.revealed = false;
+  state.solved = false;
+  state.ops = 0; state.found = [];
+  $('#endWrap').classList.remove('open');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+  closeAllWraps();
+  renderAll();
+  state.t0 = Date.now(); state.started = true; startTimer();
+  showToast('重来一次：读牌 · 拨码 · 取信 · 烤信', 1900);
+}
+$('#scene').addEventListener('click', function(e){
+  var el = e.target.closest('[data-act]');
+  if (!el) return;
+  var a = el.dataset.act;
+  if (a === 'rule') openRuleSheet();
+  else if (a === 'door') tapDoor();
+  else if (a === 'lamp') tapLamp();
+  else if (a === 'letter') tapLetter();
+  else if (a.indexOf('dial-') === 0) tapDial(parseInt(a.slice(5), 10));
+  else if (a.indexOf('clue-') === 0) tapClue(parseInt(a.slice(5), 10));
+  else if (a === 'latch' || a === 'box') tapLid();
+});
+$('#btnReset').addEventListener('click', function(){ beep('tap'); restart(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+document.addEventListener('click', function(e){ if (e.target.closest('[data-close]')) closeAllWraps(); });
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now(); state.started = true; startTimer(); beep('tap');
+});
+$$('#scene [data-act]').forEach(function(el){ el.setAttribute('tabindex','0'); el.setAttribute('role','button'); });
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el){ e.preventDefault(); el.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+  }
+});
+renderAll();
+window.__gameState = state;
+
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "四位对码锁弹", "d2": "取信白纸一张", "d3": "烤火字迹显形", "d4": "读完信门开", "x1": "锁不认运气", "x2": "信没读推门"};
+var MINI_CFG = {"mode": "timing", "title": "卡准火候烤！", "sub": "火苗扫过纸面——烤过头发黄，烤不够不显字", "btn": "烤！", "lo": 35, "hi": 65, "speed": 1.4, "clean": 18, "swift": 100, "code": "04-10"};
+var ACH4 = {"swift": {"name": "趁热读信", "desc": "100 秒内开门"}, "clean": {"name": "一步不绕", "desc": "18 步以内开门"}, "full": {"name": "火眼金睛", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if ((rec.f !== undefined ? rec.f : rec.found) >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = ((rec.f !== undefined ? rec.f : rec.found) >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+})();
+</script>
+</body>
+</html>
