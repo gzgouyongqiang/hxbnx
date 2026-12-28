@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>热交换站 · 反应限度 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 液体渐变 */
+.liq{transition:fill .45s ease,fill-opacity .45s ease}
+/* 瓶子选中 */
+.bottleSel .bottleRing{stroke:#f2b34a;stroke-width:3}
+.bottleSel .bottleLbl{fill:#ffe0a3}
+/* 电导灯 */
+.glow{transition:opacity .4s ease}
+.lampBulb{transition:fill .4s ease,stroke .4s ease}
+.lampTxt{transition:fill .4s ease}
+/* 电流表指针 */
+#needle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 电磁铁 */
+#armature{transition:transform .45s ease}
+#scene.magnetOn #armature{transform:translateY(15px)}
+.magGlow{transition:opacity .4s ease}
+#scene.magnetOn .magGlow{opacity:.85}
+/* 开门 */
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:13px;color:#bcd8cd}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:14px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
+.more{margin:6px 0 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
+
+
+/* ---------- 07 热交换站 · 微变色板（冷钢蓝 + 铜橙热媒） ---------- */
+body{background:#06101a}
+#game{background:linear-gradient(180deg,#16283c 0%,#0a1622 100%)}
+.pill{color:#bcd8ec;background:#16304a;border-color:#356180}
+.chip{background:#1c3a54;border-color:#356180;color:#e0f0fa}
+.btn{background:#183450;border-color:#356180}
+#bar{background:linear-gradient(180deg,rgba(10,22,34,0),#0a1622 32%)}
+.card{background:linear-gradient(180deg,#1c3852,#0f2233);border-color:#356180}
+.sheet{background:linear-gradient(180deg,#1a364e,#0e2030);border-color:#356180}
+.paper{background:#e9dfc4;color:#3f3822}
+.paper b{color:#2f2a1a}
+.stat,.find{background:rgba(255,255,255,.04);border-color:#356180}
+@media (min-width:760px){
+  body{background:#050e17}
+  #game{border-color:#2a5570}
+  #hud{border-bottom-color:#1a3850}
+  #bar{border-left-color:#1e4058;background:linear-gradient(180deg,#122a3c,#0a1622)}
+  .overlay .sheet{border-color:#356180}
+}
+.more summary{font-size:13.5px;color:#b0cfe2}
+.more[open] summary{color:#9fc8e8}
+.more .feq{margin-top:4px}
+#stepHint{font-size:14px;line-height:1.6;color:#ffe0a3;background:rgba(242,179,74,.09);border:1px solid rgba(242,179,74,.28);border-radius:12px;padding:9px 11px}
+.badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
+@media (min-width:760px){#stepHint{margin-top:6px}}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 热交换站 S03</div>
+        <div class="h2" id="hudSub">可逆反应跑不到头：两边都还剩料</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="热交换站第三门：工单夹板，中间并排两只量柱左柱NO₂红棕、右柱N₂O₄淡色、中间可逆号⇌、柱底坐在水浴槽里，右侧v正v逆两条速率条和平衡徽章，下方温度三档卡、催化剂两档卡、开阀按钮和状态徽章，右下是带站锁的出口门">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#16283c"/>
+          <stop offset="1" stop-color="#0a1725"/>
+        </linearGradient>
+        <clipPath id="clipA"><rect x="50" y="134" width="54" height="172" rx="7"/></clipPath>
+        <clipPath id="clipB"><rect x="154" y="134" width="54" height="172" rx="7"/></clipPath>
+      </defs>
+      <rect x="0" y="0" width="400" height="560" fill="url(#wallG)"/>
+      <rect x="0" y="0" width="400" height="12" fill="#06101a"/>
+      <line x1="0" y1="474" x2="400" y2="474" stroke="#356180" stroke-width="2"/>
+      <rect x="0" y="474" width="400" height="86" fill="#07121c"/>
+      <text x="200" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#dcecf7" letter-spacing="1">热交换站 · 反应限度</text>
+      <!-- 工单夹板（点开看规则） -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="10" y="42" width="380" height="58" fill="#ffffff" fill-opacity="0"/>
+        <rect x="10" y="42" width="380" height="58" rx="6" fill="#e9dfc4" stroke="#a9784a" stroke-width="1.5"/>
+        <rect x="182" y="37" width="44" height="12" rx="3" fill="#8a6a44"/>
+        <circle cx="26" cy="57" r="3" fill="#8a6a44"/>
+        <text id="ordTag" x="36" y="62" font-size="14" font-weight="700" fill="#7a5a34">工单 ① · 让它自己停</text>
+        <text id="ordGoal" x="22" y="86" font-size="14" font-weight="700" fill="#3f3822">开阀，等两条速率条一样长</text>
+      </g>
+      <!-- 两柱标题 -->
+      <text x="77" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb08a">NO₂</text>
+      <text x="181" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#bcd8ec">N₂O₄</text>
+      <!-- 水浴槽 -->
+      <rect id="bathBg" x="30" y="290" width="198" height="46" rx="10" fill="#143248" stroke="#356180" stroke-width="2"/>
+      <g id="bathCold" opacity="0">
+        <path d="M40 313 l4 -5 l4 5 l-4 5 z" fill="#bfe9fb"/>
+        <path d="M110 313 l4 -5 l4 5 l-4 5 z" fill="#bfe9fb"/>
+        <path d="M218 313 l4 -5 l4 5 l-4 5 z" fill="#bfe9fb"/>
+      </g>
+      <g id="bathHot" opacity="0">
+        <circle cx="40" cy="318" r="2.6" fill="#ffb37a"/>
+        <circle cx="110" cy="314" r="2.2" fill="#ffb37a"/>
+        <circle cx="218" cy="318" r="2.4" fill="#ffb37a"/>
+      </g>
+      <text id="bathTxt" x="129" y="327" text-anchor="middle" font-size="14" font-weight="700" fill="#cfe6f5">水浴 20℃</text>
+      <!-- 左柱 NO₂ -->
+      <rect x="46" y="130" width="62" height="180" rx="10" fill="#0b1c2a" stroke="#6fb0cf" stroke-width="2.5"/>
+      <g clip-path="url(#clipA)"><rect id="fillA" x="50" y="306" width="54" height="0" rx="7" fill="#b5482e"/></g>
+      <line x1="46" y1="263" x2="60" y2="263" stroke="#2c5470" stroke-width="2"/>
+      <line x1="46" y1="220" x2="60" y2="220" stroke="#2c5470" stroke-width="2"/>
+      <line x1="46" y1="177" x2="60" y2="177" stroke="#2c5470" stroke-width="2"/>
+      <!-- 右柱 N₂O₄ -->
+      <rect x="150" y="130" width="62" height="180" rx="10" fill="#0b1c2a" stroke="#6fb0cf" stroke-width="2.5"/>
+      <g clip-path="url(#clipB)"><rect id="fillB" x="154" y="134" width="54" height="172" rx="7" fill="#8fb3c6"/></g>
+      <line x1="190" y1="263" x2="204" y2="263" stroke="#2c5470" stroke-width="2"/>
+      <line x1="190" y1="220" x2="204" y2="220" stroke="#2c5470" stroke-width="2"/>
+      <line x1="190" y1="177" x2="204" y2="177" stroke="#2c5470" stroke-width="2"/>
+      <!-- 可逆号 -->
+      <text x="129" y="226" text-anchor="middle" font-size="28" font-weight="700" fill="#ffd27a">⇌</text>
+      <!-- 速率区 -->
+      <text x="232" y="130" font-size="14" fill="#7fa6bd">速率</text>
+      <text x="232" y="163" font-size="14" font-weight="700" fill="#ffa878">v正</text>
+      <rect x="262" y="150" width="124" height="16" rx="8" fill="#0d2233" stroke="#2c5470" stroke-width="1.2"/>
+      <rect id="barF" x="264" y="152" width="0" height="12" rx="6" fill="#ff9a6b"/>
+      <text x="232" y="201" font-size="14" font-weight="700" fill="#8fd4f0">v逆</text>
+      <rect x="262" y="188" width="124" height="16" rx="8" fill="#0d2233" stroke="#2c5470" stroke-width="1.2"/>
+      <rect id="barR" x="264" y="190" width="0" height="12" rx="6" fill="#63c8ef"/>
+      <rect id="badgeBg" x="232" y="224" width="154" height="40" rx="10" fill="#12293c" stroke="#356180" stroke-width="1.6"/>
+      <text id="balTxt" x="309" y="250" text-anchor="middle" font-size="15" font-weight="700" fill="#9eb6c8">未开阀</text>
+      <text id="balSub" x="309" y="286" text-anchor="middle" font-size="14" fill="#7fa6bd">打开阀门再看</text>
+      <!-- 温度卡 -->
+      <rect x="10" y="338" width="240" height="62" rx="12" fill="#0c1e2d" stroke="#356180" stroke-width="1.8"/>
+      <text x="22" y="358" font-size="14" font-weight="700" fill="#dcecf7">温度 · 水浴</text>
+      <g class="hot" data-act="temp0">
+        <rect id="ct0" x="20" y="366" width="70" height="26" rx="8" fill="#0a1724" stroke="#25475f" stroke-width="1.2"/>
+        <text id="tx0" x="55" y="384" text-anchor="middle" font-size="14" font-weight="700" fill="#7f9ab0">0℃</text>
+        <rect class="hit" x="18" y="364" width="74" height="30" fill="#ffffff" fill-opacity="0"/>
+      </g>
+      <g class="hot" data-act="temp20">
+        <rect id="ct20" x="94" y="366" width="70" height="26" rx="8" fill="#2a2312" stroke="#ffd27a" stroke-width="2"/>
+        <text id="tx20" x="129" y="384" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">20℃</text>
+        <rect class="hit" x="92" y="364" width="74" height="30" fill="#ffffff" fill-opacity="0"/>
+      </g>
+      <g class="hot" data-act="temp60">
+        <rect id="ct60" x="168" y="366" width="70" height="26" rx="8" fill="#0a1724" stroke="#25475f" stroke-width="1.2"/>
+        <text id="tx60" x="203" y="384" text-anchor="middle" font-size="14" font-weight="700" fill="#7f9ab0">60℃</text>
+        <rect class="hit" x="166" y="364" width="74" height="30" fill="#ffffff" fill-opacity="0"/>
+      </g>
+      <!-- 催化剂卡 -->
+      <rect x="256" y="338" width="134" height="62" rx="12" fill="#0c1e2d" stroke="#356180" stroke-width="1.8"/>
+      <text x="268" y="358" font-size="14" font-weight="700" fill="#dcecf7">催化剂</text>
+      <g class="hot" data-act="cat0">
+        <rect id="ck0" x="264" y="366" width="56" height="26" rx="8" fill="#2a2312" stroke="#ffd27a" stroke-width="2"/>
+        <text id="tk0" x="292" y="384" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">不加</text>
+        <rect class="hit" x="262" y="364" width="60" height="30" fill="#ffffff" fill-opacity="0"/>
+      </g>
+      <g class="hot" data-act="cat1">
+        <rect id="ck1" x="324" y="366" width="60" height="26" rx="8" fill="#0a1724" stroke="#25475f" stroke-width="1.2"/>
+        <text id="tk1" x="354" y="384" text-anchor="middle" font-size="14" font-weight="700" fill="#7f9ab0">加了</text>
+        <rect class="hit" x="322" y="364" width="64" height="30" fill="#ffffff" fill-opacity="0"/>
+      </g>
+      <!-- 开阀按钮 -->
+      <g class="hot" data-act="valve">
+        <rect id="valveBtn" x="10" y="408" width="150" height="58" rx="12" fill="#33290f" stroke="#ffd27a" stroke-width="2.5"/>
+        <text id="valveTxt" x="85" y="443" text-anchor="middle" font-size="16" font-weight="700" fill="#ffe0a3">▶ 开阀</text>
+        <rect class="hit" x="8" y="406" width="154" height="62" fill="#ffffff" fill-opacity="0"/>
+      </g>
+      <!-- 状态徽章 -->
+      <rect x="170" y="408" width="220" height="58" rx="12" fill="#0c1e2d" stroke="#356180" stroke-width="1.8"/>
+      <text id="stTxt" x="280" y="442" text-anchor="middle" font-size="15" font-weight="700" fill="#bcd8ec">阀门关着</text>
+      <!-- 步骤提示 -->
+      <text id="stepLine" x="150" y="508" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">先开阀——让可逆反应跑起来</text>
+      <text x="150" y="532" text-anchor="middle" font-size="14" fill="#6f93ab">点卡片就是调条件</text>
+      <!-- 出口门 + 站锁 -->
+      <g id="gExit" class="hot" data-act="door">
+        <rect x="312" y="468" width="70" height="88" rx="4" fill="#0c1e2d" stroke="#5a97b8" stroke-width="2.5"/>
+        <rect x="321" y="474" width="52" height="13" rx="3" fill="#08161f" stroke="#2c5470" stroke-width="1.2"/>
+        <text id="lockTxt" x="347" y="500" text-anchor="middle" font-size="14" font-weight="700" fill="#e8d1b8">站锁</text>
+        <path d="M340 517 v-4 a7 7 0 0 1 14 0 v4" fill="none" stroke="#e0b67e" stroke-width="2.4"/>
+        <rect id="gLock" x="333" y="517" width="28" height="16" rx="4" fill="#8a6a44" stroke="#e0b67e" stroke-width="1.8"/>
+        <circle id="gKeyhole" cx="347" cy="525" r="2.4" fill="#ffe0a3"/>
+        <text x="347" y="547" text-anchor="middle" font-size="14" font-weight="700" fill="#e8d1b8">出口</text>
+        <rect class="hit" x="302" y="464" width="92" height="94" fill="#ffffff" fill-opacity="0"/>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="stepHint">先看分层，再开塞</div>
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnReset" class="btn">↻ 重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">07 车间 · 第 3 门</div>
+      <div class="ctitle">热交换站 · 反应限度</div>
+      <p class="story">水浴间的门比前两扇都厚，推开时一股温热扑面。台面上并排立着两只玻璃量柱：左柱漆着红棕的 NO₂，右柱是近乎无色的 N₂O₄，两柱正中悬着一个金色的「⇌」。柱底坐在一只水浴槽里，右侧两条速率条「v正」「v逆」空空的；两柱之间的铜阀门还锁着。老张的工单上刻着：<b style="color:#ffe0a3">「可逆反应像两个人互相倒水——倒来倒去，永远倒不干净。看看它们什么时候停手。」</b></p>
+      <div class="tip">💡 <b>点「开阀」让反应跑起来</b>；点温度卡换水浴（0℃ / 20℃ / 60℃），点催化剂卡；盯住两柱高度和两条速率条。工单一张张结单后，卡一次同步，推门。怎么改都不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','d5','x1','x2'];
+var TEMPS = {
+  0:  {name:'0℃',  kr:0.12, g:'#1a4257'},
+  20: {name:'20℃', kr:0.35, g:'#143248'},
+  60: {name:'60℃', kr:1.6,  g:'#4a2418'}
+};
+var FIND = {
+  d1:{title:'可逆反应跑不到头',
+    text:'开始时只有 NO₂，正反应飞快、逆反应为 0；随着 N₂O₄ 增多、NO₂ 减少，正反应慢下来、逆反应快起来，最后两条速率条一样长——v正 = v逆，水位不再变化。但两只柱子里都还有料：可逆反应永远跑不到头，这就是化学平衡（动态平衡）。',
+    eq:['2NO₂ ⇌ N₂O₄（同一条件下，两个方向同时进行）']},
+  d2:{title:'升温：往吸热方向跑',
+    text:'水浴升到 60℃，NO₂ 那柱从 2 格多涨到 6 格——红棕更浓。升温，平衡向吸热方向（逆反应，N₂O₄ → 2NO₂）移动。',
+    eq:['2NO₂ ⇌ N₂O₄（正反应放热）→ 升温向逆反应方向移动']},
+  d3:{title:'降温：往放热方向跑',
+    text:'水浴降到 0℃，NO₂ 那柱掉到 1 格出头——颜色淡得几乎看不见。降温，平衡向放热方向（正反应，2NO₂ → N₂O₄）移动。',
+    eq:['2NO₂ ⇌ N₂O₄（正反应放热）→ 降温向正反应方向移动']},
+  d4:{title:'催化剂不挪水位',
+    text:'加了催化剂，v正、v逆同时变大、两条条一起变长——可两柱水位一格没动。催化剂同等程度加快正、逆反应速率，不改变平衡状态，只缩短达到平衡的时间。',
+    eq:['催化剂：只改速率，不改平衡（不挪水位）']},
+  d5:{title:'推门出站',
+    text:'水位停在半路，两条速率条一样长。门后是热交换站的下一道门——电能与电池。',
+    eq:['出口 → 热交换站 · 电能与电池']},
+  x1:{title:'温度切反了',
+    text:'要它更红得升温（向吸热的逆反应方向移动）；要它更淡得降温（向放热的正反应方向移动）。切反了只会越走越远。',
+    eq:['升温向吸热方向；降温向放热方向']},
+  x2:{title:'催化剂推不动水位',
+    text:'想靠催化剂把水位推过去——不行。催化剂同等加快正、逆反应速率，平衡不移动，水位一动不动。',
+    eq:['催化剂不使平衡移动']}
+};
+var state = {
+  valve:false, temp:20, cat:0,
+  a:1, b:0, bal:false, order:1,
+  busy:false, flowed:false,
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+
+
+function el(id){ return document.getElementById(id); }
+function sop(id, v){ var e = el(id); if (e) e.setAttribute('opacity', v); }
+function kf(){ return state.cat ? 2.2 : 1.0; }
+function kr(){ return kf() * TEMPS[state.temp].kr; }
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/7';
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/7';
+}
+function chipStyle(r, t, active){
+  if (r){
+    r.setAttribute('fill', active ? '#33290f' : '#0a1724');
+    r.setAttribute('stroke', active ? '#ffd27a' : '#25475f');
+    r.setAttribute('stroke-width', active ? '2' : '1.2');
+  }
+  if (t) t.setAttribute('fill', active ? '#ffe0a3' : '#7f9ab0');
+}
+function renderAll(){
+  var hA = 172 * state.a, hB = 172 * state.b;
+  var fa = el('fillA'), fb = el('fillB');
+  fa.setAttribute('y', (306 - hA).toFixed(1));
+  fa.setAttribute('height', hA.toFixed(1));
+  fa.setAttribute('opacity', hA < 1 ? '0' : '1');
+  fb.setAttribute('y', (306 - hB).toFixed(1));
+  fb.setAttribute('height', hB.toFixed(1));
+  fb.setAttribute('opacity', hB < 1 ? '0' : '1');
+  var tp = TEMPS[state.temp];
+  var bb = el('bathBg');
+  bb.setAttribute('fill', tp.g);
+  el('bathTxt').textContent = '水浴 ' + tp.name;
+  sop('bathCold', state.temp === 0 ? '1' : '0');
+  sop('bathHot', state.temp === 60 ? '1' : '0');
+  var flowing = state.valve && !state.solved;
+  var vf = flowing ? kf() * state.a : 0;
+  var vr = flowing ? kr() * state.b : 0;
+  var wf = Math.round(124 * Math.sqrt(Math.min(1, vf / 2.4)));
+  var wr = Math.round(124 * Math.sqrt(Math.min(1, vr / 2.4)));
+  el('barF').setAttribute('width', String(wf));
+  el('barR').setAttribute('width', String(wr));
+  var bal = state.valve && Math.abs(kf() * state.a - kr() * state.b) < 0.006;
+  state.bal = bal;
+  var bg = el('badgeBg'), bt = el('balTxt'), bs = el('balSub');
+  if (!state.valve){
+    bt.textContent = '未开阀';
+    bg.setAttribute('fill', '#12293c'); bg.setAttribute('stroke', '#356180');
+    bt.setAttribute('fill', '#9eb6c8');
+    bs.textContent = '打开阀门再看';
+  } else if (bal){
+    bt.textContent = '平衡 ✓';
+    bg.setAttribute('fill', '#1d5a4a'); bg.setAttribute('stroke', '#7ee0a8');
+    bt.setAttribute('fill', '#bff5d6');
+    bs.textContent = 'v正 = v逆 ≠ 0';
+  } else {
+    bt.textContent = '未平衡';
+    bg.setAttribute('fill', '#12293c'); bg.setAttribute('stroke', '#356180');
+    bt.setAttribute('fill', '#ffcf9e');
+    bs.textContent = 'v正 ≠ v逆';
+  }
+  chipStyle(el('ct0'), el('tx0'), state.temp === 0);
+  chipStyle(el('ct20'), el('tx20'), state.temp === 20);
+  chipStyle(el('ct60'), el('tx60'), state.temp === 60);
+  chipStyle(el('ck0'), el('tk0'), !state.cat);
+  chipStyle(el('ck1'), el('tk1'), !!state.cat);
+  var vb = el('valveBtn'), vt = el('valveTxt');
+  if (state.valve){
+    vb.setAttribute('fill', '#12293c'); vb.setAttribute('stroke', '#356180');
+    vt.setAttribute('fill', '#7fa6bd'); vt.textContent = '阀门已开';
+  } else {
+    vb.setAttribute('fill', '#33290f'); vb.setAttribute('stroke', '#ffd27a');
+    vt.setAttribute('fill', '#ffe0a3'); vt.textContent = '▶ 开阀';
+  }
+  el('stTxt').textContent = !state.valve ? '阀门关着' : (bal ? '平衡中' : '反应中…');
+  el('stTxt').setAttribute('fill', bal ? '#9fe6c0' : '#bcd8ec');
+  var tag, goal;
+  if (state.order === 1){ tag = '工单 ① · 让它自己停'; goal = '开阀，等两条速率条一样长'; }
+  else if (state.order === 2){ tag = '工单 ② · 让它红'; goal = '把 NO₂ 那柱推到一半以上'; }
+  else if (state.order === 3){ tag = '工单 ③ · 让它淡'; goal = '把 NO₂ 那柱压到一成半以下'; }
+  else if (state.order === 4){ tag = '工单 ④ · 只提速'; goal = '不改水位，让反应更快到平衡'; }
+  else { tag = '工单 · 全部结单'; goal = '抓住平衡——推门出站'; }
+  el('ordTag').textContent = tag;
+  el('ordGoal').textContent = goal;
+  var open = !!state.flowed;
+  el('gLock').setAttribute('fill', open ? '#2f7d62' : '#8a6a44');
+  el('gLock').setAttribute('stroke', open ? '#7ee0a8' : '#e0b67e');
+  var lt = el('lockTxt');
+  lt.textContent = open ? '已开' : '站锁';
+  lt.setAttribute('fill', open ? '#bff5d6' : '#e8d1b8');
+  var sl;
+  if (state.solved) sl = '已通关—从结局卡走';
+  else if (state.busy) sl = '抓住平衡——按下';
+  else if (open) sl = '站锁开了—推右下角的门';
+  else if (state.order === 1) sl = !state.valve ? '先开阀——让可逆反应跑起来' : (bal ? '平衡了！' : '看两条速率条：它们在彼此靠近');
+  else if (state.order === 2) sl = state.temp === 60 ? '等水浴加热，水位在动…' : '要它更红？把水浴升温';
+  else if (state.order === 3) sl = state.temp === 0 ? '等它冷下来…' : '要它更淡？把水浴降温';
+  else sl = state.temp !== 0 ? '温度一动水位又变了——只靠催化剂' : (state.cat ? '等它稳住…' : '只提速、不改水位——试试催化剂');
+  el('stepLine').textContent = sl;
+  updateHud(); renderTray();
+}
+function renderTray(){
+  var bag = $('#bag');
+  var chips = state.found.map(function(f){ return '<span class="chip on">' + (f.id.charAt(0)==='x' ? '✦ ' : '✓ ') + f.title + '</span>'; });
+  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">盯住两根速率条</span>');
+}
+function flashWhite(){
+  var fl = $('#flash');
+  fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+}
+function shakeScene(){
+  var st = $('#stage');
+  st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper">' + "可逆反应：在同一条件下，既能向正反应方向进行、又能向逆反应方向进行的反应。可逆反应不能进行到底——反应物不能全部转化为生成物。化学平衡状态：一定条件下，可逆反应进行到 v正 = v逆 时，反应物和生成物的浓度不再改变，表面上看反应「停」了，其实正、逆反应仍在进行（动态平衡）。特征五个字：逆（可逆反应）、等（v正 = v逆 ≠ 0）、动（动态平衡）、定（各组分浓度不变）、变（条件改变，平衡就移动）。平衡移动：升高温度，平衡向吸热方向移动；降低温度，向放热方向移动。催化剂同等程度加快正、逆反应速率，不使平衡移动，只缩短达到平衡的时间。本关反应：2NO₂（红棕色）⇌ N₂O₄（无色），正反应放热、逆反应吸热。柱子里的高低只是示意「各有多少」，不是液体。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+
+
+function checkOrder(){
+  if (state.busy || state.solved || state.flowed) return;
+  if (state.order === 1 && state.valve && state.bal){
+    state.order = 2;
+    grant('d1'); beep('unlock'); flashWhite();
+    showToast('两条速率条一样长了——反应自己停在这儿', 2500);
+    renderAll(); return;
+  }
+  if (state.order === 2 && state.bal && state.a >= 0.55){
+    state.order = 3;
+    grant('d2'); beep('unlock'); flashWhite();
+    showToast('热起来了：NO₂ 变多，颜色更深', 2400);
+    renderAll(); return;
+  }
+  if (state.order === 3 && state.bal && state.a <= 0.16){
+    state.order = 4;
+    grant('d3'); beep('unlock'); flashWhite();
+    showToast('冷下去了：NO₂ 变少，颜色变淡', 2400);
+    renderAll(); return;
+  }
+  if (state.order === 4 && state.cat && state.temp === 0 && state.bal){
+    state.order = 5;
+    grant('d4'); beep('unlock'); flashWhite();
+    showToast('催化剂只提速：两条条一起变长，水位没动', 2400);
+    renderAll();
+    startCatch();
+  }
+}
+function tick(){
+  if (!state.valve || state.busy || state.solved) return;
+  var vf = kf() * state.a, vr = kr() * state.b;
+  var da = (vr - vf) * 0.10;
+  if (Math.abs(da) > 0.00004){
+    state.a = Math.max(0, Math.min(1, state.a + da));
+    state.b = 1 - state.a;
+  }
+  renderAll();
+  checkOrder();
+}
+function tapValve(){
+  state.ops++;
+  if (state.busy || state.solved) return;
+  if (state.flowed){ showToast('已经稳住了，别再动阀门了', 1600); return; }
+  if (state.valve){ showToast('阀门已经开了', 1400); return; }
+  state.valve = true;
+  beep('unlock');
+  showToast('开阀！看两条速率条怎么靠拢', 2200);
+  renderAll();
+  checkOrder();
+}
+function tapTemp(t){
+  state.ops++;
+  if (state.busy || state.solved) return;
+  if (state.flowed){ showToast('已经稳住了，别再动水浴了', 1600); return; }
+  if (state.temp === t){ showToast('水浴已经是 ' + TEMPS[t].name, 1300); return; }
+  state.temp = t;
+  beep('tap');
+  var msg = '水浴切到 ' + TEMPS[t].name;
+  if (state.order === 2 && t === 0){
+    msg = has('x1') ? '降温只会让它更淡' : '切反了：降温只会让它更淡';
+    grant('x1');
+  } else if (state.order === 3 && t === 60){
+    msg = has('x1') ? '升温只会让它更红' : '切反了：升温只会让它更红';
+    grant('x1');
+  }
+  showToast(msg, 2100);
+  renderAll();
+  checkOrder();
+}
+function tapCat(on){
+  state.ops++;
+  if (state.busy || state.solved) return;
+  if (state.flowed){ showToast('已经稳住了，别再动催化剂了', 1600); return; }
+  if (!!state.cat === on){ showToast(on ? '催化剂已经加了' : '本来就没加催化剂', 1300); return; }
+  state.cat = on ? 1 : 0;
+  beep('tap');
+  var msg = on ? '加了催化剂：正、逆速率一起加快' : '撤掉催化剂：正、逆速率一起变慢';
+  if (on && (state.order === 2 || state.order === 3)){
+    msg = has('x2') ? '催化剂推不动水位：正、逆都加快，平衡不挪窝' : '催化剂推不动水位：正、逆都加快，平衡不挪窝';
+    grant('x2');
+  }
+  showToast(msg, 2200);
+  renderAll();
+  checkOrder();
+}
+function startCatch(){
+  state.busy = true;
+  renderAll();
+  MINI_CFG.mode = 'timing';
+  MINI_CFG.title = '抓住平衡！';
+  MINI_CFG.sub = 'v正 = v逆 那一瞬——按下';
+  MINI_CFG.btn = '平！';
+  MINI_CFG.lo = 42; MINI_CFG.hi = 58; MINI_CFG.speed = 1.15;
+  miniStart(function(){
+    state.busy = false;
+    state.flowed = true;
+    beep('unlock'); flashWhite();
+    showToast('抓住平衡——站锁弹开', 2100);
+    renderAll();
+  });
+}
+function tapDoor(){
+  state.ops++;
+  if (state.solved) return;
+  if (!state.flowed){
+    beep('wrong'); shakeScene();
+    showToast('站锁还锁着：先把平衡抓住', 2100);
+    return;
+  }
+  showToast('门开了——从结局卡走', 1700);
+  beep('tap');
+  startOpen();
+}
+function startOpen(){
+  if (state.solving || state.solved) return;
+  state.solving = true;
+  state.tEnd = Date.now();
+  grant('d5');
+  state.solved = true;
+  state.solving = false;
+  renderAll();
+  flashWhite();
+  setTimeout(showEnd, 700);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+
+
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 5 ? '平衡舵手' : (normal >= 3 ? '水浴帮工' : '看柱的');
+  if (secrets >= 2) grade += ' · 双向通';
+  else if (secrets === 1) grade += ' · 差点意思';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var p = {};
+  try{ p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {}; }catch(e){}
+  p.started = true;
+  p.cleared = p.cleared || {};
+  p.cleared['07-03'] = {t: st.secs, f: state.found.length, secrets: st.secrets, grade: st.grade, at: Date.now()};
+  try{ localStorage.setItem('chem_escape_v1', JSON.stringify(p)); }catch(e){}
+  awardAch();
+  var total = DISCOVERY_ORDER.length;
+  var findHtml = state.found.map(function(f){
+    var secret = f.id.charAt(0) === 'x';
+    return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  var cardCss = 'background:rgba(255,255,255,.04);border:1px solid #356180;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.7;color:#e0f0fa;text-align:left';
+  $('#endCard').innerHTML =
+    '<div class="tagline">07 车间 · 第 3 门</div>' +
+    '<div class="endtitle">平衡抓住了，限度摸清了！</div>' +
+    '<div style="' + cardCss + '"><b>🔁 一句话记住</b><p style="margin:4px 0 0">可逆反应跑不到头：<b style="color:#ffb27a">v正 = v逆（且不为 0）时达到化学平衡</b>，两边都还剩料。升温向吸热方向移动，降温向放热方向移动；<b style="color:#7fd8ff">催化剂只提速、不挪平衡</b>。</p></div>' +
+    '<p class="story">两柱水位停在半路，两条速率条一样长——它们还在跑，只是跑得一样快。老张在工单背面又刻了一行：<br>「快慢你调得动，可逆反应的\"停\"却不是停。下一道门，去看看化学反应里被关起来的电。」</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + state.found.length + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
+    '<p class="fineprint">下一关：热交换站 · 电能与电池 →</p>' +
+    '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验里 NO₂ 有毒、水浴加热注意烫伤，请在通风橱和老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1b3a54'); bg.addColorStop(1, '#0a1622');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('水位稳住了，可逆号亮了', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('热交换站 热交换站 S03 · 反应限度 · 可逆反应与化学平衡', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('07 热交换站 · 第 3 门 → 下一门：电能与电池', 60, 950);
+  var line = st.secrets >= 2 ? '“升温红、降温淡、催化剂只催不挪——平衡的脾气你摸透了。”'
+    : (st.normal >= 5 ? '“水位停在半路不走了，这才是可逆反应。”'
+    : (st.normal >= 4 ? '“门开了——v正 = v逆 才是平衡，再念一遍。”'
+    : '“站锁开了，可逆反应跑不到头，记住这一句。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_07-03.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+
+
+var timerId = null, flowId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved) $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+  }, 300);
+}
+function restart(){
+  state.valve = false; state.temp = 20; state.cat = 0;
+  state.a = 1; state.b = 0; state.bal = false; state.order = 1;
+  state.busy = false; state.flowed = false;
+  state.solving = false; state.solved = false;
+  state.ops = 0; state.found = [];
+  $('#endWrap').classList.remove('open');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+  closeAllWraps();
+  renderAll();
+  state.t0 = Date.now(); state.started = true; startTimer();
+  showToast('重来一次：开阀 → 看速率条 → 调水浴/催化剂', 2100);
+}
+$('#scene').addEventListener('click', function(e){
+  var el2 = e.target.closest('[data-act]');
+  if (!el2) return;
+  var a = el2.dataset.act;
+  if (a === 'rule') openRuleSheet();
+  else if (a === 'door') tapDoor();
+  else if (a === 'valve') tapValve();
+  else if (a === 'temp0') tapTemp(0);
+  else if (a === 'temp20') tapTemp(20);
+  else if (a === 'temp60') tapTemp(60);
+  else if (a === 'cat0') tapCat(0);
+  else if (a === 'cat1') tapCat(1);
+});
+$('#btnReset').addEventListener('click', function(){ beep('tap'); restart(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+document.addEventListener('click', function(e){ if (e.target.closest('[data-close]')) closeAllWraps(); });
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now(); state.started = true; startTimer(); beep('tap');
+});
+$$('#scene [data-act]').forEach(function(el2){ el2.setAttribute('tabindex','0'); el2.setAttribute('role','button'); });
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el2 = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el2){ e.preventDefault(); el2.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+  }
+});
+renderAll();
+flowId = setInterval(tick, 60);
+window.__gameState = state;
+
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "可逆反应跑不到头", "d2": "升温往吸热方向", "d3": "降温往放热方向", "d4": "催化剂不挪水位", "d5": "推门", "x1": "温度切反了", "x2": "催化剂推不动水位"};
+var MINI_CFG = {"mode": "timing", "title": "抓住平衡！", "sub": "v正 = v逆 那一瞬——按下", "btn": "平！", "steps": 3, "lo": 42, "hi": 58, "speed": 1.15, "clean": 12, "swift": 100, "code": "07-03"};
+var ACH4 = {"swift": {"name": "平衡快手", "desc": "100 秒内开门"}, "clean": {"name": "一针见血", "desc": "12 步以内开门"}, "full": {"name": "双向都懂", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if ((rec.f !== undefined ? rec.f : rec.found) >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = ((rec.f !== undefined ? rec.f : rec.found) >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+})();
+</script>
+</body>
+</html>
