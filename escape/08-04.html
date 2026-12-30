@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>质检中心 · 气密与洗气 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 液体渐变 */
+.liq{transition:fill .45s ease,fill-opacity .45s ease}
+/* 瓶子选中 */
+.bottleSel .bottleRing{stroke:#f2b34a;stroke-width:3}
+.bottleSel .bottleLbl{fill:#ffe0a3}
+/* 电导灯 */
+.glow{transition:opacity .4s ease}
+.lampBulb{transition:fill .4s ease,stroke .4s ease}
+.lampTxt{transition:fill .4s ease}
+/* 电流表指针 */
+#needle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 电磁铁 */
+#armature{transition:transform .45s ease}
+#scene.magnetOn #armature{transform:translateY(15px)}
+.magGlow{transition:opacity .4s ease}
+#scene.magnetOn .magGlow{opacity:.85}
+/* 开门 */
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:13px;color:#bcd8cd}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:14px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
+.more{margin:6px 0 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
+
+
+/* ---------- 08 质检中心 · 微变色板（白瓷绿 + 荧光青 + 指示剂品红） ---------- */
+body{background:#071614}
+#game{background:linear-gradient(180deg,#132c28 0%,#091a18 100%)}
+.pill{color:#cdeee5;background:#153b35;border-color:#397c6d}
+.chip{background:#19443c;border-color:#397c6d;color:#e6faf4}
+.btn{background:#163b34;border-color:#397c6d}
+#bar{background:linear-gradient(180deg,rgba(9,26,24,0),#091a18 32%)}
+.card{background:linear-gradient(180deg,#1b423a,#0e2622);border-color:#397c6d}
+.sheet{background:linear-gradient(180deg,#1a4038,#0d2420);border-color:#397c6d}
+.paper{background:#f0eee2;color:#26352f}
+.paper b{color:#1b2823}
+.stat,.find{background:rgba(255,255,255,.04);border-color:#397c6d}
+@media (min-width:760px){
+  body{background:#051210}
+  #game{border-color:#2f6b5e}
+  #hud{border-bottom-color:#1c443c}
+  #bar{border-left-color:#214e45;background:linear-gradient(180deg,#13342e,#091a18)}
+  .overlay .sheet{border-color:#397c6d}
+}
+.more summary{font-size:13.5px;color:#a8d8cb}
+.more[open] summary{color:#7fe6cc}
+.more .feq{margin-top:4px}
+#stepHint{font-size:14px;line-height:1.6;color:#ffe0a3;background:rgba(242,179,74,.09);border:1px solid rgba(242,179,74,.28);border-radius:12px;padding:9px 11px}
+.badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
+@media (min-width:760px){#stepHint{margin-top:6px}}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 质检中心 Q04</div>
+        <div class="h2" id="hudSub">先查气密，再长进短出、选对干燥与尾气</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="质检中心第四门：左侧洗气瓶剖面与气流管路，进气管长短可切换、气泡与洗液随进度变化；右侧四步出厂管路清单；下方按阶段切换气密检查、导管方向、洗液、干燥剂与尾气吸收操作卡；右下带质检封条的出口门">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#14302b"/>
+          <stop offset="1" stop-color="#091a18"/>
+        </linearGradient>
+        <linearGradient id="tileG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#1c463e"/>
+          <stop offset="1" stop-color="#122e29"/>
+        </linearGradient>
+        <clipPath id="clipWash"><rect x="44" y="184" width="116" height="110" rx="10"/></clipPath>
+      </defs>
+      <rect x="0" y="0" width="400" height="560" fill="url(#wallG)"/>
+      <rect x="0" y="0" width="400" height="12" fill="#061311"/>
+      <line x1="0" y1="438" x2="400" y2="438" stroke="#397c6d" stroke-width="2"/>
+      <rect x="0" y="438" width="400" height="122" fill="#071614"/>
+      <text x="200" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#e2f7f0" letter-spacing="1">质检中心 · 气密与洗气</text>
+      <!-- 工单夹板 -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="10" y="40" width="380" height="60" fill="#ffffff" fill-opacity="0"/>
+        <rect x="10" y="40" width="380" height="60" rx="6" fill="#f0eee2" stroke="#7ea89a" stroke-width="1.5"/>
+        <rect x="182" y="35" width="44" height="12" rx="3" fill="#5d8478"/>
+        <circle cx="26" cy="55" r="3" fill="#5d8478"/>
+        <text id="ordTag" x="36" y="60" font-size="14" font-weight="700" fill="#2c5a4e">工单 ① · 查气密</text>
+        <text id="ordCnt" x="372" y="60" text-anchor="end" font-size="14" font-weight="700" fill="#2c5a4e">检出 0/4</text>
+        <text id="ordGoal" x="22" y="86" font-size="14" font-weight="700" fill="#26352f">导管浸水后再微热，看气泡</text>
+      </g>
+      <!-- 管路台背板 -->
+      <rect x="4" y="106" width="392" height="226" rx="8" fill="url(#tileG)" stroke="#397c6d" stroke-width="1.5"/>
+      <!-- 左侧洗气瓶与管路 -->
+      <rect x="10" y="112" width="190" height="214" rx="7" fill="#0d2521" stroke="#397c6d" stroke-width="1.4"/>
+      <text x="105" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#a8d8cb">洗气瓶 · 气流管路</text>
+      <rect id="leakBox" x="132" y="136" width="58" height="22" rx="4" fill="#2a1e26" stroke="#ff8fb1" stroke-width="1.2"/>
+      <text id="leakLamp" x="161" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb6cb">待查</text>
+      <text x="18" y="164" font-size="14" font-weight="700" fill="#8fd9c6">进气</text>
+      <text x="160" y="164" font-size="14" font-weight="700" fill="#8fd9c6">出气</text>
+      <!-- 进气管（左）与出气管（右） -->
+      <path d="M14 174 H58" fill="none" stroke="#8fd9c6" stroke-width="3"/>
+      <line id="inTube" x1="58" y1="174" x2="58" y2="212" stroke="#8fd9c6" stroke-width="3"/>
+      <line id="outTube" x1="146" y1="174" x2="146" y2="212" stroke="#8fd9c6" stroke-width="3"/>
+      <path d="M146 174 H196" fill="none" stroke="#8fd9c6" stroke-width="3"/>
+      <rect x="48" y="176" width="108" height="10" rx="3" fill="#b8e3d7"/>
+      <rect x="44" y="184" width="116" height="110" rx="10" fill="#0a1f1b" stroke="#8fd9c6" stroke-width="2"/>
+      <rect id="washLiq" x="46" y="246" width="112" height="46" fill="#5ac8d8" fill-opacity=".32" clip-path="url(#clipWash)"/>
+      <g id="bubG" opacity="0">
+        <circle cx="58" cy="272" r="4" fill="#bff5d6"/>
+        <circle cx="64" cy="260" r="3" fill="#bff5d6"/>
+        <circle cx="56" cy="250" r="2.5" fill="#bff5d6"/>
+      </g>
+      <g id="backG" opacity="0">
+        <path d="M146 246 v-32 l-5 7 M146 214 l5 7" fill="none" stroke="#ff8fb1" stroke-width="2.4" stroke-linecap="round"/>
+      </g>
+      <text id="liqTag" x="102" y="286" text-anchor="middle" font-size="14" font-weight="700" fill="#e6faf4">洗液：待选</text>
+      <text id="gasStat" x="105" y="314" text-anchor="middle" font-size="14" font-weight="700" fill="#a8d8cb">气密待查 · CO₂(HCl) 待洗</text>
+      <!-- 右侧四步清单 -->
+      <text x="298" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#a8d8cb">出厂管路 · 四步放行</text>
+      <g id="gStep1">
+        <rect id="card1" x="208" y="138" width="180" height="40" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.5"/>
+        <text x="218" y="164" font-size="14" font-weight="700" fill="#e6faf4">① 微热法查气密</text>
+        <g id="ok1" opacity="0"><circle cx="372" cy="158" r="9" fill="#1d5a4a" stroke="#7ee0a8" stroke-width="1.4"/><path d="M367 158 l3 4 l6 -7" fill="none" stroke="#bff5d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </g>
+      <g id="gStep2">
+        <rect id="card2" x="208" y="186" width="180" height="40" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.5"/>
+        <text x="218" y="212" font-size="14" font-weight="700" fill="#e6faf4">② 长进短出洗 HCl</text>
+        <g id="ok2" opacity="0"><circle cx="372" cy="206" r="9" fill="#1d5a4a" stroke="#7ee0a8" stroke-width="1.4"/><path d="M367 206 l3 4 l6 -7" fill="none" stroke="#bff5d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </g>
+      <g id="gStep3">
+        <rect id="card3" x="208" y="234" width="180" height="40" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.5"/>
+        <text x="218" y="260" font-size="14" font-weight="700" fill="#e6faf4">③ 浓硫酸干燥 CO₂</text>
+        <g id="ok3" opacity="0"><circle cx="372" cy="254" r="9" fill="#1d5a4a" stroke="#7ee0a8" stroke-width="1.4"/><path d="M367 254 l3 4 l6 -7" fill="none" stroke="#bff5d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </g>
+      <g id="gStep4">
+        <rect id="card4" x="208" y="282" width="180" height="40" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.5"/>
+        <text x="218" y="308" font-size="14" font-weight="700" fill="#e6faf4">④ 倒扣漏斗防倒吸</text>
+        <g id="ok4" opacity="0"><circle cx="372" cy="302" r="9" fill="#1d5a4a" stroke="#7ee0a8" stroke-width="1.4"/><path d="M367 302 l3 4 l6 -7" fill="none" stroke="#bff5d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </g>
+      <!-- 现象报告行 -->
+      <text id="reportLine" x="200" y="340" text-anchor="middle" font-size="14" font-weight="700" fill="#7fe6cc">先把导管浸水，再微热看气泡</text>
+      <!-- 阶段 1：气密检查 -->
+      <g id="gP1" class="hot" opacity="0">
+        <g class="hot" data-act="leakOk">
+          <rect x="12" y="366" width="182" height="36" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.6"/>
+          <text id="leakOkTxt" x="103" y="390" text-anchor="middle" font-size="14" font-weight="700" fill="#e6faf4">导管浸水＋微热</text>
+          <rect class="hit" x="12" y="366" width="182" height="36" fill="#ffffff" fill-opacity="0"/>
+        </g>
+        <g class="hot" data-act="leakBad">
+          <rect x="206" y="366" width="182" height="36" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.6"/>
+          <text id="leakBadTxt" x="297" y="390" text-anchor="middle" font-size="14" font-weight="700" fill="#e6faf4">先加热，再浸水</text>
+          <rect class="hit" x="206" y="366" width="182" height="36" fill="#ffffff" fill-opacity="0"/>
+        </g>
+      </g>
+      <!-- 阶段 2：导管方向 + 洗液 -->
+      <g id="gP2" opacity="0">
+        <g class="hot" data-act="dirLong">
+          <rect x="12" y="352" width="182" height="32" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.6"/>
+          <text x="103" y="374" text-anchor="middle" font-size="14" font-weight="700" fill="#e6faf4">长进短出</text>
+          <rect class="hit" x="12" y="352" width="182" height="32" fill="#ffffff" fill-opacity="0"/>
+        </g>
+        <g class="hot" data-act="dirShort">
+          <rect x="206" y="352" width="182" height="32" rx="6" fill="#2a1e26" stroke="#ff8fb1" stroke-width="1.6"/>
+          <text x="297" y="374" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb6cb">短进长出</text>
+          <rect class="hit" x="206" y="352" width="182" height="32" fill="#ffffff" fill-opacity="0"/>
+        </g>
+        <g class="hot" data-act="liqBicarb">
+          <rect x="12" y="390" width="182" height="32" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.6"/>
+          <text x="103" y="412" text-anchor="middle" font-size="14" font-weight="700" fill="#e6faf4">饱和 NaHCO₃ 溶液</text>
+          <rect class="hit" x="12" y="390" width="182" height="32" fill="#ffffff" fill-opacity="0"/>
+        </g>
+        <g class="hot" data-act="liqNaoh">
+          <rect x="206" y="390" width="182" height="32" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.6"/>
+          <text x="297" y="412" text-anchor="middle" font-size="14" font-weight="700" fill="#e6faf4">NaOH 溶液</text>
+          <rect class="hit" x="206" y="390" width="182" height="32" fill="#ffffff" fill-opacity="0"/>
+        </g>
+      </g>
+      <!-- 阶段 3：干燥剂 -->
+      <g id="gP3" opacity="0">
+        <g class="hot" data-act="dryAcid">
+          <rect x="12" y="366" width="182" height="36" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.6"/>
+          <text x="103" y="390" text-anchor="middle" font-size="14" font-weight="700" fill="#e6faf4">浓硫酸</text>
+          <rect class="hit" x="12" y="366" width="182" height="36" fill="#ffffff" fill-opacity="0"/>
+        </g>
+        <g class="hot" data-act="drySoda">
+          <rect x="206" y="366" width="182" height="36" rx="6" fill="#2a1e26" stroke="#ff8fb1" stroke-width="1.6"/>
+          <text x="297" y="390" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb6cb">碱石灰</text>
+          <rect class="hit" x="206" y="366" width="182" height="36" fill="#ffffff" fill-opacity="0"/>
+        </g>
+      </g>
+      <!-- 阶段 4：尾气防倒吸 -->
+      <g id="gP4" opacity="0">
+        <g class="hot" data-act="tailFunnel">
+          <rect x="12" y="366" width="182" height="36" rx="6" fill="#0d2521" stroke="#397c6d" stroke-width="1.6"/>
+          <text x="103" y="390" text-anchor="middle" font-size="14" font-weight="700" fill="#e6faf4">倒扣漏斗</text>
+          <rect class="hit" x="12" y="366" width="182" height="36" fill="#ffffff" fill-opacity="0"/>
+        </g>
+        <g class="hot" data-act="tailDirect">
+          <rect x="206" y="366" width="182" height="36" rx="6" fill="#2a1e26" stroke="#ff8fb1" stroke-width="1.6"/>
+          <text x="297" y="390" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb6cb">导管直插水</text>
+          <rect class="hit" x="206" y="366" width="182" height="36" fill="#ffffff" fill-opacity="0"/>
+        </g>
+      </g>
+      <text id="doneHint" x="200" y="384" text-anchor="middle" font-size="14" font-weight="700" fill="#7fe6cc" opacity="0">四步放行——推右下角的门</text>
+      <text id="stepLine" x="150" y="540" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">先查气密</text>
+      <!-- 底部图例 -->
+      <text x="14" y="462" font-size="14" font-weight="700" fill="#e6faf4">洗气：长进短出，气才过液</text>
+      <text x="14" y="486" font-size="14" font-weight="700" fill="#ffb6cb">干燥 CO₂ 用浓 H₂SO₄，不用碱石灰</text>
+      <text x="14" y="510" font-size="14" font-weight="700" fill="#8fd9c6">极易溶尾气：倒扣漏斗防倒吸</text>
+      <!-- 出口门 + 质检封条 -->
+      <g id="gExit" class="hot" data-act="door">
+        <rect x="310" y="436" width="68" height="120" rx="4" fill="#0d2521" stroke="#5a97b8" stroke-width="2.5"/>
+        <rect x="320" y="444" width="48" height="26" rx="3" fill="#08161f" stroke="#2c5470" stroke-width="1.5"/>
+        <text id="lockTxt" x="344" y="488" text-anchor="middle" font-size="14" font-weight="700" fill="#e8d1b8">封条</text>
+        <path d="M337 508 v-7 a7 7 0 0 1 14 0 v7" fill="none" stroke="#e0b67e" stroke-width="2.5"/>
+        <rect id="gLock" x="330" y="508" width="28" height="22" rx="4" fill="#8a6a44" stroke="#e0b67e" stroke-width="1.8"/>
+        <circle id="gKeyhole" cx="344" cy="519" r="3" fill="#ffe0a3"/>
+        <text x="344" y="548" text-anchor="middle" font-size="14" font-weight="700" fill="#e8d1b8">出口</text>
+        <rect class="hit" x="300" y="432" width="94" height="126" fill="#ffffff" fill-opacity="0"/>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="stepHint">微热法查气密 → 长进短出＋饱和 NaHCO₃ 洗 HCl → 浓 H₂SO₄ 干燥 → 倒扣漏斗防倒吸 → 推门</div>
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnReset" class="btn">↻ 重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">08 车间 · 第 4 门</div>
+      <div class="ctitle">质检中心 · 气密与洗气</div>
+      <p class="story">检出台尽头是一整排玻璃管路：发生瓶、洗气瓶、干燥管，末端连着一只尾气吸收烧杯。台面上摆着一份出厂管路单，最上面一行被红笔圈住——「漏气、洗反、吸倒，三样占一样，整条线停工」。老张把止水夹往桌上一放：<b style="color:#7fe6cc">「气体看不见，就得靠气泡和水柱说话：先查气密，再让气从长管钻进洗液，最后别让水倒着爬回来。」</b></p>
+      <div class="tip">💡 <b>按 ①→④ 装管路</b>：微热法查气密 → 长进短出＋饱和 NaHCO₃ 洗 HCl → 浓硫酸干燥 CO₂ → 倒扣漏斗防倒吸。试错不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','d5','x1','x2'];
+var FIND = {
+  d1:{title:'微热法查气密：气泡＋水柱',
+    text:'装药品前先查气密：把导管末端浸入水中，再用手紧握（或微热）容器，导管口冒气泡；松手冷却后，导管内形成一段水柱且保持不落 ⇒ 装置气密良好。顺序不能反：先加热再浸水，气体早跑光了，看不出漏不漏。',
+    eq:['导管浸水 → 微热冒气泡 → 松手成水柱 ⇒ 气密良好']},
+  d2:{title:'长进短出＋饱和 NaHCO₃ 洗 HCl',
+    text:'洗气瓶必须长进短出，让 CO₂（混 HCl）从长管压进洗液，充分接触后由短管出去。洗液选饱和 NaHCO₃：HCl 与 HCO₃⁻ 反应被除掉，CO₂ 在饱和 NaHCO₃ 中溶解度很小得以保留；用 NaOH 或 Na₂CO₃ 溶液会把 CO₂ 一起吸收。',
+    eq:['HCl + NaHCO₃ → NaCl + CO₂↑ + H₂O']},
+  d3:{title:'浓硫酸干燥 CO₂',
+    text:'干燥酸性气体 CO₂ 要选浓硫酸：吸水性强且不与 CO₂ 反应。碱石灰（NaOH＋CaO）是碱性干燥剂，会直接吸收 CO₂，把要留下的气体一并吃掉；干燥 NH₃ 才用碱石灰，不能用浓硫酸。',
+    eq:['浓硫酸吸水，不与 CO₂ 反应｜碱石灰吸收 CO₂ → 不能用']},
+  d4:{title:'倒扣漏斗防倒吸',
+    text:'NH₃、HCl 等极易溶于水的尾气，吸收时导管不能直插水中，要用倒扣漏斗（漏斗边缘刚触及水面，既有大接触面充分吸收，又能在气压骤降时让水面下降脱离漏斗口，防倒吸）或安全瓶。实验结束时也要先把导管移出水面，再停止加热。',
+    eq:['极易溶尾气 → 倒扣漏斗 / 安全瓶']},
+  d5:{title:'推门进萃取分液台',
+    text:'这条管路气密合格、洗得干净、气流平稳。下一道门是萃取分液台——不靠洗气瓶通气了，改用分液漏斗把互不相溶的两层液体分开。',
+    eq:['出口 → 质检中心 · 萃取分液台']},
+  x1:{title:'短进长出，气体根本没过洗液',
+    text:'洗气瓶短进长出时，气体直接从液面上方的短管进、短管出，根本不接触洗液，HCl 一点没除掉；若压强变大，还可能把洗液顺着长管压出去。记死口诀：洗气「长进短出」，排液/量气才用「短进长出」。',
+    eq:['洗气 → 长进短出｜短进长出 → 不过液']},
+  x2:{title:'碱石灰干燥 CO₂，气体被吃掉',
+    text:'碱石灰是 NaOH 与 CaO 的混合物，碱性很强，会与酸性氧化物 CO₂ 反应生成碳酸盐，CO₂ 还没干燥完就被吸收光了。干燥剂选择三看：吸水性、不反应、不引入新杂质；干燥 CO₂/SO₂/Cl₂ 用浓硫酸，干燥 NH₃ 用碱石灰。',
+    eq:['CO₂ + 2NaOH → Na₂CO₃ + H₂O（被吸收）']}
+};
+var state = {
+  phase:1, sub:0,
+  fx:{}, report:'先把导管浸水，再微热看气泡',
+  busy:false, checked:false,
+  solving:false, solved:false, started:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+
+
+function el(id){ return document.getElementById(id); }
+function sop(id, v){ var e = el(id); if (e) e.setAttribute('opacity', v); }
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/7';
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/7';
+}
+function renderAll(){
+  var cnt = state.found.filter(function(f){ return f.id >= 'd1' && f.id <= 'd4'; }).length;
+  var tags = {1:'工单 ① · 查气密', 2:'工单 ② · 洗气除杂', 3:'工单 ③ · 选干燥剂', 4:'工单 ④ · 防倒吸', 5:'点检完成 · 待出厂'};
+  var goals = {
+    '1-0':'导管浸水后再微热，看气泡',
+    '1-1':'松手冷却，看导管内水柱',
+    '2-0':'气体从哪根管进洗气瓶？',
+    '2-1':'选洗液：除 HCl 又留住 CO₂',
+    '3-0':'给 CO₂ 选干燥剂',
+    '4-0':'极易溶的尾气怎么吸收？',
+    '5-0':'推右下角的门'
+  };
+  el('ordTag').textContent = tags[state.phase] || tags[1];
+  el('ordCnt').textContent = '检出 ' + cnt + '/4';
+  el('ordGoal').textContent = goals[state.phase + '-' + state.sub] || goals['5-0'];
+  var fx = state.fx;
+  for (var i = 1; i <= 4; i++){
+    var ok = state.phase > i || (i === 4 && state.checked);
+    sop('ok' + i, ok ? '1' : '0');
+    var c = el('card' + i);
+    if (c){
+      c.setAttribute('stroke', ok ? '#7ee0a8' : '#397c6d');
+      c.setAttribute('fill', ok ? '#1d4038' : '#0d2521');
+    }
+  }
+  el('inTube').setAttribute('y2', fx.dirLong ? '282' : '212');
+  el('outTube').setAttribute('y2', fx.shortOut ? '282' : '212');
+  sop('bubG', (fx.leakHeat || fx.dirLong) ? '1' : '0');
+  sop('backG', fx.backSuck ? '1' : '0');
+  el('liqTag').textContent = fx.liqOk ? '洗液：NaHCO₃' : '洗液：待选';
+  el('gasStat').textContent = fx.leakOk ? '气密良好 · 待干燥' : '气密待查 · CO₂(HCl) 待洗';
+  el('leakLamp').textContent = fx.leakOk ? '已过' : '待查';
+  el('leakBox').setAttribute('fill', fx.leakOk ? '#1d5a4a' : '#2a1e26');
+  el('leakBox').setAttribute('stroke', fx.leakOk ? '#7ee0a8' : '#ff8fb1');
+  el('leakLamp').setAttribute('fill', fx.leakOk ? '#bff5d6' : '#ffb6cb');
+  el('reportLine').textContent = state.report;
+  el('leakOkTxt').textContent = state.sub === 1 ? '松手：导管内成水柱' : '导管浸水＋微热';
+  el('leakBadTxt').textContent = state.sub === 1 ? '不冷却直接判合格' : '先加热，再浸水';
+  sop('gP1', state.phase === 1 ? '1' : '0');
+  sop('gP2', state.phase === 2 ? '1' : '0');
+  sop('gP3', state.phase === 3 ? '1' : '0');
+  sop('gP4', state.phase === 4 ? '1' : '0');
+  el('doneHint').setAttribute('opacity', state.phase >= 5 ? '1' : '0');
+  var open = !!state.checked;
+  el('gLock').setAttribute('fill', open ? '#2f7d62' : '#8a6a44');
+  el('gLock').setAttribute('stroke', open ? '#7ee0a8' : '#e0b67e');
+  var lt = el('lockTxt');
+  lt.textContent = open ? '已开' : '封条';
+  lt.setAttribute('fill', open ? '#bff5d6' : '#e8d1b8');
+  el('stepLine').textContent = state.solved ? '已通关—从结局卡走' :
+    (state.busy ? '气流调节中—卡进绿区' :
+    (open ? '封条解开了—推右下角的门' :
+    (state.phase === 2 && state.sub === 1 ? '方向对了——再选洗液' : '按 ①→④ 装好出厂管路')));
+  updateHud(); renderTray();
+}
+function renderTray(){
+  var bag = $('#bag');
+  var chips = state.found.map(function(f){ return '<span class="chip on">' + (f.id.charAt(0)==='x' ? '✦ ' : '✓ ') + f.title + '</span>'; });
+  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">先查气密</span>');
+}
+function flashWhite(){
+  var fl = $('#flash');
+  fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+}
+function shakeScene(){
+  var st = $('#stage');
+  st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper">' + "气体制备与净化管路通法：①气密性检查必须在装药品前做。微热法：先把导管末端浸入水中，再用手紧握（或微热）容器，导管口有气泡冒出；松手冷却后导管内形成一段水柱 ⇒ 气密良好。顺序反了（先加热再浸水）就看不到气泡，容易误判。②洗气除杂用洗气瓶，气体必须「长进短出」，让气体从长管压进洗液、充分接触后再从短管出去；短进长出气体直接从液面上方溜走，等于没洗，还可能把洗液压出。除 CO₂ 里混的 HCl 用饱和 NaHCO₃ 溶液：它能吸收 HCl 又几乎不吸收 CO₂（同离子效应）；不能用 NaOH 溶液或 Na₂CO₃ 溶液，它们会把 CO₂ 一起吃掉。③干燥剂按酸碱性选：干燥 CO₂、SO₂、Cl₂ 等酸性气体用浓硫酸，不能用碱石灰（NaOH＋CaO 会吸收酸性气体，把 CO₂ 直接吃掉）；干燥 NH₃ 等碱性气体用碱石灰，不能用浓硫酸（会反应生成铵盐）；干燥剂还需不与气体反应。④防倒吸：NH₃、HCl 等极易溶于水的尾气，吸收时导管不能直插水中，要用倒扣漏斗（漏斗边缘刚接触水面，既充分吸收又能防倒吸）或安全瓶；一旦停止加热或气压骤降，直插水会瞬间把水吸回热试管导致炸裂。结束时也要先把导管移出水面再停止加热。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+
+
+function tapLeak(ok){
+  state.ops++;
+  if (state.solved || state.busy || state.phase !== 1) return;
+  if (state.sub === 0){
+    if (ok){
+      state.fx.leakHeat = true; state.sub = 1;
+      state.report = '导管口冒气泡——松手冷却，再看水柱';
+      beep('unlock'); flashWhite();
+      showToast('冒气泡了！松手看水柱是否回升', 2400);
+      renderAll(); return;
+    }
+    beep('wrong'); shakeScene();
+    showToast('顺序反了：先把导管浸水，再微热才看得出气泡', 2400);
+    renderAll(); return;
+  }
+  if (ok){
+    state.fx.leakOk = true;
+    state.report = '松手形成一段水柱 ⇒ 气密良好';
+    state.phase = 2; state.sub = 0;
+    grant('d1'); beep('unlock'); flashWhite();
+    showToast('气密合格——接下来装洗气瓶', 2400);
+    renderAll(); return;
+  }
+  beep('wrong'); shakeScene();
+  showToast('不等冷却就判合格？水柱还没升上来呢', 2400);
+  renderAll();
+}
+function tapDir(long){
+  state.ops++;
+  if (state.solved || state.busy || state.phase !== 2 || state.sub !== 0) return;
+  if (long){
+    state.fx.dirLong = true; state.sub = 1;
+    state.report = '长进短出：气体从长管压进洗液';
+    beep('unlock'); flashWhite();
+    showToast('长进短出，气泡从洗液里冒出来——再选洗液', 2400);
+    renderAll(); return;
+  }
+  state.fx.shortOut = true;
+  state.report = '短进长出：气体从液面上溜走，洗不到！';
+  grant('x1'); beep('wrong'); shakeScene();
+  showToast('短进长出气体不过洗液，还可能把洗液压出——改长进短出', 2700);
+  renderAll();
+}
+function tapLiq(bicarb){
+  state.ops++;
+  if (state.solved || state.busy || state.phase !== 2 || state.sub !== 1) return;
+  if (bicarb){
+    state.fx.liqOk = true;
+    state.report = '饱和 NaHCO₃ 除掉 HCl，又留住 CO₂';
+    state.phase = 3; state.sub = 0;
+    grant('d2'); beep('unlock'); flashWhite();
+    showToast('HCl 洗净——给 CO₂ 选干燥剂', 2400);
+    renderAll(); return;
+  }
+  beep('wrong'); shakeScene();
+  showToast('NaOH 会把 CO₂ 一起吸收，不能用来洗 CO₂', 2500);
+  renderAll();
+}
+function tapDry(acid){
+  state.ops++;
+  if (state.solved || state.busy || state.phase !== 3) return;
+  if (acid){
+    state.fx.dryOk = true;
+    state.report = '浓 H₂SO₄ 吸水，不与 CO₂ 反应';
+    state.phase = 4; state.sub = 0;
+    grant('d3'); beep('unlock'); flashWhite();
+    showToast('CO₂ 干燥合格——最后一关：尾气防倒吸', 2400);
+    renderAll(); return;
+  }
+  state.report = '碱石灰会吸收 CO₂，气体被吃掉！';
+  grant('x2'); beep('wrong'); shakeScene();
+  showToast('碱石灰是碱性干燥剂，会吸收 CO₂——改用浓硫酸', 2700);
+  renderAll();
+}
+function tapTail(funnel){
+  state.ops++;
+  if (state.solved || state.busy || state.phase !== 4) return;
+  if (funnel){
+    state.fx.tailOk = true; state.fx.backSuck = false;
+    state.report = '倒扣漏斗：充分吸收，又不倒吸';
+    grant('d4');
+    startFlow();
+    return;
+  }
+  state.fx.backSuck = true;
+  state.report = '导管直插水：NH₃ 极易溶，水倒吸！';
+  beep('wrong'); shakeScene();
+  showToast('极易溶于水的尾气直插水会倒吸，改用倒扣漏斗或安全瓶', 2700);
+  renderAll();
+}
+function startFlow(){
+  state.busy = true;
+  renderAll();
+  MINI_CFG.mode = 'timing';
+  MINI_CFG.title = '气流调稳！';
+  MINI_CFG.sub = '卡进绿区——气泡均匀才不倒吸';
+  MINI_CFG.btn = '稳！';
+  MINI_CFG.lo = 40; MINI_CFG.hi = 64; MINI_CFG.speed = 1.05;
+  miniStart(function(){
+    state.busy = false;
+    state.checked = true;
+    state.phase = 5;
+    beep('unlock'); flashWhite();
+    showToast('气流稳了——质检封条弹开', 2200);
+    renderAll();
+  });
+}
+function tapDoor(){
+  state.ops++;
+  if (state.solved) return;
+  if (!state.checked){
+    beep('wrong'); shakeScene();
+    showToast('质检封条还贴着：四步全过再推门', 2200);
+    return;
+  }
+  showToast('门开了——从结局卡走', 1700);
+  beep('tap');
+  startOpen();
+}
+function startOpen(){
+  if (state.solving || state.solved) return;
+  state.solving = true;
+  state.tEnd = Date.now();
+  grant('d5');
+  state.solved = true;
+  state.solving = false;
+  renderAll();
+  flashWhite();
+  setTimeout(showEnd, 700);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+
+
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 5 ? '管路主手' : (normal >= 3 ? '装管帮工' : '看气泡的');
+  if (secrets >= 2) grade += ' · 双坑全避开';
+  else if (secrets === 1) grade += ' · 差点意思';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var p = {};
+  try{ p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {}; }catch(e){}
+  p.started = true;
+  p.cleared = p.cleared || {};
+  p.cleared['08-04'] = {t: st.secs, f: state.found.length, secrets: st.secrets, grade: st.grade, at: Date.now()};
+  try{ localStorage.setItem('chem_escape_v1', JSON.stringify(p)); }catch(e){}
+  awardAch();
+  var total = DISCOVERY_ORDER.length;
+  var findHtml = state.found.map(function(f){
+    var secret = f.id.charAt(0) === 'x';
+    return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  var cardCss = 'background:rgba(255,255,255,.04);border:1px solid #397c6d;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.7;color:#e6faf4;text-align:left';
+  $('#endCard').innerHTML =
+    '<div class="tagline">08 车间 · 第 4 门</div>' +
+    '<div class="endtitle">气密稳、洗得净！</div>' +
+    '<div style="' + cardCss + '"><b>🧪 一句话记住</b><p style="margin:4px 0 0">管路四关口：装药前先<b style="color:#7fe6cc">微热查气密</b>（气泡＋水柱）；洗气<b style="color:#7fe6cc">长进短出</b>、除 CO₂ 中 HCl 用饱和 NaHCO₃；干燥 CO₂ 用<b style="color:#ffe0a3">浓硫酸</b>（碱石灰会吃掉 CO₂）；极易溶尾气<b style="color:#ffb6cb">倒扣漏斗</b>防倒吸。</p></div>' +
+    '<p class="story">出厂管路贴上「气密合格」的标签，气流在玻璃管里稳稳地跑。老张从架子上取下一只带活塞的梨形漏斗：<br>「气体管住了，接下来换液体——两层的液体怎么分开、上层走哪条路，下一门见。」</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + state.found.length + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
+    '<p class="fineprint">下一关：质检中心 · 萃取分液台 →</p>' +
+    '<p class="fineprint">游戏效果经过夸张，请勿模仿；气体实验与尾气吸收请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#1b4a40'); bg.addColorStop(1, '#091a18');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('气密稳、洗得净、不倒吸', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('质检中心 Q4 · 气密与洗气', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('08 质检中心 · 第 4 门 → 下一门：萃取分液台', 60, 950);
+  var line = st.secrets >= 2 ? '“短进长出和碱石灰两个坑你都绕开了，这条管路我签字。”'
+    : (st.normal >= 5 ? '“气密、洗气、干燥、尾气全对，气流稳得很。”'
+    : (st.normal >= 4 ? '“门开了——管路方向和安全瓶，下回再稳一点。”'
+    : '“装是装上了，可气往哪走、水往哪倒，还得再捋一遍。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_08-04.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+
+
+var timerId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved) $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+  }, 300);
+}
+function restart(){
+  state.phase = 1; state.sub = 0;
+  state.fx = {}; state.report = '先把导管浸水，再微热看气泡';
+  state.busy = false; state.checked = false;
+  state.solving = false; state.solved = false;
+  state.ops = 0; state.found = [];
+  $('#endWrap').classList.remove('open');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+  closeAllWraps();
+  renderAll();
+  state.t0 = Date.now(); state.started = true; startTimer();
+  showToast('重来一次：查气密 → 洗气 → 干燥 → 防倒吸', 2000);
+}
+$('#scene').addEventListener('click', function(e){
+  var el2 = e.target.closest('[data-act]');
+  if (!el2) return;
+  var a = el2.dataset.act;
+  if (a === 'rule') openRuleSheet();
+  else if (a === 'door') tapDoor();
+  else if (a === 'leakOk') tapLeak(true);
+  else if (a === 'leakBad') tapLeak(false);
+  else if (a === 'dirLong') tapDir(true);
+  else if (a === 'dirShort') tapDir(false);
+  else if (a === 'liqBicarb') tapLiq(true);
+  else if (a === 'liqNaoh') tapLiq(false);
+  else if (a === 'dryAcid') tapDry(true);
+  else if (a === 'drySoda') tapDry(false);
+  else if (a === 'tailFunnel') tapTail(true);
+  else if (a === 'tailDirect') tapTail(false);
+});
+$('#btnReset').addEventListener('click', function(){ beep('tap'); restart(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+document.addEventListener('click', function(e){ if (e.target.closest('[data-close]')) closeAllWraps(); });
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now(); state.started = true; startTimer(); beep('tap');
+});
+$$('#scene [data-act]').forEach(function(el2){ el2.setAttribute('tabindex','0'); el2.setAttribute('role','button'); });
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el2 = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el2){ e.preventDefault(); el2.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+  }
+});
+renderAll();
+window.__gameState = state;
+
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "微热法查气密：气泡＋水柱", "d2": "长进短出＋饱和 NaHCO₃ 洗 HCl", "d3": "浓硫酸干燥 CO₂", "d4": "倒扣漏斗防倒吸", "d5": "推门", "x1": "短进长出，气体不过洗液", "x2": "碱石灰把 CO₂ 吃掉了"};
+var MINI_CFG = {"mode": "timing", "title": "气流调稳！", "sub": "卡进绿区——气泡均匀才不倒吸", "btn": "稳！", "steps": 3, "lo": 40, "hi": 64, "speed": 1.05, "clean": 18, "swift": 90, "code": "08-04"};
+var ACH4 = {"swift": {"name": "装管快手", "desc": "90 秒内开门"}, "clean": {"name": "管路不返工", "desc": "18 步以内开门"}, "full": {"name": "火眼金睛", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if ((rec.f !== undefined ? rec.f : rec.found) >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = ((rec.f !== undefined ? rec.f : rec.found) >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+})();
+</script>
+</body>
+</html>
