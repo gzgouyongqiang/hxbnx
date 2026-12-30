@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<title>废水站 · 废水站总控 ｜ 废弃化工厂密室</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:#05100d;color:#e8f3ee;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+  display:flex;justify-content:center;overflow:hidden;
+  touch-action:manipulation;
+}
+#game{
+  position:relative;width:100%;max-width:460px;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#0f2620 0%,#0a1a16 100%);
+  overflow:hidden;
+}
+/* ---------- HUD ---------- */
+#hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 6px;gap:10px;flex:none}
+.hleft{display:flex;align-items:center;gap:9px;min-width:0}
+.lampdot{width:9px;height:9px;border-radius:50%;background:#ffd27a;box-shadow:0 0 10px 2px rgba(255,210,122,.65);animation:dotflick 4.2s infinite;flex:none}
+@keyframes dotflick{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.25}50%{opacity:1}68%{opacity:.9}70%{opacity:.4}72%{opacity:1}}
+.h1{font-size:14.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h2{font-size:13px;color:#bcd8cd;margin-top:2px}
+.hright{text-align:right;flex:none}
+#timer{font-size:19px;font-weight:700;color:#ffe0a3;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.pill{display:inline-block;margin-top:2px;font-size:13px;color:#a9d8c9;background:#14332b;border:1px solid #2c5548;border-radius:999px;padding:2px 9px}
+/* ---------- stage / scene ---------- */
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
+#scene{width:100%;height:100%;display:block;touch-action:manipulation}
+.hot{cursor:pointer}
+.hot:active{opacity:.9}
+.hit{pointer-events:all}
+.ping{fill:none;stroke:#f2b34a;stroke-width:1.6;stroke-dasharray:4 6;opacity:0;transform-box:fill-box;transform-origin:center;pointer-events:none;animation:ping 2.8s ease-out infinite}
+.ping.off{display:none}
+@keyframes ping{0%{opacity:0;transform:scale(.8)}25%{opacity:.7}70%{opacity:.25;transform:scale(1.06)}100%{opacity:0;transform:scale(1.12)}}
+/* 液体渐变 */
+.liq{transition:fill .45s ease,fill-opacity .45s ease}
+/* 瓶子选中 */
+.bottleSel .bottleRing{stroke:#f2b34a;stroke-width:3}
+.bottleSel .bottleLbl{fill:#ffe0a3}
+/* 电导灯 */
+.glow{transition:opacity .4s ease}
+.lampBulb{transition:fill .4s ease,stroke .4s ease}
+.lampTxt{transition:fill .4s ease}
+/* 电流表指针 */
+#needle{transition:transform .5s cubic-bezier(.2,.8,.3,1);transform-box:fill-box;transform-origin:center}
+/* 电磁铁 */
+#armature{transition:transform .45s ease}
+#scene.magnetOn #armature{transform:translateY(15px)}
+.magGlow{transition:opacity .4s ease}
+#scene.magnetOn .magGlow{opacity:.85}
+/* 开门 */
+#doorPanel{transition:transform .9s cubic-bezier(.2,.8,.3,1)}
+#scene.solved #doorPanel{transform:translateX(-400px)}
+#doorLight{opacity:0;transition:opacity .5s .3s}
+#scene.solved #doorLight{opacity:1}
+#scene.solved #pingLatch{display:none}
+#flash{position:absolute;inset:0;background:#fff6da;opacity:0;pointer-events:none;z-index:12}
+#flash.on{animation:flash 1.6s ease-out forwards}
+@keyframes flash{0%{opacity:0}16%{opacity:.85}100%{opacity:0}}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-8px);background:rgba(8,22,18,.94);border:1px solid #3c6c5e;color:#ffe2a8;padding:8px 14px;border-radius:999px;font-size:14.5px;opacity:0;transition:opacity .25s,transform .25s;z-index:16;max-width:90%;text-align:center;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+/* ---------- footer / tray ---------- */
+#bar{flex:none;padding:6px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;background:linear-gradient(180deg,rgba(10,26,22,0),#0a1a16 32%)}
+.bag{display:flex;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.baglabel{font-size:13.5px;color:#b0d0c4;flex:none}
+.chip{background:#1b3d34;border:1px solid #2f5a4e;border-radius:999px;padding:5px 11px;font-size:14px;color:#d7eee5;white-space:nowrap}
+.chip.on{border-color:#f2b34a;color:#ffe0a3}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+/* ---------- buttons ---------- */
+.btn{
+  border:1px solid #2f5a4e;background:#16342c;color:#dff2ea;
+  border-radius:14px;padding:12px 16px;font-size:15px;font-weight:600;
+  font-family:inherit;cursor:pointer;line-height:1.2;
+  transition:transform .08s,background .15s,border-color .15s,opacity .15s;
+  touch-action:manipulation;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#f6bf5c,#e09a2f);color:#3a2806;border-color:#f6c877;box-shadow:0 4px 0 #9d6a1c}
+.btn.primary:active{box-shadow:0 2px 0 #9d6a1c;transform:translateY(2px)}
+.btn:disabled{opacity:.36;filter:saturate(.4)}
+.btn.wide{width:100%}
+.btn.big{width:100%;padding:14px 16px;font-size:16.5px;border-radius:16px}
+/* ---------- overlays ---------- */
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(3,10,8,.64);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.overlay.center{justify-content:center;align-items:center;padding:22px 18px;overflow-y:auto}
+.sheet{
+  background:linear-gradient(180deg,#17382f,#0f2620);
+  border:1px solid #2f5a4e;border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(26px);transition:transform .28s cubic-bezier(.2,.9,.3,1);
+  max-height:86%;overflow-y:auto;
+}
+.overlay.open .sheet{transform:none}
+.sheetTitle{font-size:18px;font-weight:700;color:#f4f9f7;margin:0 0 8px}
+.sheetTitle .cnt{font-size:14px;color:#ffd27a;font-weight:600;margin-left:4px}
+.shentxt{font-size:15px;line-height:1.75;color:#cfe4dc;margin:0 0 12px}
+.sheetnote{font-size:14px;line-height:1.7;color:#bcd8cd;margin:0 0 14px}
+.paper{background:#e6dcc0;color:#332e20;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.8;margin-bottom:12px}
+.paper b{color:#2f2a1a}
+/* ---------- cards ---------- */
+#sheetWrap{z-index:20}
+#albumWrap{z-index:30}
+#endWrap{z-index:40}
+#introWrap{z-index:50}
+.card{
+  width:100%;max-width:400px;max-height:88%;overflow-y:auto;
+  background:linear-gradient(180deg,#18392f,#0f271f);
+  border:1px solid #2f5a4e;border-radius:22px;padding:22px 20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  transform:translateY(14px) scale(.98);transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.overlay.open .card{transform:none}
+.tagline{font-size:13px;letter-spacing:2.5px;color:#ffd27a;margin-bottom:8px;font-weight:600}
+.ctitle{font-size:24px;font-weight:800;margin:0 0 12px;color:#f6fbf9;letter-spacing:1px}
+.endtitle{font-size:26px;font-weight:800;margin:0 0 8px;color:#ffe0a3;letter-spacing:1px}
+.story{font-size:14.5px;line-height:1.8;color:#cfe4dc;margin:0 0 10px}
+.tip{font-size:14px;line-height:1.65;color:#ffe0a3;background:rgba(242,179,74,.1);border:1px solid rgba(242,179,74,.3);border-radius:12px;padding:10px 12px;margin:12px 0 16px}
+.fineprint{font-size:13px;line-height:1.6;color:#a2c4b8;margin:12px 0 0;text-align:center}
+.stats{display:flex;gap:8px;margin:12px 0 10px}
+.stat{flex:1;background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:18px;color:#ffe0a3;letter-spacing:.5px}
+.stat span{font-size:13px;color:#bcd8cd}
+.grade{font-size:14.5px;color:#ffe0a3;margin:4px 0 12px;font-weight:700}
+.endlist{margin-bottom:4px}
+.find{background:rgba(255,255,255,.04);border:1px solid #2c5548;border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.find.locked{opacity:.6;border-style:dashed}
+.ftitle{font-size:14px;font-weight:700;color:#ffe0a3;margin-bottom:3px}
+.ftext{font-size:14px;line-height:1.65;color:#cfe4dc}
+.feq{font-size:14px;color:#9fd8c5;margin-top:4px;line-height:1.5}
+#cardWrap{z-index:55}
+.cardimg{width:100%;display:block;border-radius:14px;border:1px solid #2f5a4e;margin:4px 0 12px}
+/* ---------- 电脑端（≥760px）：左场景 + 右操作台 ---------- */
+@media (min-width:760px){
+  body{align-items:center;background:#04100c}
+  #game{
+    width:min(1060px, 100vw - 64px);max-width:none;
+    height:min(880px, 100dvh - 56px);
+    display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"hud side" "stage side";
+    border:1px solid #24483e;border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.6);
+  }
+  #hud{grid-area:hud;padding:16px 22px 10px;border-bottom:1px solid #17332c}
+  .h1{font-size:16px}
+  .h2{font-size:14px}
+  #stage{grid-area:stage;padding:0 8px 6px}
+  #bar{grid-area:side;border-left:1px solid #1c3a32;background:linear-gradient(180deg,#0f2a23,#0a1a16);padding:18px 16px 20px;gap:14px;justify-content:flex-start}
+  #bar::before{content:"操作台";font-size:13px;letter-spacing:3px;color:#b0d0c4;padding:0 2px}
+  #bar .actions{flex-direction:column}
+  #bag{min-height:120px;align-content:flex-start}
+  .overlay:not(.center){justify-content:center;align-items:center;padding:24px}
+  .overlay .sheet{max-width:620px;width:100%;border:1px solid #2f5a4e;border-radius:22px}
+  .card{max-width:470px}
+}
+@media (hover:hover) and (pointer:fine){
+  .hot:hover{filter:brightness(1.18)}
+  .btn:hover{border-color:#3f7a69;background:#1c4136}
+  .btn.primary:hover{filter:brightness(1.05)}
+  .chip:hover{border-color:#3f7a69}
+}
+:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+
+/* ---------- 娱乐化模块 v1（成就 / 折叠 / 小游戏） ---------- */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.badge{border:1px dashed #2c5548;border-radius:12px;padding:7px 10px;opacity:.5;flex:1 1 44%}
+.badge b{display:block;font-size:14px;color:#bcd8cd}
+.badge span{font-size:13px;color:#9abdb0;line-height:1.4;display:block;margin-top:2px}
+.badge.on{border:1px solid rgba(242,179,74,.5);opacity:1;background:rgba(242,179,74,.08)}
+.badge.on b{color:#ffd27a}
+.badge .new{font-size:12.5px;color:#3a2806;background:#ffd27a;border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:700}
+.badge.locked b{color:#9abdb0}
+.more{margin:6px 0 0}
+.more summary{font-size:13.5px;color:#b0d0c4;cursor:pointer;padding:4px 0}
+.more[open] summary{color:#9fd8c5}
+.more .paper{margin:6px 0 0}
+#miniWrap{position:absolute;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:20px;
+  background:rgba(3,10,8,.78)}
+#miniWrap.open{display:flex}
+.miniBox{width:100%;max-width:360px;background:linear-gradient(180deg,#1a3d33,#0f2620);
+  border:1px solid #3c6c5e;border-radius:20px;padding:20px 18px;box-shadow:0 22px 60px rgba(0,0,0,.6);
+  text-align:center;animation:miniIn .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes miniIn{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.miniTitle{font-size:17px;font-weight:800;color:#ffe0a3;margin-bottom:6px}
+.miniSub{font-size:14px;color:#bcd8cd;margin-bottom:16px;line-height:1.5}
+.miniTrack{position:relative;height:38px;border-radius:12px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin-bottom:16px}
+.miniZone{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(126,214,156,.42),rgba(72,170,116,.28));
+  border-left:2px solid #8ee6a8;border-right:2px solid #8ee6a8}
+.miniCursor{position:absolute;top:-2px;bottom:-2px;width:5px;border-radius:3px;background:#ffd27a;
+  box-shadow:0 0 12px 2px rgba(255,210,122,.85);transform:translateX(-50%)}
+#miniBtn{width:100%;padding:15px;font-size:17px}
+#miniWrap.shake{animation:shake .18s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.miniProgress{height:14px;border-radius:999px;background:#0b1e19;border:1px solid #2c5548;overflow:hidden;margin:4px 0 16px}
+.miniProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e09a2f,#ffd27a);transition:width .1s}
+.miniCount{font-size:14px;color:#ffd27a;margin-bottom:12px;font-weight:700}
+
+
+
+/* ---------- 09 废水站 · 深靛蓝 + 净水青 + 警示琥珀 + 废液紫 ---------- */
+body{background:#060c18}
+#game{background:linear-gradient(180deg,#12203a 0%,#060c18 100%)}
+.pill{color:#d6ecfa;background:#153052;border-color:#35547a}
+.chip{background:#173456;border-color:#35547a;color:#e6f2fc}
+.btn{background:#153956;border-color:#35547a}
+#bar{background:linear-gradient(180deg,rgba(6,12,24,0),#060c18 32%)}
+.card{background:linear-gradient(180deg,#173052,#0b182b);border-color:#35547a}
+.sheet{background:linear-gradient(180deg,#16304f,#0a1628);border-color:#35547a}
+.paper{background:#f0eee2;color:#26352f}
+.paper b{color:#1b2823}
+.stat,.find{background:rgba(255,255,255,.04);border-color:#35547a}
+@media (min-width:760px){
+  body{background:#040914}
+  #game{border-color:#2b4869}
+  #hud{border-bottom-color:#1b3150}
+  #bar{border-left-color:#1e3a5c;background:linear-gradient(180deg,#122744,#060c18)}
+  .overlay .sheet{border-color:#35547a}
+}
+.more summary{font-size:13.5px;color:#8fb4d0}
+.more[open] summary{color:#7ad7f0}
+.more .feq{margin-top:4px}
+#stepHint{font-size:14px;line-height:1.6;color:#ffb46b;background:rgba(255,180,107,.09);border:1px solid rgba(255,180,107,.28);border-radius:12px;padding:9px 11px}
+.badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
+@media (min-width:760px){#stepHint{margin-top:6px}}
+
+</style>
+</head>
+<body>
+<div id="game">
+  <header id="hud">
+    <div class="hleft">
+      <span class="lampdot"></span>
+      <div>
+        <div class="h1">废弃化工厂 · 废水站 W10</div>
+        <div class="h2" id="hudSub">十门串成一条线，四路贯通才开工</div>
+      </div>
+    </div>
+    <div class="hright">
+      <div id="timer">00:00</div>
+      <div class="pill" id="pillFound">现象 0/6</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="废水站终门：左侧四条待校核的工艺回路铭牌（预处理浸出、净化除杂、结晶循环、三废总账），右侧废水站总控核心球与贯通进度，下方三张随回路切换的判据卡，右下带封条的出口门">
+      <defs>
+        <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#132347"/>
+          <stop offset="1" stop-color="#060c18"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="400" height="560" fill="url(#wallG)"/>
+      <rect x="0" y="0" width="400" height="12" fill="#040914"/>
+      <line x1="0" y1="462" x2="400" y2="462" stroke="#35547a" stroke-width="2"/>
+      <rect x="0" y="462" width="400" height="98" fill="#050b16"/>
+      <text x="200" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#e6f2fc" letter-spacing="1">废水站 · 废水站总控</text>
+      <!-- 工单夹板 -->
+      <g class="hot" data-act="rule">
+        <rect class="hit" x="10" y="40" width="380" height="56" fill="#ffffff" fill-opacity="0"/>
+        <rect x="10" y="40" width="380" height="56" rx="6" fill="#f0eee2" stroke="#5a7ba0" stroke-width="1.5"/>
+        <rect x="182" y="35" width="44" height="12" rx="3" fill="#496b8f"/>
+        <circle cx="26" cy="55" r="3" fill="#496b8f"/>
+        <text id="ordTag" x="36" y="60" font-size="14" font-weight="700" fill="#2b4d6e">回路 ① · 预处理浸出</text>
+        <text id="ordGoal" x="22" y="84" font-size="14" font-weight="700" fill="#26352f">怎么提 Zn 浸出率又不添新杂？</text>
+      </g>
+      <!-- 四条工艺回路框 -->
+      <rect x="16" y="104" width="212" height="244" rx="8" fill="#0d1a2e" stroke="#35547a" stroke-width="1.8"/>
+      <text x="122" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#8fb4d0">四路工艺校核</text>
+      <g id="r0"><rect id="r0b" x="26" y="132" width="192" height="46" rx="7" fill="#0d1a2e" stroke="#35547a" stroke-width="1.8"/><circle id="r0l" cx="42" cy="155" r="6" fill="#2c4a6b"/><text x="56" y="151" font-size="14" font-weight="700" fill="#e6f2fc">① 预处理·浸出</text><text id="r0t" x="56" y="170" font-size="14" font-weight="700" fill="#6c8dab">? 待核 · 01–02</text></g>
+      <g id="r1"><rect id="r1b" x="26" y="186" width="192" height="46" rx="7" fill="#0d1a2e" stroke="#35547a" stroke-width="1.8"/><circle id="r1l" cx="42" cy="209" r="6" fill="#2c4a6b"/><text x="56" y="205" font-size="14" font-weight="700" fill="#e6f2fc">② 净化·除杂</text><text id="r1t" x="56" y="224" font-size="14" font-weight="700" fill="#6c8dab">? 待核 · 03–04</text></g>
+      <g id="r2"><rect id="r2b" x="26" y="240" width="192" height="46" rx="7" fill="#0d1a2e" stroke="#35547a" stroke-width="1.8"/><circle id="r2l" cx="42" cy="263" r="6" fill="#2c4a6b"/><text x="56" y="259" font-size="14" font-weight="700" fill="#e6f2fc">③ 结晶·循环</text><text id="r2t" x="56" y="278" font-size="14" font-weight="700" fill="#6c8dab">? 待核 · 05–06</text></g>
+      <g id="r3"><rect id="r3b" x="26" y="294" width="192" height="46" rx="7" fill="#0d1a2e" stroke="#35547a" stroke-width="1.8"/><circle id="r3l" cx="42" cy="317" r="6" fill="#2c4a6b"/><text x="56" y="313" font-size="14" font-weight="700" fill="#e6f2fc">④ 三废·总账</text><text id="r3t" x="56" y="332" font-size="14" font-weight="700" fill="#6c8dab">? 待核 · 07–09</text></g>
+      <!-- 废水站总控核心 -->
+      <rect x="238" y="104" width="146" height="244" rx="8" fill="#0d1a2e" stroke="#35547a" stroke-width="1.8"/>
+      <text x="311" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#8fb4d0">总控核心</text>
+      <line x1="228" y1="155" x2="262" y2="155" stroke="#35547a" stroke-width="2"/>
+      <line x1="228" y1="209" x2="262" y2="209" stroke="#35547a" stroke-width="2"/>
+      <line x1="228" y1="263" x2="262" y2="263" stroke="#35547a" stroke-width="2"/>
+      <line x1="228" y1="317" x2="262" y2="317" stroke="#35547a" stroke-width="2"/>
+      <circle id="coreGlow" cx="312" cy="218" r="48" fill="#7ad7f0" opacity="0"/>
+      <circle id="coreRing" cx="312" cy="218" r="48" fill="#0d1a2e" stroke="#2c6b82" stroke-width="3"/>
+      <circle cx="312" cy="218" r="36" fill="none" stroke="#1a344f" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <text id="coreNum" x="312" y="228" text-anchor="middle" font-size="26" font-weight="700" fill="#ffb46b">0/4</text>
+      <text id="coreTxt" x="311" y="290" text-anchor="middle" font-size="14" font-weight="700" fill="#8fb4d0">回路全灭</text>
+      <text id="coreSub" x="311" y="314" text-anchor="middle" font-size="14" font-weight="700" fill="#8fb4d0">四路齐 → 启动</text>
+      <text id="coreNote" x="311" y="336" text-anchor="middle" font-size="14" font-weight="700" fill="#6c8dab">让锌到成品</text>
+      <!-- 判据卡行 -->
+      <g class="hot" data-act="card0"><rect id="cR0" x="20" y="356" width="116" height="40" rx="8" fill="#124b5c" stroke="#7ad7f0" stroke-width="2"/><text id="cT0" x="78" y="373" text-anchor="middle" font-size="14" font-weight="700" fill="#e6f2fc">细磨控酸</text><text id="cS0" x="78" y="389" text-anchor="middle" font-size="14" font-weight="700" fill="#bff5d6">增接触不引杂</text><rect class="hit" x="18" y="354" width="120" height="44" fill="#ffffff" fill-opacity="0"/></g>
+      <g class="hot" data-act="card1"><rect id="cR1" x="142" y="356" width="116" height="40" rx="8" fill="#0d1a2e" stroke="#35547a" stroke-width="1.2"/><text id="cT1" x="200" y="373" text-anchor="middle" font-size="14" font-weight="700" fill="#6c8dab">猛加浓酸</text><text id="cS1" x="200" y="389" text-anchor="middle" font-size="14" font-weight="700" fill="#6c8dab">杂质全溶进来</text><rect class="hit" x="140" y="354" width="120" height="44" fill="#ffffff" fill-opacity="0"/></g>
+      <g class="hot" data-act="card2"><rect id="cR2" x="264" y="356" width="116" height="40" rx="8" fill="#0d1a2e" stroke="#35547a" stroke-width="1.2"/><text id="cT2" x="322" y="373" text-anchor="middle" font-size="14" font-weight="700" fill="#6c8dab">只升温</text><text id="cS2" x="322" y="389" text-anchor="middle" font-size="14" font-weight="700" fill="#6c8dab">温度越高越好</text><rect class="hit" x="262" y="354" width="120" height="44" fill="#ffffff" fill-opacity="0"/></g>
+      <!-- 读数条 -->
+      <rect x="20" y="440" width="360" height="20" rx="6" fill="#0d1a2e" stroke="#35547a" stroke-width="1.2"/>
+      <text id="coreSumTxt" x="200" y="455" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb46b">工艺回路：0/4 已贯通</text>
+      <!-- 步骤提示 -->
+      <text id="stepLine" x="150" y="498" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb46b">点「细磨控酸」，校亮第一条回路</text>
+      <text x="150" y="526" text-anchor="middle" font-size="14" fill="#6c8dab">先氧化后沉铁｜晶膜冷却｜定期开路｜按 Zn 配平</text>
+      <!-- 出口门 + 废水站封条 -->
+      <g id="gExit" class="hot" data-act="door">
+        <rect x="312" y="468" width="70" height="88" rx="4" fill="#0d1a2e" stroke="#5a8fb0" stroke-width="2.5"/>
+        <rect x="321" y="474" width="52" height="13" rx="3" fill="#06101e" stroke="#294866" stroke-width="1.2"/>
+        <text id="lockTxt" x="347" y="500" text-anchor="middle" font-size="14" font-weight="700" fill="#e8d1b8">封条</text>
+        <path d="M340 517 v-4 a7 7 0 0 1 14 0 v4" fill="none" stroke="#ffb46b" stroke-width="2.4"/>
+        <rect id="gLock" x="333" y="517" width="28" height="16" rx="4" fill="#8a6a44" stroke="#ffb46b" stroke-width="1.8"/>
+        <circle id="gKeyhole" cx="347" cy="525" r="2.4" fill="#d6f7ff"/>
+        <text x="347" y="547" text-anchor="middle" font-size="14" font-weight="700" fill="#e8d1b8">出口</text>
+        <rect class="hit" x="302" y="464" width="92" height="94" fill="#ffffff" fill-opacity="0"/>
+      </g>
+    </svg>
+    <div id="flash"></div>
+    <div id="toast"></div>
+  </main>
+
+  <footer id="bar">
+    <div id="stepHint">四条工艺回路逐路校核，判据选对灯才亮</div>
+    <div id="bag" class="bag"></div>
+    <div class="actions">
+      <button id="btnReset" class="btn">↻ 重来</button>
+      <button id="btnAlbum" class="btn">📒 现象 0/6</button>
+    </div>
+  </footer>
+
+  <div id="sheetWrap" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="albumWrap" class="overlay"><div class="sheet" id="album"></div></div>
+
+  <div id="introWrap" class="overlay center open">
+    <div class="card" id="intro">
+      <div class="tagline">09 车间 · 第 10 门 · 终门</div>
+      <div class="ctitle">废水站 · 废水站总控</div>
+      <p class="story">废水站最里侧，四条工艺管线一齐汇进总控台：预处理浸出、净化除杂、结晶循环、三废总账，四盏指示灯全灭，读数「0/4」。台面上压着老张最后一张出厂单：<b style="color:#7ad7f0">「九道门练的全是同一件事：让锌走到成品，让杂质和三废各有去处。顺序别倒、杂质别添、母液别憋死、账别算歪——四路贯通，这条线才算能开工。」</b></p>
+      <div class="tip">💡 <b>看工单上的问题，点底部三张判据卡里对的那张</b>，每校亮一条工艺回路，总控就亮一格。四路全通后启动总控，推门毕业。选错不扣分。</div>
+      <button class="btn primary big" id="btnStart">开始探索</button>
+      <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
+    </div>
+  </div>
+
+  <div id="endWrap" class="overlay center">
+    <div class="card" id="endCard"></div>
+  </div>
+
+  <div id="cardWrap" class="overlay center">
+    <div class="card" id="cardBox">
+      <div class="endtitle" style="font-size:20px">战绩卡</div>
+      <p class="sheetnote">长按图片保存到相册；或者点下面的按钮下载。</p>
+      <img id="cardImg" class="cardimg" alt="战绩卡">
+      <a id="cardDl" class="btn primary big" style="display:block;text-align:center;text-decoration:none" href="#">⬇ 下载战绩卡</a>
+      <button class="btn wide" data-close style="margin-top:10px">收起</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var DISCOVERY_ORDER = ['d1','d2','d3','d4','d5','x1','x2'];
+var FIND = {
+  d1:{title:'预处理浸出：细磨控酸提浸出率',
+    text:'浸出前先破碎磨矿，减小粒径、增大矿粒与浸出液的接触面积；再按矿样性质控酸度、温度、固液比、搅拌与浸出时间，让含锌矿物充分溶解，同时避免过量强酸把铁、镁、锰等杂质一并溶出。一味猛加浓酸或只顾升温，浸出率未必高，后面净化除杂的负担却会成倍加重。',
+    eq:['细磨增接触＋控酸度与时间 → 提浸出率、少溶杂','浸出渣要洗涤，减少夹带的可溶 Zn²⁺']},
+  d2:{title:'净化除杂：H₂O₂ 先氧化，再调 pH 沉铁保锌',
+    text:'浸出液中的 Fe²⁺ 直接沉淀需要 pH≈9，而 Zn²⁺ 在远低于此的 pH 就开始生成 Zn(OH)₂，会造成锌大量共沉损失。正确次序是先用 H₂O₂ 把 Fe²⁺ 氧化为 Fe³⁺（产物只有水，不引入新离子），煮沸除去过量 H₂O₂ 后调 pH 3.2~4.0，Fe³⁺ 以 Fe(OH)₃ 先沉淀而 Zn²⁺ 留在液中。不能用 KMnO₄、NaClO 之类氧化剂，否则带进 K⁺、Mn²⁺、Na⁺、Cl⁻ 新杂，酸性下 NaClO 还可能放出 Cl₂。',
+    eq:['2Fe²⁺ + H₂O₂ + 2H⁺ = 2Fe³⁺ + 2H₂O','先氧化 → 煮沸 → 调 pH 3.2~4.0 → 过滤']},
+  d3:{title:'结晶与循环：晶膜停浓缩，母液回用＋定期开路',
+    text:'ZnSO₄ 溶解度随温度变化较大，净化液先蒸发浓缩至液面刚出现晶膜即停，再冷却结晶，可析出 ZnSO₄·7H₂O；晶体用少量冰水洗涤、低温干燥，避免溶损与失去结晶水。结晶母液仍含未析出的 Zn²⁺ 与残酸，返回浸出段能提高总产率；但 Mg²⁺、Mn²⁺、Cl⁻ 会随循环逐轮富集，必须定期开路放出部分母液净化或处理，不能无限闭路。',
+    eq:['浓缩至晶膜 → 冷却结晶 → 少量冰水洗 → 低温干燥','母液回浸出＋定期开路，防杂质累积']},
+  d4:{title:'三废与总账：碱吸达标＋按 Zn 守恒配平',
+    text:'煅烧产生的 SO₂/SO₃ 走两级碱液吸收或制酸，酸性废液中和到 pH 6~9 使重金属沉淀，清液回用、污泥集中处置；过量强碱使出水 pH 超标，还会让两性 Zn(OH)₂ 反溶成 [Zn(OH)₄]²⁻。整线核算以投入原料中 Zn 的总量为分母，按元素守恒逐段追渣、液、尘中的锌，总产率＝各段收率连乘＋母液回用回收按实际累加（不重复计数），三废账与锌账两边都要平。',
+    eq:['ΣZn(入) = Zn(ZnO) + Zn(浸出渣) + Zn(净化渣) + Zn(开路母液) + Zn(粉尘)','两级碱吸＋中和 pH 6~9＋三废衡算']},
+  d5:{title:'四路贯通，09 车间收官',
+    text:'四条工艺回路全亮，总控稳稳转起来，废水站封条弹开。预处理、浸出、氧化除杂、调 pH、结晶、母液循环、煅烧、尾气废液与全流程算账十道门到此闭环，整条锌线可以挂牌开工。',
+    eq:['出口 → 返回厂区地图，查看新车间开通']},
+  x1:{title:'先调 pH 沉 Fe²⁺：锌先共沉，白丢一整批',
+    text:'Fe²⁺ 生成 Fe(OH)₂ 所需的 pH 很高（约 9），而 Zn²⁺ 在 pH 7~8 附近就会大量沉淀，所以不先氧化就直接调 pH，沉下来的往往是锌铁一起共沉，既丢锌又让净化渣难处理。正确路线是先用 H₂O₂ 把 Fe²⁺ 氧化为 Fe³⁺——Fe³⁺ 在 pH 3.2~4.0 就能沉淀完全，此时 Zn²⁺ 还稳稳留在溶液里。',
+    eq:['错：Fe²⁺ 直沉需 pH≈9 → Zn²⁺ 先共沉','正：H₂O₂ 氧化为 Fe³⁺ → pH 3.2~4.0 沉铁保锌']},
+  x2:{title:'母液无限闭路不排放：杂质逐轮富集毁纯度',
+    text:'母液全部回用看似「零排放」「不丢锌」，但每循环一轮，矿石带入的 Mg²⁺、Mn²⁺、Cl⁻ 等可溶性杂质都会累积，浓度越滚越高，最终在结晶时夹带进产品或在电解/后续工序中捣乱，反而逼得整条线停车大换液。合理做法是母液回浸出收 Zn²⁺ 与残酸，同时按杂质浓度定期开路排放一部分并净化处理，用少量锌损失换长期稳定运行。',
+    eq:['错：永不开路 → Mg²⁺/Mn²⁺/Cl⁻ 富集毁纯度','正：回用回收＋按杂质积累定期开路']}
+};
+var CARDS = [
+  {tag:'回路 ① · 预处理浸出', q:'怎么提 Zn 浸出率又不添新杂？',
+   c:[['细磨控酸','增接触不引杂'],['猛加浓酸','杂质全溶进来'],['只升温','温度越高越好']], ans:0, done:'✓ 细磨控酸·浸出净'},
+  {tag:'回路 ② · 净化除杂', q:'浸出液含 Fe²⁺，怎么除铁保锌又不添杂？',
+   c:[['先调 pH','省一步直沉铁'],['H₂O₂ 先氧化','产物水不添杂'],['KMnO₄','强氧化剂彻底']], ans:1, done:'✓ 先氧化后调 pH'},
+  {tag:'回路 ③ · 结晶循环', q:'收 ZnSO₄·7H₂O，母液该怎么管？',
+   c:[['直接蒸干','母液全排省事'],['母液永不排','闭路零排放'],['晶膜＋开路','冰水洗、回用']], ans:2, done:'✓ 晶膜冷却＋定期开路'},
+  {tag:'回路 ④ · 三废总账', q:'尾气 SO₂ 与整线产率怎么收口？',
+   c:[['水冲淡尾气','总料重算产率'],['两级碱吸','按 Zn 守恒'],['pH 12 强碱','碱越足越达标']], ans:1, done:'✓ 碱吸达标＋锌账平'}
+];
+var state = {
+  round:1, lit:0,
+  busy:false, flowed:false, solving:false, solved:false,
+  ops:0, found:[], t0:0, tEnd:0
+};
+
+/* ---------- audio ---------- */
+var ac = null;
+function beep(kind){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime;
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    var dur = 0.09;
+    if (kind === 'unlock'){ o.type='triangle'; o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(760, t+0.35); dur = 0.45; }
+    else if (kind === 'found'){ o.type='sine'; o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(980, t+0.18); dur = 0.24; }
+    else if (kind === 'wrong'){ o.type='square'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(120, t+0.14); dur = 0.16; }
+    else if (kind === 'pour'){ o.type='sine'; o.frequency.setValueAtTime(300, t); o.frequency.linearRampToValueAtTime(520, t+0.22); dur = 0.26; }
+    else if (kind === 'zap'){ o.type='sawtooth'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(60, t+0.25); dur = 0.28; }
+    else { o.type='sine'; o.frequency.setValueAtTime(520, t); dur = 0.07; }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+
+/* ---------- toast ---------- */
+var toastT = null;
+function showToast(msg, ms){
+  var t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(function(){ t.classList.remove('show'); }, ms || 2200);
+}
+function has(id){ return state.found.some(function(f){ return f.id === id; }); }
+function grant(id){
+  if (has(id)) return false;
+  var f = FIND[id];
+  state.found.push({id:id, title:f.title, text:f.text, eq:f.eq});
+  beep('found');
+  showToast('＋ ' + (id.charAt(0) === 'x' ? '隐藏现象：' : '发现现象：') + f.title + '（' + state.found.length + '/' + DISCOVERY_ORDER.length + '）', 2200);
+  updateHud(); renderTray();
+  return true;
+}
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+
+
+function el(id){ return document.getElementById(id); }
+function updateHud(){
+  $('#pillFound').textContent = '现象 ' + state.found.length + '/7';
+  $('#btnAlbum').textContent = '📒 现象 ' + state.found.length + '/7';
+}
+var PENDING = ['? 待核 · 01–02','? 待核 · 03–04','? 待核 · 05–06','? 待核 · 07–09'];
+function renderAll(){
+  var done = Math.min(4, state.lit);
+  for (var i = 0; i < 4; i++){
+    var ok = i < done;
+    el('r' + i + 'b').setAttribute('fill', ok ? '#124b5c' : '#0d1a2e');
+    el('r' + i + 'b').setAttribute('stroke', ok ? '#7ad7f0' : '#35547a');
+    el('r' + i + 'l').setAttribute('fill', ok ? '#7ad7f0' : '#2c4a6b');
+    var rt = el('r' + i + 't');
+    rt.textContent = ok ? CARDS[i].done : PENDING[i];
+    rt.setAttribute('fill', ok ? '#c4f1ff' : '#6c8dab');
+  }
+  el('coreNum').textContent = done + '/4';
+  el('coreNum').setAttribute('fill', done === 4 ? '#c4f1ff' : '#ffb46b');
+  el('coreGlow').setAttribute('opacity', done === 4 ? '.24' : (done * 0.05).toString());
+  el('coreRing').setAttribute('stroke', done === 4 ? '#7ad7f0' : '#2c6b82');
+  el('coreTxt').textContent = done === 4 ? '四路贯通' : (done === 0 ? '回路全灭' : '逐路点亮');
+  el('coreTxt').setAttribute('fill', done === 4 ? '#c4f1ff' : '#8fb4d0');
+  el('coreSub').textContent = done === 4 ? '总控已备好' : '四路齐 → 启动';
+  el('coreNote').textContent = state.flowed ? '稳压完成' : '让锌到成品';
+  var rd = CARDS[Math.min(3, state.round - 1)];
+  el('ordTag').textContent = state.round <= 4 ? rd.tag : '工单 · 四路全通';
+  el('ordGoal').textContent = state.round <= 4 ? rd.q : '稳住总控——推门出站';
+  for (var k = 0; k < 3; k++){
+    el('cT' + k).textContent = rd.c[k][0];
+    el('cS' + k).textContent = rd.c[k][1];
+    el('cR' + k).setAttribute('fill', '#0d1a2e');
+    el('cR' + k).setAttribute('stroke', '#35547a');
+    el('cR' + k).setAttribute('stroke-width', '1.2');
+    el('cT' + k).setAttribute('fill', '#6c8dab');
+    el('cS' + k).setAttribute('fill', '#6c8dab');
+  }
+  el('coreSumTxt').textContent = '工艺回路：' + done + '/4 已贯通' + (state.flowed ? ' · 封条已解' : '');
+  var open = !!state.flowed;
+  el('gLock').setAttribute('fill', open ? '#2f7d62' : '#8a6a44');
+  el('gLock').setAttribute('stroke', open ? '#7ee0a8' : '#ffb46b');
+  var lt = el('lockTxt');
+  lt.textContent = open ? '已开' : '封条';
+  lt.setAttribute('fill', open ? '#bff5d6' : '#e8d1b8');
+  var sl;
+  if (state.solved) sl = '已通关—从结局卡走';
+  else if (state.busy) sl = '指针进绿区——启动总控';
+  else if (open) sl = '封条解开了—推右下角的门';
+  else if (state.round <= 4) sl = '点「' + rd.c[rd.ans][0] + '」，校亮第' + ['①','②','③','④'][state.round - 1] + '路';
+  else sl = '四路齐了，启动总控';
+  el('stepLine').textContent = sl;
+  updateHud(); renderTray();
+}
+function renderTray(){
+  var bag = $('#bag');
+  var chips = state.found.map(function(f){ return '<span class="chip on">' + (f.id.charAt(0)==='x' ? '✦ ' : '✓ ') + f.title + '</span>'; });
+  bag.innerHTML = '<span class="baglabel">见闻</span>' + (chips.length ? chips.join('') : '<span class="chip">先校预处理浸出</span>');
+}
+function flashWhite(){
+  var fl = $('#flash');
+  fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+}
+function shakeScene(){
+  var st = $('#stage');
+  st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetWrap').classList.add('open'); }
+function closeAllWraps(){
+  $('#sheetWrap').classList.remove('open');
+  $('#albumWrap').classList.remove('open');
+  $('#cardWrap').classList.remove('open');
+}
+function openRuleSheet(){
+  openSheet(
+    '<div class="sheetTitle">老张的检修牌</div>' +
+    '<div class="paper">' + "把 09 废水站九道门的核心判据汇成四条贯通回路：① 预处理与浸出：先破碎磨矿增大接触面，控酸度、温度、固液比与搅拌时间提浸出率，不能一味猛加浓酸（杂质跟着全溶、后续除杂负担重）。② 净化除杂：浸出液里的 Fe²⁺ 必须先用 H₂O₂ 氧化成 Fe³⁺，再调 pH 3.2~4.0 沉铁保锌；Fe²⁺ 直接沉淀需 pH≈9，Zn²⁺ 会先共沉；氧化剂要选产物只有水的 H₂O₂，不能用 KMnO₄、NaClO 带进 K⁺、Mn²⁺、Na⁺、Cl⁻ 新杂。③ 结晶与循环：ZnSO₄ 溶解度随温度变化大，蒸发浓缩至液面出晶膜即停、再冷却结晶，少量冰水洗晶＋低温干燥保结晶水；母液回浸出段收未析出 Zn²⁺ 与残酸，但必须定期开路排放部分液，防止 Mg²⁺、Mn²⁺、Cl⁻ 逐轮富集。④ 煅烧、三废与总账：煅烧分段控温至恒重、逆流鼓风保氧化气氛，SO₂/SO₃ 两级碱吸或制酸，酸性废液中和不低于 pH 6、不高于 pH 9（过量强碱出水超标且两性 Zn(OH)₂ 反溶）；整线按投入 Zn 守恒逐段配平，分母只算投入原料中的 Zn，总产率＝各段收率连乘＋回用回收按实际累加，三废一起衡算。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<button class="btn primary wide" data-close>知道了</button>'
+  );
+}
+function showResultSheet(id){
+  var f = FIND[id];
+  var found = state.found.filter(function(x){ return x.id === id; })[0] || {};
+  openSheet(
+    '<div class="sheetTitle">' + f.title + '</div>' +
+    '<p class="shentxt">' + shortOf(id, f.title) + '</p>' +
+    detailHtml({text: found.text || f.text, eq: found.eq || f.eq}) +
+    '<button class="btn primary wide" data-close>记下了</button>'
+  );
+  grant(id);
+}
+
+
+
+function tapCard(i){
+  state.ops++;
+  if (state.busy || state.solved || state.flowed) return;
+  if (state.round > 4){ showToast('四路都亮了，启动总控', 1800); return; }
+  var rd = CARDS[state.round - 1];
+  if (i === rd.ans){
+    state.lit = state.round;
+    grant('d' + state.round);
+    beep('unlock'); flashWhite();
+    showToast(rd.tag + '：' + rd.done, 2400);
+    state.round++;
+    renderAll();
+    if (state.round === 5) startCore();
+  } else {
+    beep('wrong');
+    if (state.round === 2 && i === 0){
+      grant('x1');
+      showToast('Fe²⁺ 直沉需 pH≈9，Zn²⁺ 会先共沉：先用 H₂O₂ 氧化再调 pH', 2800);
+    } else if (state.round === 3 && i === 1){
+      grant('x2');
+      showToast('母液永不排会让 Mg²⁺/Mn²⁺/Cl⁻ 逐轮富集：回用也要定期开路', 2800);
+    } else if (state.round === 1){
+      showToast('细磨控酸提浸出率；猛加浓酸会把杂质一并溶出，后续难净化', 2400);
+    } else if (state.round === 2){
+      showToast('KMnO₄ 会带进 K⁺、Mn²⁺ 新杂；H₂O₂ 的产物只有水', 2400);
+    } else if (state.round === 3){
+      showToast('直接蒸干可溶杂全进晶体，母液全排还丢 Zn²⁺；要晶膜冷却＋回用开路', 2400);
+    } else if (i === 0){
+      showToast('水冲淡不改变 SO₂ 总量；产率分母只算投入的 Zn', 2400);
+    } else {
+      showToast('pH 12 出水超标，且两性 Zn(OH)₂ 会反溶；中和到 pH 6~9', 2400);
+    }
+    renderAll();
+  }
+}
+function startCore(){
+  state.busy = true;
+  renderAll();
+  MINI_CFG.mode = 'timing';
+  MINI_CFG.title = '总控启动！';
+  MINI_CFG.sub = '指针进绿区——按下放行';
+  MINI_CFG.btn = '开！';
+  MINI_CFG.lo = 42; MINI_CFG.hi = 58; MINI_CFG.speed = 1.15;
+  miniStart(function(){
+    state.busy = false;
+    state.flowed = true;
+    beep('unlock'); flashWhite();
+    showToast('总控转起来了——废水站封条弹开', 2200);
+    renderAll();
+  });
+}
+function tapDoor(){
+  state.ops++;
+  if (state.solved) return;
+  if (!state.flowed){
+    beep('wrong'); shakeScene();
+    showToast('废水站封条还贴着：四路判据全校准再推门', 2200);
+    return;
+  }
+  showToast('门开了——从结局卡走', 1700);
+  beep('tap');
+  startOpen();
+}
+function startOpen(){
+  if (state.solving || state.solved) return;
+  state.solving = true;
+  state.tEnd = Date.now();
+  grant('d5');
+  state.solved = true;
+  state.solving = false;
+  renderAll();
+  flashWhite();
+  setTimeout(showEnd, 700);
+}
+
+/* ---------- album ---------- */
+function openAlbum(){
+  var total = DISCOVERY_ORDER.length;
+  var cards = DISCOVERY_ORDER.map(function(id){
+    var f = state.found.filter(function(x){ return x.id === id; })[0];
+    var isSecret = id.charAt(0) === 'x';
+    if (!f) return '<div class="find locked"><div class="ftitle">？？？</div><div class="ftext">' +
+      (isSecret ? '还没撞见的隐藏现象。换个液体乱试试。' : '还没撞见的现象。') + '</div></div>';
+    return '<div class="find"><div class="ftitle">' + (isSecret ? '✦ ' : '✓ ') + f.title +
+      (isSecret ? ' <span style="font-size:13px;color:#ffd27a;border:1px solid rgba(242,179,74,.45);border-radius:999px;padding:1px 7px;margin-left:4px;font-weight:600">隐藏</span>' : '') +
+      '</div><div class="ftext">' + shortOf(f.id, f.text) + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  $('#album').innerHTML =
+    '<div class="sheetTitle">现象记录 <span class="cnt">' + state.found.length + '/' + total + '</span></div>' + cards +
+    '<button class="btn wide" data-close>收起</button>';
+  $('#albumWrap').classList.add('open');
+}
+
+
+
+function statsSnapshot(){
+  var secs = Math.max(1, Math.round((state.tEnd - state.t0) / 1000));
+  var normal = state.found.filter(function(f){ return f.id.charAt(0) === 'd'; }).length;
+  var secrets = state.found.filter(function(f){ return f.id.charAt(0) === 'x'; }).length;
+  var grade = normal >= 5 ? '废水站总控' : (normal >= 3 ? '工艺主手' : '值班学徒');
+  if (secrets >= 2) grade += ' · 双坑全避开';
+  else if (secrets === 1) grade += ' · 差点意思';
+  return {secs: secs, normal: normal, secrets: secrets, grade: grade};
+}
+function showEnd(){
+  var st = statsSnapshot();
+  var p = {};
+  try{ p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {}; }catch(e){}
+  p.started = true;
+  p.cleared = p.cleared || {};
+  p.cleared['09-10'] = {t: st.secs, f: state.found.length, secrets: st.secrets, grade: st.grade, at: Date.now()};
+  try{ localStorage.setItem('chem_escape_v1', JSON.stringify(p)); }catch(e){}
+  awardAch();
+  var total = DISCOVERY_ORDER.length;
+  var findHtml = state.found.map(function(f){
+    var secret = f.id.charAt(0) === 'x';
+    return '<div class="find"><div class="ftitle">' + (secret ? '✦ ' : '✓ ') + f.title + '</div><div class="ftext">' + f.text + '</div>' + detailHtml(f) + '</div>';
+  }).join('');
+  var cardCss = 'background:rgba(255,255,255,.04);border:1px solid #35547a;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.7;color:#e6f2fc;text-align:left';
+  $('#endCard').innerHTML =
+    '<div class="tagline">09 车间 · 第 10 门 · 终门</div>' +
+    '<div class="endtitle">十门贯通，废水站毕业！</div>' +
+    '<div style="' + cardCss + '"><b>🧪 一句话记住</b><p style="margin:4px 0 0"><b style="color:#7ad7f0">浸出细磨控酸</b>、<b style="color:#ffb46b">H₂O₂ 先氧化再调 pH 沉铁保锌</b>、<b style="color:#c4f1ff">浓缩至晶膜冷却结晶＋母液回用定期开路</b>、<b style="color:#c49bff">尾气两级碱吸、按 Zn 守恒配平总账</b>。</p></div>' +
+    '<p class="story">四盏指示灯一齐转绿，总控台吐出最后一张全线开工单。老张把十道门的出厂单叠齐，撕下废水站封条：<br>「从预处理、浸出、除杂、结晶、母液循环，到煅烧、尾气、总账——这一整条线你都走通了。歇口气，回厂区地图看看下一座车间开了没。」</p>' +
+    '<div class="stats">' +
+      '<div class="stat"><b>' + fmt(st.secs) + '</b><span>用时</span></div>' +
+      '<div class="stat"><b>' + state.ops + '</b><span>操作</span></div>' +
+      '<div class="stat"><b>' + state.found.length + '/' + total + '</b><span>现象</span></div>' +
+      '<div class="stat"><b>' + st.secrets + '/2</b><span>隐藏</span></div>' +
+    '</div>' +
+    '<div class="grade">称号：' + st.grade + '</div>' +
+    '<div class="badges">' + badgesHtml() + '</div>' +
+    '<div class="endlist">' + findHtml + '</div>' +
+    '<button class="btn big" data-again style="margin-top:8px">再探索一次</button>' +
+    '<button class="btn big" id="btnCard" style="margin-top:8px">🖼️ 保存战绩卡</button>' +
+    '<a class="btn primary big" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏁 返回厂区地图</a>' +
+    '<p class="fineprint">09 废水站 10/10 通关 → 返回厂区地图查看新车间开通</p>' +
+    '<p class="fineprint">游戏效果经过夸张，请勿模仿；真实化工流程请在老师指导下进行。</p>';
+  $('#endWrap').classList.add('open');
+  updateHud();
+}
+
+
+/* ---------- 战绩卡 ---------- */
+function roundRect(g, x, y, w, h, r){
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function drawScoreCard(){
+  var st = statsSnapshot();
+  var W = 720, H = 1120, total = DISCOVERY_ORDER.length;
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  var F = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+  var bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#153055'); bg.addColorStop(1, '#060c18');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  var rg = g.createRadialGradient(560, 96, 10, 560, 96, 340);
+  rg.addColorStop(0, 'rgba(255,217,138,.22)'); rg.addColorStop(1, 'rgba(255,217,138,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, 420);
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 3;
+  roundRect(g, 24, 24, W - 48, H - 48, 34); g.stroke();
+
+  g.textAlign = 'left';
+  g.fillStyle = '#ffd27a'; g.font = '600 24px ' + F;
+  g.fillText('废弃化工厂 · 密室逃脱', 60, 96);
+  g.fillStyle = '#f6fbf9'; g.font = '800 82px ' + F;
+  g.fillText('十门贯通，废水站毕业！', 56, 208);
+  g.fillStyle = '#8fb0a4'; g.font = '500 26px ' + F;
+  g.fillText('废水站 W10 · 废水站总控', 60, 256);
+
+  g.strokeStyle = '#2f5a4e'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(60, 292); g.lineTo(W - 60, 292); g.stroke();
+
+  var stats = [
+    [fmt(st.secs), '用时'],
+    [String(state.ops), '操作步数'],
+    [state.found.length + '/' + total, '发现现象'],
+    [st.secrets + '/2', '隐藏彩蛋']
+  ];
+  var bw = 138, gap = 16, by = 330, bh = 104;
+  stats.forEach(function(s, i){
+    var bx = 60 + i * (bw + gap);
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    roundRect(g, bx, by, bw, bh, 16); g.fill();
+    g.strokeStyle = '#2c5548'; g.lineWidth = 2;
+    roundRect(g, bx, by, bw, bh, 16); g.stroke();
+    g.textAlign = 'center';
+    g.fillStyle = '#ffe0a3'; g.font = '800 32px ' + F;
+    g.fillText(s[0], bx + bw / 2, by + 50);
+    g.fillStyle = '#8fb0a4'; g.font = '400 18px ' + F;
+    g.fillText(s[1], bx + bw / 2, by + 82);
+  });
+  g.textAlign = 'left';
+
+  g.fillStyle = '#8fb0a4'; g.font = '400 20px ' + F;
+  g.fillText('称号', 60, 496);
+  g.fillStyle = '#ffe0a3'; g.font = '800 44px ' + F;
+  g.fillText(st.grade, 60, 552);
+
+  g.fillStyle = '#8fb0a4'; g.font = '600 22px ' + F;
+  g.fillText('本局见闻', 60, 622);
+  var foundMap = {};
+  state.found.forEach(function(f){ foundMap[f.id] = f; });
+  DISCOVERY_ORDER.forEach(function(id, i){
+    var f = foundMap[id], rowY = 668 + i * 42;
+    if (f){
+      g.fillStyle = id.charAt(0) === 'x' ? '#ffd27a' : '#dff2ea';
+      g.font = '500 24px ' + F;
+      g.fillText((id.charAt(0) === 'x' ? '✦ ' : '✓ ') + f.title, 62, rowY);
+    } else {
+      g.fillStyle = '#4f7469'; g.font = '500 24px ' + F;
+      g.fillText('？ ？？？', 62, rowY);
+    }
+  });
+
+  g.fillStyle = '#ffd27a'; g.font = '700 24px ' + F;
+  g.fillText('09 废水站 · 10/10 通关 → 全车间闭环', 60, 950);
+  var line = st.secrets >= 2 ? '“除铁顺序和母液开路两个坑都绕开了，有主手的准头。”'
+    : (st.normal >= 5 ? '“四路全通，这条线可以挂牌开工了。”'
+    : (st.normal >= 4 ? '“门开了——下回把氧化次序与开路节奏再过一遍。”'
+    : '“总控亮了：浸出提率、先氧化后沉铁、结晶回用、按锌配平。”'));
+  g.fillStyle = '#cfe4dc'; g.font = '500 24px ' + F;
+  g.fillText('老张：' + line, 60, 992);
+  g.fillStyle = '#6f9286'; g.font = '400 18px ' + F;
+  g.fillText('游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。', 60, 1048);
+  return c.toDataURL('image/png');
+}
+function openCard(){
+  var url = drawScoreCard();
+  $('#cardImg').src = url;
+  var dl = $('#cardDl');
+  dl.href = url;
+  dl.setAttribute('download', '化工厂密室_战绩卡_09-10.png');
+  $('#cardWrap').classList.add('open');
+  beep('found');
+}
+
+
+
+var timerId = null, flowId = null;
+function startTimer(){
+  clearInterval(timerId);
+  timerId = setInterval(function(){
+    if (state.started && !state.solved) $('#timer').textContent = fmt(Math.floor((Date.now() - state.t0) / 1000));
+  }, 300);
+}
+function restart(){
+  state.round = 1; state.lit = 0;
+  state.flowed = false; state.busy = false;
+  state.solving = false; state.solved = false;
+  state.ops = 0; state.found = [];
+  $('#endWrap').classList.remove('open');
+  $('#flash').classList.remove('on');
+  $('#timer').textContent = '00:00';
+  closeAllWraps();
+  renderAll();
+  state.t0 = Date.now(); state.started = true; startTimer();
+  showToast('重来一次：浸出 → 净化 → 结晶循环 → 三废总账', 2200);
+}
+$('#scene').addEventListener('click', function(e){
+  var el2 = e.target.closest('[data-act]');
+  if (!el2) return;
+  var a = el2.dataset.act;
+  if (a === 'rule') openRuleSheet();
+  else if (a === 'door') tapDoor();
+  else if (a === 'card0') tapCard(0);
+  else if (a === 'card1') tapCard(1);
+  else if (a === 'card2') tapCard(2);
+});
+$('#btnReset').addEventListener('click', function(){ beep('tap'); restart(); });
+$('#btnAlbum').addEventListener('click', function(){ beep('tap'); openAlbum(); });
+document.addEventListener('click', function(e){ if (e.target.closest('[data-close]')) closeAllWraps(); });
+$('#sheetWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#albumWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#cardWrap').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeAllWraps(); });
+$('#endWrap').addEventListener('click', function(e){
+  if (e.target.closest('[data-again]')) restart();
+  else if (e.target.closest('#btnCard')) openCard();
+});
+$('#btnStart').addEventListener('click', function(){
+  $('#introWrap').classList.remove('open');
+  state.t0 = Date.now(); state.started = true; startTimer(); beep('tap');
+});
+$$('#scene [data-act]').forEach(function(el2){ el2.setAttribute('tabindex','0'); el2.setAttribute('role','button'); });
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape'){ closeAllWraps(); return; }
+  if (e.key === 'Enter' || e.key === ' '){
+    var el2 = e.target && e.target.closest ? e.target.closest('#scene [data-act]') : null;
+    if (el2){ e.preventDefault(); el2.dispatchEvent(new MouseEvent('click', {bubbles:true})); }
+  }
+});
+renderAll();
+window.__gameState = state;
+
+
+/*__ENT_V1__*/
+var SHORT = {"d1": "细磨控酸，提浸出率少溶杂", "d2": "H₂O₂ 先氧化 Fe²⁺，再调 pH 沉铁保锌", "d3": "晶膜停浓缩＋冷却结晶＋母液定期开路", "d4": "两级碱吸＋中和 pH 6~9＋按 Zn 守恒配平", "d5": "推门", "x1": "Fe²⁺ 直沉需 pH≈9：Zn²⁺ 先共沉", "x2": "母液永不排：杂质逐轮富集毁纯度"};
+var MINI_CFG = {"mode": "timing", "title": "总控启动！", "sub": "指针进绿区——按下放行", "btn": "开！", "steps": 3, "lo": 42, "hi": 58, "speed": 1.15, "clean": 15, "swift": 120, "code": "09-10"};
+var ACH4 = {"swift": {"name": "总控快手", "desc": "120 秒内开门"}, "clean": {"name": "一次贯通", "desc": "15 步以内开门"}, "full": {"name": "双坑全避开", "desc": "一局收齐全部现象"}, "streak": {"name": "连中三局", "desc": "连续 3 局收齐全部现象"}};
+
+function detailHtml(f){
+  if (!f) return '';
+  var body = (f.text ? '<p class="shentxt">' + f.text + '</p>' : '') +
+    (f.eq && f.eq.length ? '<div class="paper">' + f.eq.map(function(e){ return '<div class="feq">' + e + '</div>'; }).join('') + '</div>' : '');
+  if (!body) return '';
+  return '<details class="more"><summary>📖 想知道更多</summary>' + body + '</details>';
+}
+function shortOf(id, fallback){ return SHORT[id] || fallback || ''; }
+function achStore(){
+  try{ return JSON.parse(localStorage.getItem('chem_escape_v1') || '{}').ach || {}; }
+  catch(e){ return {}; }
+}
+function awardAch(){
+  try{
+    var p = JSON.parse(localStorage.getItem('chem_escape_v1') || '{}') || {};
+    var rec = (p.cleared || {})[MINI_CFG.code];
+    if (!rec) return;
+    p.ach = p.ach || {};
+    var earned = [];
+    if (rec.t <= MINI_CFG.swift) earned.push('swift');
+    if ((rec.f !== undefined ? rec.f : rec.found) >= 6) earned.push('full');
+    var used = (state.ops !== undefined) ? state.ops : (state.lockMoves !== undefined ? state.lockMoves : 999);
+    if (used <= MINI_CFG.clean) earned.push('clean');
+    p.streak = ((rec.f !== undefined ? rec.f : rec.found) >= 6) ? ((p.streak || 0) + 1) : 0;
+    if (p.streak >= 3) earned.push('streak');
+    state.newAch = earned.filter(function(id){ return !p.ach[id]; });
+    earned.forEach(function(id){ p.ach[id] = {lvl: MINI_CFG.code, at: Date.now()}; });
+    localStorage.setItem('chem_escape_v1', JSON.stringify(p));
+  }catch(e){}
+}
+function badgesHtml(){
+  var st = achStore();
+  return '<div class="badges">' + Object.keys(ACH4).map(function(id){
+    var a = ACH4[id], on = !!st[id], isNew = state.newAch && state.newAch.indexOf(id) !== -1;
+    return '<div class="badge' + (on ? ' on' : ' locked') + '"><b>' + (on ? '🏅 ' : '🔒 ') + a.name +
+      (isNew ? '<span class="new">新！</span>' : '') + '</b><span>' + (on ? a.desc : '还没拿到 · ' + a.desc) + '</span></div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- 高潮小游戏：零惩罚，卡准绿区 / 连点到底 ---------- */
+var miniRAF = null, miniActive = false;
+function miniEnsureDom(){
+  if ($('#miniWrap')) return;
+  var d = document.createElement('div');
+  d.id = 'miniWrap';
+  d.innerHTML = '<div class="miniBox">' +
+    '<div class="miniTitle" id="miniTitle"></div>' +
+    '<div class="miniSub" id="miniSub"></div>' +
+    '<div id="miniTrackArea"></div>' +
+    '<button class="btn primary big" id="miniBtn"></button>' +
+    '</div>';
+  $('#game').appendChild(d);
+  $('#miniBtn').addEventListener('click', miniHit);
+}
+function miniClose(){
+  miniActive = false;
+  if (miniRAF) cancelAnimationFrame(miniRAF);
+  miniRAF = null;
+  var w = $('#miniWrap');
+  if (w) w.classList.remove('open');
+  document.removeEventListener('keydown', miniKey);
+}
+function miniKey(e){
+  if (!miniActive) return;
+  if (e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); miniHit(); }
+}
+function miniStart(onWin){
+  miniEnsureDom();
+  miniActive = true;
+  var cfg = MINI_CFG;
+  $('#miniTitle').textContent = cfg.title;
+  $('#miniSub').textContent = cfg.sub;
+  var area = $('#miniTrackArea');
+  if (cfg.mode === 'mash'){
+    area.innerHTML = '<div class="miniCount" id="miniCount">0 / ' + cfg.steps + '</div>' +
+      '<div class="miniProgress"><i id="miniFill"></i></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    miniState.n = 0;
+  } else {
+    area.innerHTML = '<div class="miniTrack"><div class="miniZone" id="miniZone"></div><div class="miniCursor" id="miniCursor"></div></div>';
+    $('#miniBtn').textContent = cfg.btn;
+    var zone = $('#miniZone');
+    zone.style.left = cfg.lo + '%';
+    zone.style.width = (cfg.hi - cfg.lo) + '%';
+    miniState.pos = 0;
+    miniState.dir = 1;
+    miniLoop();
+  }
+  miniState.onWin = onWin;
+  $('#miniWrap').classList.add('open');
+  document.addEventListener('keydown', miniKey);
+}
+var miniState = {pos:0, dir:1, n:0, onWin:null, t0:0};
+function miniLoop(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  miniState.pos += miniState.dir * cfg.speed;
+  if (miniState.pos >= 100){ miniState.pos = 100; miniState.dir = -1; }
+  if (miniState.pos <= 0){ miniState.pos = 0; miniState.dir = 1; }
+  var cur = $('#miniCursor');
+  if (cur) cur.style.left = miniState.pos + '%';
+  miniRAF = requestAnimationFrame(miniLoop);
+}
+function miniHit(){
+  if (!miniActive) return;
+  var cfg = MINI_CFG;
+  if (cfg.mode === 'mash'){
+    miniState.n++;
+    beep('scrub');
+    var st = $('#stage');
+    if (st){ st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
+    var f = $('#miniFill'), c = $('#miniCount');
+    if (f) f.style.width = Math.min(100, miniState.n / cfg.steps * 100) + '%';
+    if (c) c.textContent = miniState.n + ' / ' + cfg.steps;
+    if (miniState.n >= cfg.steps){
+      beep('unlock');
+      miniClose();
+      if (miniState.onWin) miniState.onWin();
+    }
+    return;
+  }
+  var p = miniState.pos;
+  if (p >= cfg.lo && p <= cfg.hi){
+    beep('unlock');
+    miniClose();
+    if (miniState.onWin) miniState.onWin();
+  } else {
+    beep('wrong');
+    var w = $('#miniWrap');
+    if (w){ w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake'); }
+    showToast(p < cfg.lo ? '早了一点点，再来！' : '过了！再来一次', 1200);
+    miniState.pos = 0; miniState.dir = 1;
+  }
+}
+window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+})();
+</script>
+</body>
+</html>
