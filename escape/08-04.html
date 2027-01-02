@@ -237,6 +237,25 @@ body{background:#071614}
 .badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
 @media (min-width:760px){#stepHint{margin-top:6px}}
 
+/* ---------- B 批：难度★ / 拓展牌 / 二级提示 ---------- */
+.hardstar{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,107,107,.16);border:1px solid rgba(255,130,130,.55);color:#ffc0c0;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.exttag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(120,190,255,.14);border:1px solid rgba(130,196,255,.5);color:#a6d8ff;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.hpilltag{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.hpilltag .hardstar,.hpilltag .exttag{margin-left:0}
+.extnote{margin:0 0 12px;padding:9px 11px;border-radius:11px;font-size:13.5px;line-height:1.6;color:#cfe6f8;background:rgba(110,170,225,.10);border:1px dashed rgba(130,196,255,.5)}
+.extnote b{color:#a6d8ff}
+.hintbox{margin-top:2px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.65;color:#ffedc8;background:rgba(242,179,74,.10);border:1px solid rgba(242,179,74,.38)}
+.hintbox .hstep{display:block;font-size:12px;letter-spacing:1px;color:#e8bf82;margin-bottom:3px}
+.hintbox b{color:#ffd88a}
+#btnHint.hint-on{border-color:#f2b34a;color:#ffe0a3}
+
+/* ---------- C 批：拖拽机关试点 ---------- */
+.drag{cursor:grab;touch-action:none}
+.drag.dragging{cursor:grabbing;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(255,210,122,.85))}
+[data-drop]{pointer-events:none}
+[data-drop] .dbox{stroke-dasharray:5 4;transition:stroke .15s,stroke-width .15s}
+[data-drop].hover .dbox{stroke:#ffd27a;stroke-width:3;stroke-dasharray:none}
+
 </style>
 </head>
 <body>
@@ -290,14 +309,27 @@ body{background:#071614}
       <text x="105" y="130" text-anchor="middle" font-size="14" font-weight="700" fill="#a8d8cb">洗气瓶 · 气流管路</text>
       <rect id="leakBox" x="132" y="136" width="58" height="22" rx="4" fill="#2a1e26" stroke="#ff8fb1" stroke-width="1.2"/>
       <text id="leakLamp" x="161" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#ffb6cb">待查</text>
-      <text x="18" y="164" font-size="14" font-weight="700" fill="#8fd9c6">进气</text>
-      <text x="160" y="164" font-size="14" font-weight="700" fill="#8fd9c6">出气</text>
+      <!-- C 批：可拖进气接头 -->
+      <g class="drag" data-drag="inlet">
+        <rect class="dbox" x="14" y="132" width="62" height="22" rx="8" fill="#155046" stroke="#7fe6cc" stroke-width="2"/>
+        <text x="45" y="148" text-anchor="middle" font-size="14" font-weight="800" fill="#dffaf1">进气 →</text>
+      </g>
+      <text x="176" y="164" font-size="14" font-weight="700" fill="#8fd9c6">出气</text>
       <!-- 进气管（左）与出气管（右） -->
       <path d="M14 174 H58" fill="none" stroke="#8fd9c6" stroke-width="3"/>
       <line id="inTube" x1="58" y1="174" x2="58" y2="212" stroke="#8fd9c6" stroke-width="3"/>
       <line id="outTube" x1="146" y1="174" x2="146" y2="212" stroke="#8fd9c6" stroke-width="3"/>
       <path d="M146 174 H196" fill="none" stroke="#8fd9c6" stroke-width="3"/>
       <rect x="48" y="176" width="108" height="10" rx="3" fill="#b8e3d7"/>
+      <!-- C 批：长管口 / 短管口 -->
+      <g data-drop="long">
+        <rect class="dbox" x="42" y="158" width="32" height="18" rx="5" fill="rgba(127,230,204,.12)" stroke="#7fe6cc" stroke-width="1.5"/>
+        <text x="58" y="172" text-anchor="middle" font-size="14" font-weight="700" fill="#a8f0dc">长</text>
+      </g>
+      <g data-drop="short">
+        <rect class="dbox" x="130" y="158" width="32" height="18" rx="5" fill="rgba(127,230,204,.12)" stroke="#7fe6cc" stroke-width="1.5"/>
+        <text x="146" y="172" text-anchor="middle" font-size="14" font-weight="700" fill="#a8f0dc">短</text>
+      </g>
       <rect x="44" y="184" width="116" height="110" rx="10" fill="#0a1f1b" stroke="#8fd9c6" stroke-width="2"/>
       <rect id="washLiq" x="46" y="246" width="112" height="46" fill="#5ac8d8" fill-opacity=".32" clip-path="url(#clipWash)"/>
       <g id="bubG" opacity="0">
@@ -419,7 +451,7 @@ body{background:#071614}
   </main>
 
   <footer id="bar">
-    <div id="stepHint">微热法查气密 → 长进短出＋饱和 NaHCO₃ 洗 HCl → 浓 H₂SO₄ 干燥 → 倒扣漏斗防倒吸 → 推门</div>
+    <div id="stepHint">微热法查气密 → 拖「进气」到长管口＋饱和 NaHCO₃ 洗 HCl → 浓 H₂SO₄ 干燥 → 倒扣漏斗防倒吸 → 推门</div>
     <div id="bag" class="bag"></div>
     <div class="actions">
       <button id="btnReset" class="btn">↻ 重来</button>
@@ -435,7 +467,7 @@ body{background:#071614}
       <div class="tagline">08 车间 · 第 4 门</div>
       <div class="ctitle">质检中心 · 气密与洗气</div>
       <p class="story">检出台尽头是一整排玻璃管路：发生瓶、洗气瓶、干燥管，末端连着一只尾气吸收烧杯。台面上摆着一份出厂管路单，最上面一行被红笔圈住——「漏气、洗反、吸倒，三样占一样，整条线停工」。老张把止水夹往桌上一放：<b style="color:#7fe6cc">「气体看不见，就得靠气泡和水柱说话：先查气密，再让气从长管钻进洗液，最后别让水倒着爬回来。」</b></p>
-      <div class="tip">💡 <b>按 ①→④ 装管路</b>：微热法查气密 → 长进短出＋饱和 NaHCO₃ 洗 HCl → 浓硫酸干燥 CO₂ → 倒扣漏斗防倒吸。试错不扣分。</div>
+      <div class="tip">💡 <b>按 ①→④ 装管路</b>：微热法查气密 → <b>把「进气 →」接头拖到「长」管口</b>（也可点下方方向卡）＋饱和 NaHCO₃ 洗 HCl → 浓硫酸干燥 CO₂ → 倒扣漏斗防倒吸。试错不扣分。</div>
       <button class="btn primary big" id="btnStart">开始探索</button>
       <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
     </div>
@@ -774,6 +806,11 @@ function startOpen(){
   flashWhite();
   setTimeout(showEnd, 700);
 }
+window.__dragCommit = function(key, drop){
+  if (key !== 'inlet' || state.solved || state.busy || state.phase !== 2 || state.sub !== 0) return;
+  tapDir(drop === 'long');
+};
+
 
 /* ---------- album ---------- */
 function openAlbum(){
@@ -1151,6 +1188,73 @@ function miniHit(){
   }
 }
 window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+/* ---------- C 批：拖拽机关（鼠标 + 触屏，拖到虚线插口松手） ---------- */
+(function(){
+  var sc = document.getElementById('scene');
+  if (!sc) return;
+  var drag = null, moved = false, sx = 0, sy = 0;
+  function svgPt(e){
+    var pt = sc.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    var m = sc.getScreenCTM();
+    return m ? pt.matrixTransform(m.inverse()) : {x:0,y:0};
+  }
+  function hitDrop(e){
+    var ds = sc.querySelectorAll('[data-drop]');
+    for (var i = 0; i < ds.length; i++){
+      var r = ds[i].getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return ds[i];
+    }
+    return null;
+  }
+  function clearHover(){
+    var hs = sc.querySelectorAll('[data-drop].hover');
+    for (var i = 0; i < hs.length; i++) hs[i].classList.remove('hover');
+  }
+  sc.addEventListener('pointerdown', function(e){
+    var el = e.target && e.target.closest ? e.target.closest('[data-drag]') : null;
+    if (!el || !sc.contains(el)) return;
+    var p = svgPt(e);
+    drag = el; moved = false; sx = p.x; sy = p.y;
+    try { drag.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  window.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    var p = svgPt(e), dx = p.x - sx, dy = p.y - sy;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+    moved = true;
+    drag.classList.add('dragging');
+    drag.setAttribute('transform', 'translate(' + dx.toFixed(1) + ',' + dy.toFixed(1) + ')');
+    clearHover();
+    var d = hitDrop(e);
+    if (d) d.classList.add('hover');
+    if (e.cancelable) e.preventDefault();
+  }, {passive:false});
+  window.addEventListener('pointerup', function(e){
+    if (!drag) return;
+    var el = drag, wasMoved = moved;
+    drag = null; moved = false;
+    el.classList.remove('dragging'); el.removeAttribute('transform');
+    clearHover();
+    if (!wasMoved) return;
+    // 拖拽结束后浏览器仍会补发一次 click；在捕获阶段挡掉，避免同时触发原有点击逻辑
+    var block = function(ev){ ev.stopImmediatePropagation(); ev.preventDefault(); };
+    sc.addEventListener('click', block, true);
+    setTimeout(function(){ sc.removeEventListener('click', block, true); }, 120);
+    var d = hitDrop(e);
+    if (d && typeof window.__dragCommit === 'function'){
+      try { window.__dragCommit(el.getAttribute('data-drag'), d.getAttribute('data-drop')); }
+      catch(err){ console.error(err); }
+    } else {
+      showToast('把夹子 / 管口拖到虚线插口上再松手', 1800);
+    }
+  });
+  window.addEventListener('pointercancel', function(){
+    if (!drag) return;
+    drag.classList.remove('dragging'); drag.removeAttribute('transform');
+    clearHover(); drag = null; moved = false;
+  });
+})();
 
 })();
 </script>

@@ -237,6 +237,25 @@ body{background:#06101a}
 .badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
 @media (min-width:760px){#stepHint{margin-top:6px}}
 
+/* ---------- B 批：难度★ / 拓展牌 / 二级提示 ---------- */
+.hardstar{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,107,107,.16);border:1px solid rgba(255,130,130,.55);color:#ffc0c0;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.exttag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(120,190,255,.14);border:1px solid rgba(130,196,255,.5);color:#a6d8ff;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.hpilltag{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.hpilltag .hardstar,.hpilltag .exttag{margin-left:0}
+.extnote{margin:0 0 12px;padding:9px 11px;border-radius:11px;font-size:13.5px;line-height:1.6;color:#cfe6f8;background:rgba(110,170,225,.10);border:1px dashed rgba(130,196,255,.5)}
+.extnote b{color:#a6d8ff}
+.hintbox{margin-top:2px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.65;color:#ffedc8;background:rgba(242,179,74,.10);border:1px solid rgba(242,179,74,.38)}
+.hintbox .hstep{display:block;font-size:12px;letter-spacing:1px;color:#e8bf82;margin-bottom:3px}
+.hintbox b{color:#ffd88a}
+#btnHint.hint-on{border-color:#f2b34a;color:#ffe0a3}
+
+/* ---------- C 批：拖拽机关试点 ---------- */
+.drag{cursor:grab;touch-action:none}
+.drag.dragging{cursor:grabbing;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(255,210,122,.85))}
+[data-drop]{pointer-events:none}
+[data-drop] .dbox{stroke-dasharray:5 4;transition:stroke .15s,stroke-width .15s}
+[data-drop].hover .dbox{stroke:#ffd27a;stroke-width:3;stroke-dasharray:none}
+
 </style>
 </head>
 <body>
@@ -287,14 +306,32 @@ body{background:#06101a}
       </g>
       <!-- 直流电源 -->
       <rect x="20" y="106" width="360" height="48" rx="8" fill="#12293c" stroke="#5a97b8" stroke-width="2"/>
-      <text x="34" y="126" font-size="14" font-weight="700" fill="#dcecf7">直流电源</text>
-      <text id="elPolTxt" x="34" y="145" font-size="14" font-weight="700" fill="#ffe0a3">左 +  右 −</text>
+      <text x="70" y="126" font-size="14" font-weight="700" fill="#dcecf7">直流电源</text>
+      <text id="elPolTxt" x="100" y="145" font-size="14" font-weight="700" fill="#ffe0a3">左 +  右 −</text>
       <g class="hot" data-act="flip">
         <rect id="elFlipR" x="254" y="114" width="116" height="32" rx="8" fill="#33290f" stroke="#ffd27a" stroke-width="2"/>
         <text id="elFlipT" x="312" y="135" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe0a3">⇄ 对调极性</text>
         <rect class="hit" x="252" y="112" width="120" height="36" fill="#ffffff" fill-opacity="0"/>
       </g>
+      <!-- C 批：可拖极性夹 -->
+      <g class="drag" data-drag="plus">
+        <rect class="dbox" x="26" y="114" width="34" height="32" rx="7" fill="#5a2b24" stroke="#ff9a9a" stroke-width="2"/>
+        <text x="43" y="136" text-anchor="middle" font-size="16" font-weight="800" fill="#ffdede">＋</text>
+      </g>
+      <g class="drag" data-drag="minus">
+        <rect class="dbox" x="210" y="114" width="34" height="32" rx="7" fill="#233f5c" stroke="#8ccbff" stroke-width="2"/>
+        <text x="227" y="136" text-anchor="middle" font-size="16" font-weight="800" fill="#dcefff">−</text>
+      </g>
       <!-- 导线 -->
+      <!-- C 批：左 / 右电极插口 -->
+      <g data-drop="L">
+        <rect class="dbox" x="28" y="154" width="104" height="20" rx="6" fill="rgba(255,154,154,.08)" stroke="#ff9a9a" stroke-width="1.5"/>
+        <text x="80" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#ffc8c8">左电极</text>
+      </g>
+      <g data-drop="R">
+        <rect class="dbox" x="268" y="154" width="104" height="20" rx="6" fill="rgba(140,203,255,.08)" stroke="#8ccbff" stroke-width="1.5"/>
+        <text x="320" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#c8e6ff">右电极</text>
+      </g>
       <path d="M70 154 v14 M150 154 v14 M250 154 v14 M330 154 v14" fill="none" stroke="#7fb2cc" stroke-width="2"/>
       <!-- 左槽：电解水 -->
       <text x="106" y="186" text-anchor="middle" font-size="14" font-weight="700" fill="#dcecf7">电解水</text>
@@ -373,7 +410,7 @@ body{background:#06101a}
   </main>
 
   <footer id="bar">
-    <div id="stepHint">试错不扣分，多点点画面里的部件</div>
+    <div id="stepHint">拖 ＋/− 夹子定极性 → 选溶液通电 → 验气 → 镀铜 → 稳流推门</div>
     <div id="bag" class="bag"></div>
     <div class="actions">
       <button id="btnReset" class="btn">↻ 重来</button>
@@ -389,7 +426,7 @@ body{background:#06101a}
       <div class="tagline">07 车间 · 第 6 门</div>
       <div class="ctitle">热交换站 · 电解与电镀</div>
       <p class="story">上一门里，锌和铜自己跑出了电流。这回台上摆着一台带着 +、− 接线柱的直流电源，左边是一只插着两根石墨棒的电解水槽，右边是一只挂着铜片和一把旧铁钥匙的电镀槽。老张在电源盒侧面刻了一行：<b style="color:#ffe0a3">「上回是反应自己发电，这回把电倒着灌回去——看水能不能被拆开，看铜能不能乖乖爬到钥匙上。记住：谁接负极，谁就得电子。」</b></p>
-      <div class="tip">💡 <b>选好两边的溶液，点「▶ 通电」</b>；气柱会按 2:1 长起来，铁钥匙会慢慢镀上铜。点「⇄ 对调极性」看气泡和镀层怎么变。五张工单结完，卡一次稳流，推门。怎么试都不扣分。</div>
+      <div class="tip">💡 <b>拖 ＋ / − 极性夹到「左电极 / 右电极」插口调极性</b>（也可点「⇄ 对调极性」）；选好两边溶液，点「▶ 通电」，气柱按 2:1 长起来、铁钥匙慢慢镀上铜。五张工单结完，卡一次稳流，推门。怎么试都不扣分。</div>
       <button class="btn primary big" id="btnStart">开始探索</button>
       <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
     </div>
@@ -784,6 +821,16 @@ function startOpen(){
   flashWhite();
   setTimeout(showEnd, 700);
 }
+window.__dragCommit = function(key, drop){
+  if (state.busy || state.solved || state.flowed) return;
+  var want = (key === 'plus') === (drop === 'L') ? 0 : 1;
+  if (state.pol === want){
+    showToast('极性没变：左 ' + (want === 0 ? '+' : '−') + ' 右 ' + (want === 0 ? '−' : '+'), 1600);
+    return;
+  }
+  tapFlip();
+};
+
 
 /* ---------- album ---------- */
 function openAlbum(){
@@ -1158,6 +1205,73 @@ function miniHit(){
   }
 }
 window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+/* ---------- C 批：拖拽机关（鼠标 + 触屏，拖到虚线插口松手） ---------- */
+(function(){
+  var sc = document.getElementById('scene');
+  if (!sc) return;
+  var drag = null, moved = false, sx = 0, sy = 0;
+  function svgPt(e){
+    var pt = sc.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    var m = sc.getScreenCTM();
+    return m ? pt.matrixTransform(m.inverse()) : {x:0,y:0};
+  }
+  function hitDrop(e){
+    var ds = sc.querySelectorAll('[data-drop]');
+    for (var i = 0; i < ds.length; i++){
+      var r = ds[i].getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return ds[i];
+    }
+    return null;
+  }
+  function clearHover(){
+    var hs = sc.querySelectorAll('[data-drop].hover');
+    for (var i = 0; i < hs.length; i++) hs[i].classList.remove('hover');
+  }
+  sc.addEventListener('pointerdown', function(e){
+    var el = e.target && e.target.closest ? e.target.closest('[data-drag]') : null;
+    if (!el || !sc.contains(el)) return;
+    var p = svgPt(e);
+    drag = el; moved = false; sx = p.x; sy = p.y;
+    try { drag.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  window.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    var p = svgPt(e), dx = p.x - sx, dy = p.y - sy;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+    moved = true;
+    drag.classList.add('dragging');
+    drag.setAttribute('transform', 'translate(' + dx.toFixed(1) + ',' + dy.toFixed(1) + ')');
+    clearHover();
+    var d = hitDrop(e);
+    if (d) d.classList.add('hover');
+    if (e.cancelable) e.preventDefault();
+  }, {passive:false});
+  window.addEventListener('pointerup', function(e){
+    if (!drag) return;
+    var el = drag, wasMoved = moved;
+    drag = null; moved = false;
+    el.classList.remove('dragging'); el.removeAttribute('transform');
+    clearHover();
+    if (!wasMoved) return;
+    // 拖拽结束后浏览器仍会补发一次 click；在捕获阶段挡掉，避免同时触发原有点击逻辑
+    var block = function(ev){ ev.stopImmediatePropagation(); ev.preventDefault(); };
+    sc.addEventListener('click', block, true);
+    setTimeout(function(){ sc.removeEventListener('click', block, true); }, 120);
+    var d = hitDrop(e);
+    if (d && typeof window.__dragCommit === 'function'){
+      try { window.__dragCommit(el.getAttribute('data-drag'), d.getAttribute('data-drop')); }
+      catch(err){ console.error(err); }
+    } else {
+      showToast('把夹子 / 管口拖到虚线插口上再松手', 1800);
+    }
+  });
+  window.addEventListener('pointercancel', function(){
+    if (!drag) return;
+    drag.classList.remove('dragging'); drag.removeAttribute('transform');
+    clearHover(); drag = null; moved = false;
+  });
+})();
 
 })();
 </script>

@@ -36,8 +36,10 @@ body{
 .gate{display:flex;align-items:center;gap:8px;margin:2px 2px 12px}
 .gline{flex:1;height:1px;background:repeating-linear-gradient(90deg,#2f5a4e 0 6px,transparent 6px 12px)}
 .glabel{font-size:13px;color:#b0d0c4;white-space:nowrap}
-.legend{display:flex;gap:14px;margin:0 2px 16px;font-size:13px;color:#b0d0c4}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0 2px 12px;font-size:13px;color:#b0d0c4}
+.legend span{white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
 .lg{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #24483e}
+.lg.rec{background:#2e7b64;border:1px solid #6bd4ae}
 .lg.done{background:#e7a63c;border-color:#f6c877}
 .lg.open{background:#1d4438;border-color:#f2b34a}
 .lg.lock{border-style:dashed}
@@ -69,11 +71,21 @@ body{
 
 .doors{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:11px}
 .door{
+  position:relative;
   height:29px;border-radius:8px;border:1px solid #24483e;background:#0c1e19;
   display:flex;align-items:center;justify-content:center;
   font-size:13.5px;font-weight:700;color:#8cb0a3;font-variant-numeric:tabular-nums;
   cursor:pointer;transition:transform .08s;
 }
+.door.rec{border-color:#3f8a73;background:#102b23}
+.door.hard{border-color:#d47474;background:#2b1720}
+.door.ext{border-color:#5e9fcf;background:#12283b}
+.door .dm{position:absolute;top:-6px;right:-3px;line-height:1;padding:1px 3px;border-radius:5px;font-size:9px;font-weight:800;font-style:normal;letter-spacing:0;pointer-events:none}
+.door .dm.rec{background:#2e7b64;color:#e6fff4;border:1px solid #6bd4ae}
+.door .dm.hard{background:#a83e4e;color:#ffe3e3;border:1px solid #ff9a9a}
+.door .dm.ext{background:#2c6a9b;color:#e4f4ff;border:1px solid #8ccbff}
+.route-note{margin:0 2px 12px;padding:8px 11px;border-radius:10px;font-size:13px;line-height:1.65;color:#bcd8cd;background:rgba(242,179,74,.08);border:1px dashed rgba(242,179,74,.36)}
+.route-note b{color:#ffd27a}
 .door:active{transform:scale(.94)}
 .door.lock{border-style:dashed;color:#3f6257;cursor:default}
 .door.open{background:#1d4438;border-color:#f2b34a;color:#ffd98a;animation:openglow 1.9s ease-in-out infinite}
@@ -282,7 +294,11 @@ body{
       <span><i class="lg done"></i>已通过</span>
       <span><i class="lg open"></i>可进入</span>
       <span><i class="lg lock"></i>未开放</span>
+      <span><i class="lg rec"></i>建议先走</span>
+      <span><b style="color:#ff9a9a">★</b> 硬门</span>
+      <span><b style="color:#8ccbff">拓</b> 拓展</span>
     </div>
+    <div class="route-note"><b>建议路线</b>：每车间先过前两门（标「荐」），再往后走；标 <b>★</b> 的硬门建议主干学完再碰，标 <b>拓</b> 的超纲内容可跳过。<b>100 门全开、不设门锁</b>——上课要直接点哪一扇都行。</div>
     <div class="site">
       <div id="road"></div>
     </div>
@@ -380,14 +396,21 @@ body{
       else stat = '<span class="cstat"><b>' + c + '</b><i>/' + live + '</i></span>';
 
       var cells = '';
+      var HARD = {'07-08':1,'07-09':1,'08-08':1,'08-09':1,'09-10':1,'10-09':1};
+      var EXT = {'05-06':1,'08-08':1};
       for (var d = 1; d <= 10; d++){
         var id = ws.id + '-' + pad(d);
         var cls = 'door';
         var label = d;
+        var mark = '';
+        var tip = '';
         if (isCleared(id)){ cls += ' done'; }
         else if (LIVE[id]){ cls += ' open'; }
         else { cls += ' lock'; label = '🔒'; }
-        cells += '<div class="' + cls + '" data-id="' + id + '">' + label + '</div>';
+        if (HARD[id]){ cls += ' hard'; mark = '<i class="dm hard">★</i>'; tip = ' · 硬门（建议后置，带二级提示）'; }
+        else if (EXT[id]){ cls += ' ext'; mark = '<i class="dm ext">拓</i>'; tip = ' · 拓展（不在 65 分主干）'; }
+        else if (d <= 2){ cls += ' rec'; mark = '<i class="dm rec">荐</i>'; tip = ' · 建议先走'; }
+        cells += '<div class="' + cls + '" data-id="' + id + '" title="' + id + tip + '">' + label + mark + '</div>';
       }
 
       html += '<div class="card' + (open ? '' : ' locked') + '">' +

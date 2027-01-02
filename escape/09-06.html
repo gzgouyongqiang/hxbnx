@@ -237,6 +237,25 @@ body{background:#060c18}
 .badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
 @media (min-width:760px){#stepHint{margin-top:6px}}
 
+/* ---------- B 批：难度★ / 拓展牌 / 二级提示 ---------- */
+.hardstar{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,107,107,.16);border:1px solid rgba(255,130,130,.55);color:#ffc0c0;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.exttag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(120,190,255,.14);border:1px solid rgba(130,196,255,.5);color:#a6d8ff;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.hpilltag{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.hpilltag .hardstar,.hpilltag .exttag{margin-left:0}
+.extnote{margin:0 0 12px;padding:9px 11px;border-radius:11px;font-size:13.5px;line-height:1.6;color:#cfe6f8;background:rgba(110,170,225,.10);border:1px dashed rgba(130,196,255,.5)}
+.extnote b{color:#a6d8ff}
+.hintbox{margin-top:2px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.65;color:#ffedc8;background:rgba(242,179,74,.10);border:1px solid rgba(242,179,74,.38)}
+.hintbox .hstep{display:block;font-size:12px;letter-spacing:1px;color:#e8bf82;margin-bottom:3px}
+.hintbox b{color:#ffd88a}
+#btnHint.hint-on{border-color:#f2b34a;color:#ffe0a3}
+
+/* ---------- C 批：拖拽机关试点 ---------- */
+.drag{cursor:grab;touch-action:none}
+.drag.dragging{cursor:grabbing;pointer-events:none;filter:drop-shadow(0 2px 6px rgba(255,210,122,.85))}
+[data-drop]{pointer-events:none}
+[data-drop] .dbox{stroke-dasharray:5 4;transition:stroke .15s,stroke-width .15s}
+[data-drop].hover .dbox{stroke:#ffd27a;stroke-width:3;stroke-dasharray:none}
+
 </style>
 </head>
 <body>
@@ -286,7 +305,7 @@ body{background:#060c18}
       <rect x="4" y="106" width="392" height="140" rx="8" fill="url(#panelG)" stroke="#35547a" stroke-width="1.5"/>
       <text x="200" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#8fb4d0">母液去向三选 · 点管路选中</text>
       <!-- P 回浸出段 -->
-      <g class="hot" data-act="insP">
+      <g class="hot drag" data-act="insP" data-drag="insP">
         <rect id="cardP" x="12" y="130" width="116" height="80" rx="6" fill="#0d1a2e" stroke="#35547a" stroke-width="1.6"/>
         <rect x="30" y="152" width="80" height="30" rx="3" fill="#7ad7f0" fill-opacity=".18" stroke="#7ad7f0" stroke-width="1.6"/>
         <line x1="30" y1="164" x2="110" y2="164" stroke="#7ad7f0" stroke-width="2" stroke-dasharray="4 3"/>
@@ -297,7 +316,7 @@ body{background:#060c18}
         <rect class="hit" x="12" y="130" width="116" height="80" fill="#ffffff" fill-opacity="0"/>
       </g>
       <!-- Q 直接全排放 -->
-      <g class="hot" data-act="insQ">
+      <g class="hot drag" data-act="insQ" data-drag="insQ">
         <rect id="cardQ" x="142" y="130" width="116" height="80" rx="6" fill="#0d1a2e" stroke="#35547a" stroke-width="1.6"/>
         <rect x="160" y="152" width="80" height="30" rx="3" fill="#ffb46b" fill-opacity=".18" stroke="#ffb46b" stroke-width="1.6"/>
         <line x1="160" y1="164" x2="240" y2="164" stroke="#ffb46b" stroke-width="2"/>
@@ -308,7 +327,7 @@ body{background:#060c18}
         <rect class="hit" x="142" y="130" width="116" height="80" fill="#ffffff" fill-opacity="0"/>
       </g>
       <!-- R 只补新鲜水 -->
-      <g class="hot" data-act="insR">
+      <g class="hot drag" data-act="insR" data-drag="insR">
         <rect id="cardR" x="272" y="130" width="116" height="80" rx="6" fill="#0d1a2e" stroke="#35547a" stroke-width="1.6"/>
         <rect x="290" y="152" width="80" height="30" rx="3" fill="#c49bff" fill-opacity=".18" stroke="#c49bff" stroke-width="1.6"/>
         <line x1="290" y1="164" x2="370" y2="164" stroke="#c49bff" stroke-width="2"/>
@@ -325,7 +344,7 @@ body{background:#060c18}
       <rect x="4" y="252" width="392" height="128" rx="8" fill="url(#panelG)" stroke="#35547a" stroke-width="1.5"/>
       <text x="200" y="268" text-anchor="middle" font-size="14" font-weight="700" fill="#8fb4d0">循环控制与产率衡算 · 点卡选中</text>
       <!-- A 定期开路 -->
-      <g class="hot" data-act="insA">
+      <g class="hot drag" data-act="insA" data-drag="insA">
         <rect id="cardA" x="12" y="276" width="182" height="46" rx="6" fill="#0d1a2e" stroke="#35547a" stroke-width="1.6"/>
         <text x="103" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#e6f2fc">定期开路放部分液</text>
         <text x="103" y="314" text-anchor="middle" font-size="14" fill="#7ad7f0">控杂质累积</text>
@@ -334,7 +353,7 @@ body{background:#060c18}
         <rect class="hit" x="12" y="276" width="182" height="46" fill="#ffffff" fill-opacity="0"/>
       </g>
       <!-- B 全回用永不排 -->
-      <g class="hot" data-act="insB">
+      <g class="hot drag" data-act="insB" data-drag="insB">
         <rect id="cardB" x="206" y="276" width="182" height="46" rx="6" fill="#0d1a2e" stroke="#35547a" stroke-width="1.6"/>
         <text x="297" y="296" text-anchor="middle" font-size="14" font-weight="700" fill="#e6f2fc">全回用永不排放</text>
         <text x="297" y="314" text-anchor="middle" font-size="14" fill="#c49bff">杂质越滚越浓</text>
@@ -343,7 +362,7 @@ body{background:#060c18}
         <rect class="hit" x="206" y="276" width="182" height="46" fill="#ffffff" fill-opacity="0"/>
       </g>
       <!-- C 净化后再回用 -->
-      <g class="hot" data-act="insC">
+      <g class="hot drag" data-act="insC" data-drag="insC">
         <rect id="cardC" x="12" y="328" width="182" height="46" rx="6" fill="#0d1a2e" stroke="#35547a" stroke-width="1.6"/>
         <text x="103" y="348" text-anchor="middle" font-size="14" font-weight="700" fill="#e6f2fc">净化除杂后再回用</text>
         <text x="103" y="366" text-anchor="middle" font-size="14" fill="#7ad7f0">先除累积杂离子</text>
@@ -352,7 +371,7 @@ body{background:#060c18}
         <rect class="hit" x="12" y="328" width="182" height="46" fill="#ffffff" fill-opacity="0"/>
       </g>
       <!-- D 总产率衡算＋残酸回用 -->
-      <g class="hot" data-act="insD">
+      <g class="hot drag" data-act="insD" data-drag="insD">
         <rect id="cardD" x="206" y="328" width="182" height="46" rx="6" fill="#0d1a2e" stroke="#35547a" stroke-width="1.6"/>
         <text x="297" y="348" text-anchor="middle" font-size="14" font-weight="700" fill="#e6f2fc">核算总产率＋残酸回用</text>
         <text x="297" y="366" text-anchor="middle" font-size="14" fill="#ffb46b">多次收率累加</text>
@@ -361,8 +380,11 @@ body{background:#060c18}
         <rect class="hit" x="206" y="328" width="182" height="46" fill="#ffffff" fill-opacity="0"/>
       </g>
       <!-- 已选区与放行按钮 -->
-      <rect x="10" y="386" width="380" height="38" rx="7" fill="#0d1a2e" stroke="#35547a" stroke-width="1.4"/>
-      <text id="pickedTxt" x="18" y="411" font-size="14" font-weight="700" fill="#8fb4d0">已选：还没点母液去向或控制卡</text>
+      <!-- C 批：回路装配槽（拖入管口 / 阀门牌） -->
+      <g data-drop="loop">
+        <rect class="dbox" x="10" y="386" width="380" height="38" rx="7" fill="#0d1a2e" stroke="#35547a" stroke-width="1.4"/>
+        <text id="pickedTxt" x="18" y="411" font-size="14" font-weight="700" fill="#8fb4d0">已选：还没点母液去向或控制卡</text>
+      </g>
       <g id="gPass" class="hot" data-act="pass">
         <rect id="passBg" x="292" y="390" width="92" height="30" rx="6" fill="#124b5c" stroke="#7ad7f0" stroke-width="1.8"/>
         <text x="338" y="411" text-anchor="middle" font-size="15" font-weight="700" fill="#e6f2fc">放行 ✓</text>
@@ -390,7 +412,7 @@ body{background:#060c18}
   </main>
 
   <footer id="bar">
-    <div id="stepHint">读工单 → 点循环去向与控制卡 → 点「放行」；试错不扣分</div>
+    <div id="stepHint">读工单 → 拖管口/阀门牌进「已选」回路槽（或直接点）→ 点「放行」；试错不扣分</div>
     <div id="bag" class="bag"></div>
     <div class="actions">
       <button id="btnReset" class="btn">↻ 重来</button>
@@ -406,7 +428,7 @@ body{background:#060c18}
       <div class="tagline">09 车间 · 第 6 门</div>
       <div class="ctitle">废水站 · 母液循环路</div>
       <p class="story">结晶罐滤出的母液顺着一条回流管往回走，管口分着「回浸出」「去净化」「定期开路」三只阀门，墙上的循环记录板画着一轮轮上升的杂质曲线。老张把阀门扳手递过来：<b style="color:#7ad7f0">「母液里还沉着没析完的锌，倒掉可惜；可要是一路闭着循环谁也不放，杂质越攒越浓，最后晶体反倒不纯——回用和开路，得两条腿一起走。」</b></p>
-      <div class="tip">💡 <b>读上方工单 → 点循环去向与控制卡选中 → 点右下「放行」</b>；四单过齐后卡准开路时机，再推出口门。点错不扣分。</div>
+      <div class="tip">💡 <b>读上方工单 → 把「母液去向 / 控制卡」拖进下方「已选」回路槽</b>（也可直接点选中）→ 点右下「放行」；四单过齐后卡准开路时机，再推出口门。点错不扣分。</div>
       <button class="btn primary big" id="btnStart">开始探索</button>
       <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
     </div>
@@ -721,6 +743,13 @@ function startOpen(){
   flashWhite();
   setTimeout(showEnd, 700);
 }
+window.__dragCommit = function(key, drop){
+  if (drop !== 'loop' || state.solved || state.busy || state.idx >= ORDERS.length) return;
+  var k = key.replace(/^ins/, '');
+  if (state.picked.indexOf(k) >= 0){ showToast(STEPS[k].name + ' 已经挂在回路上了', 1500); return; }
+  tapIns(k);
+};
+
 
 /* ---------- album ---------- */
 function openAlbum(){
@@ -1095,6 +1124,73 @@ function miniHit(){
   }
 }
 window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+/* ---------- C 批：拖拽机关（鼠标 + 触屏，拖到虚线插口松手） ---------- */
+(function(){
+  var sc = document.getElementById('scene');
+  if (!sc) return;
+  var drag = null, moved = false, sx = 0, sy = 0;
+  function svgPt(e){
+    var pt = sc.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    var m = sc.getScreenCTM();
+    return m ? pt.matrixTransform(m.inverse()) : {x:0,y:0};
+  }
+  function hitDrop(e){
+    var ds = sc.querySelectorAll('[data-drop]');
+    for (var i = 0; i < ds.length; i++){
+      var r = ds[i].getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return ds[i];
+    }
+    return null;
+  }
+  function clearHover(){
+    var hs = sc.querySelectorAll('[data-drop].hover');
+    for (var i = 0; i < hs.length; i++) hs[i].classList.remove('hover');
+  }
+  sc.addEventListener('pointerdown', function(e){
+    var el = e.target && e.target.closest ? e.target.closest('[data-drag]') : null;
+    if (!el || !sc.contains(el)) return;
+    var p = svgPt(e);
+    drag = el; moved = false; sx = p.x; sy = p.y;
+    try { drag.setPointerCapture(e.pointerId); } catch(err){}
+  });
+  window.addEventListener('pointermove', function(e){
+    if (!drag) return;
+    var p = svgPt(e), dx = p.x - sx, dy = p.y - sy;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+    moved = true;
+    drag.classList.add('dragging');
+    drag.setAttribute('transform', 'translate(' + dx.toFixed(1) + ',' + dy.toFixed(1) + ')');
+    clearHover();
+    var d = hitDrop(e);
+    if (d) d.classList.add('hover');
+    if (e.cancelable) e.preventDefault();
+  }, {passive:false});
+  window.addEventListener('pointerup', function(e){
+    if (!drag) return;
+    var el = drag, wasMoved = moved;
+    drag = null; moved = false;
+    el.classList.remove('dragging'); el.removeAttribute('transform');
+    clearHover();
+    if (!wasMoved) return;
+    // 拖拽结束后浏览器仍会补发一次 click；在捕获阶段挡掉，避免同时触发原有点击逻辑
+    var block = function(ev){ ev.stopImmediatePropagation(); ev.preventDefault(); };
+    sc.addEventListener('click', block, true);
+    setTimeout(function(){ sc.removeEventListener('click', block, true); }, 120);
+    var d = hitDrop(e);
+    if (d && typeof window.__dragCommit === 'function'){
+      try { window.__dragCommit(el.getAttribute('data-drag'), d.getAttribute('data-drop')); }
+      catch(err){ console.error(err); }
+    } else {
+      showToast('把夹子 / 管口拖到虚线插口上再松手', 1800);
+    }
+  });
+  window.addEventListener('pointercancel', function(){
+    if (!drag) return;
+    drag.classList.remove('dragging'); drag.removeAttribute('transform');
+    clearHover(); drag = null; moved = false;
+  });
+})();
 
 })();
 </script>
