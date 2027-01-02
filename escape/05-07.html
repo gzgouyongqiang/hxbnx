@@ -402,7 +402,7 @@ body{background:#120b09}
   </main>
 
   <footer id="bar">
-    <div id="stepHint">先看分层，再开塞</div>
+    <div id="stepHint">试错不扣分，多点点画面里的部件</div>
     <div id="bag" class="bag"></div>
     <div class="actions">
       <button id="btnReset" class="btn">↻ 重来</button>
@@ -452,7 +452,7 @@ var FIND = {
     text:'硫的熔点较低，中火慢慢加热，含硫矿石里的硫先熔化，顺着陶管流进收集盘——火太旺反倒会烧起来。',
     eq:['硫熔点较低（约 113℃），受热先熔化']},
   d2:{title:'升华再凝华，冷盖上结针晶',
-    text:'把收来的硫再加热，硫变成硫蒸气（升华），碰到上方冰凉的铁盖又凝成淡黄色针状晶体（凝华），两步都是物理变化。',
+    text:'把收来的硫控温加热，让它在低于熔点时直接汽化成硫蒸气（升华），碰到上方冰凉的铁盖又凝成淡黄色针状晶体（凝华），两步都是物理变化。',
     eq:['硫：加热升华 → 遇冷凝华']},
   d3:{title:'把硫晶刮进瓶里',
     text:'从冷盖下轻轻刮下针状硫晶，装进小瓶——这就是火药里那撮淡黄的硫。',
@@ -581,7 +581,7 @@ function closeAllWraps(){
 function openRuleSheet(){
   openSheet(
     '<div class="sheetTitle">老张的检修牌</div>' +
-    '<div class="paper">' + "硫的熔点较低（约 113℃），沸点是 445℃：把含硫矿石用中火慢慢加热，硫先熔化流出来，别用猛火，否则硫直接在空气里烧起来生成有刺激性气味的 SO₂（S + O₂ 点燃→ SO₂）。收来的硫再加热会变成硫蒸气，这是升华；上面放一块冷盖，硫蒸气遇冷又凝成淡黄色针状晶体，这是凝华。升华和凝华都是物理变化，冷盖没放，硫蒸气就跑光了。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<div class="paper">' + "硫的熔点较低（约 113℃），沸点是 445℃：把含硫矿石用中火慢慢加热，硫先熔化流出来，别用猛火，否则硫直接在空气里烧起来生成有刺激性气味的 SO₂（S + O₂ 点燃→ SO₂）。收来的硫在控温下加热，不经过液体直接汽化成硫蒸气，这是升华（常压下猛火会先熔后沸，113℃ 熔、445℃ 沸，升华提纯靠控温）；上面放一块冷盖，硫蒸气遇冷又凝成淡黄色针状晶体，这是凝华。升华和凝华都是物理变化，冷盖没放，硫蒸气就跑光了。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
     '<button class="btn primary wide" data-close>知道了</button>'
   );
 }

@@ -422,7 +422,7 @@ body{
 
   /* ---------- 引子 ---------- */
   var BEATS = [
-    '<div class="ib-k">22:47　三号车间　试剂库</div>' +
+    '<div class="ib-k">22:47　一号车间　试剂库</div>' +
     '<div class="ib-big">卷闸门落了下来。</div>' +
     '<div class="ib-line">不是你关的。</div>',
 
@@ -589,10 +589,11 @@ body{
 
   /* ---------- 成就墙：全部从存档实时计算，兼容旧版 ach ---------- */
   var ACH_GROUPS = ['开门本事', '探查本事', '厂区进度'];
+  var PHEN_TOTAL = {'01-01':6, '01-02':5, '01-03':6, '01-04':6, '01-05':6, '01-06':6, '01-07':6, '01-08':6, '01-09':6, '01-10':6, '02-01':6, '02-02':6, '02-03':6, '02-04':6, '02-05':6, '02-06':6, '02-07':6, '02-08':6, '02-09':6, '02-10':6, '03-01':6, '03-02':6, '03-03':6, '03-04':6, '03-05':6, '03-06':6, '03-07':6, '03-08':6, '03-09':6, '03-10':6, '04-01':6, '04-02':6, '04-03':6, '04-04':6, '04-05':6, '04-06':6, '04-07':6, '04-08':6, '04-09':6, '04-10':6, '05-01':6, '05-02':6, '05-03':6, '05-04':6, '05-05':6, '05-06':6, '05-07':6, '05-08':6, '05-09':6, '05-10':6, '06-01':6, '06-02':6, '06-03':6, '06-04':6, '06-05':6, '06-06':6, '06-07':6, '06-08':6, '06-09':6, '06-10':7, '07-01':7, '07-02':7, '07-03':7, '07-04':7, '07-05':8, '07-06':8, '07-07':8, '07-08':7, '07-09':7, '07-10':7, '08-01':7, '08-02':7, '08-03':7, '08-04':7, '08-05':7, '08-06':7, '08-07':7, '08-08':7, '08-09':7, '08-10':7, '09-01':7, '09-02':7, '09-03':7, '09-04':7, '09-05':7, '09-06':7, '09-07':7, '09-08':7, '09-09':7, '09-10':7, '10-01':7, '10-02':7, '10-03':7, '10-04':7, '10-05':7, '10-06':7, '10-07':7, '10-08':7, '10-09':7, '10-10':7};
   function calcAch(){
     var cl = prog.cleared || {}, keys = Object.keys(cl), n = keys.length;
     var old = prog.ach || {};
-    var tBest = 9999, fast = 0, secrets = 0, bestFound = 0, bestStreak = 0, cur = 0;
+    var tBest = 9999, fast = 0, secrets = 0, bestFound = 0, bestStreak = 0, cur = 0, fullN = 0;
     var byTime = keys.slice().sort(function(a, b){ return (cl[a].at || 0) - (cl[b].at || 0); });
     byTime.forEach(function(k){
       var r = cl[k]; if (!r) return;
@@ -600,8 +601,9 @@ body{
       if (r.t <= 60) fast++;
       secrets += (r.secrets || 0);
       var fnd = (r.found !== undefined ? r.found : (r.f !== undefined ? r.f : 0));
+      var tot = PHEN_TOTAL[k] || 0;
       if (fnd > bestFound) bestFound = fnd;
-      if (fnd >= 6){ cur++; if (cur > bestStreak) bestStreak = cur; }
+      if (tot && fnd >= tot){ fullN++; cur++; if (cur > bestStreak) bestStreak = cur; }
       else cur = 0;
     });
     var frags = FRAGS.filter(function(f){ return !!cl[f.id]; }).length;
@@ -619,7 +621,7 @@ body{
       {id:'clean', g:0, icon:'🎯', name:'一气呵成', desc:'少走弯路一次过关', val:!!old.clean ? 1 : 0, goal:1, hint:!!old.clean ? '首获：' + (old.clean.lvl || '厂区') : '别来回瞎试', done:!!old.clean},
       {id:'fast5', g:0, icon:'⏱️', name:'闪电五连', desc:'5 道门都在 60 秒内通过', val:fast, goal:5, hint:fast + '/5 道', done:fast >= 5},
 
-      {id:'full', g:1, icon:'🔍', name:'火眼金睛', desc:'单局收齐全部现象', val:(bestFound >= 6 || !!old.full) ? 1 : 0, goal:1, hint:'最多收齐 ' + bestFound + ' 条', done:(bestFound >= 6 || !!old.full)},
+      {id:'full', g:1, icon:'🔍', name:'火眼金睛', desc:'单局收齐本门全部现象', val:(fullN >= 1 || !!old.full) ? 1 : 0, goal:1, hint:(fullN > 0 ? '已收齐 ' + fullN + ' 门' : '最多收 ' + bestFound + ' 条'), done:(fullN >= 1 || !!old.full)},
       {id:'streak', g:1, icon:'🔥', name:'连中三局', desc:'连续 3 局收齐全部现象', val:Math.max(bestStreak, prog.streak || 0), goal:3, hint:'当前最长 ' + Math.max(bestStreak, prog.streak || 0) + '/3', done:(bestStreak >= 3 || (prog.streak || 0) >= 3 || !!old.streak)},
       {id:'secret4', g:1, icon:'✦', name:'藏宝猎人', desc:'累计挖出 4 个隐藏现象', val:secrets, goal:4, hint:secrets + '/4 个', done:secrets >= 4},
       {id:'secret10', g:1, icon:'🧫', name:'民间科学家', desc:'累计挖出 10 个隐藏现象', val:secrets, goal:10, hint:secrets + '/10 个', done:secrets >= 10},

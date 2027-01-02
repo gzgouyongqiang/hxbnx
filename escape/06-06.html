@@ -410,7 +410,7 @@ body{background:#07110f}
   </main>
 
   <footer id="bar">
-    <div id="stepHint">先看分层，再开塞</div>
+    <div id="stepHint">试错不扣分，多点点画面里的部件</div>
     <div id="bag" class="bag"></div>
     <div class="actions">
       <button id="btnReset" class="btn">↻ 重来</button>
@@ -468,9 +468,9 @@ var FIND = {
   d4:{title:'卤锁开了，推门',
     text:'A 管验出了溴，B 管试出了烯，两路走通，卤锁自己弹开。门后刻着下一间的名字——「皂化锅」。',
     eq:['出口 → 下一间：油脂的皂化']},
-  x1:{title:'直接滴 AgNO₃：褐色沉淀糊住了结果',
-    text:'水解液里还泡着过量的 NaOH，直接滴 AgNO₃ 会先生成棕褐色 AgOH 沉淀（随即变 Ag₂O），到底有没有淡黄色的 AgBr 根本看不清。必须先加稀硝酸中和 NaOH，再滴 AgNO₃。',
-    eq:['AgNO₃ + NaOH → AgOH↓(褐) → Ag₂O；先加稀硝酸再检验']},
+  x1:{title:'直接滴 AgNO₃：白色 AgOH 转眼变棕黑',
+    text:'水解液里还泡着过量的 NaOH，直接滴 AgNO₃ 会先生成白色 AgOH 沉淀，随即分解成棕黑色的 Ag₂O，到底有没有淡黄色的 AgBr 根本看不清。必须先加稀硝酸中和 NaOH，再滴 AgNO₃。',
+    eq:['Ag⁺ + OH⁻ → AgOH↓(白) → Ag₂O(棕黑)；先加稀硝酸再检验']},
   x2:{title:'B 管倒成水溶液：水解去了，溴水不褪色',
     text:'B 管要走消去成烯，该用 NaOH 乙醇溶液；倒成 NaOH 水溶液，加热只会水解成乙醇，不产生乙烯，溴水纹丝不动。换乙醇溶液再来。',
     eq:['B 管：NaOH 乙醇溶液 → 消去出乙烯；水溶液只水解']}
@@ -586,7 +586,7 @@ function closeAllWraps(){
 function openRuleSheet(){
   openSheet(
     '<div class="sheetTitle">老张的检修牌</div>' +
-    '<div class="paper">' + "溴乙烷（CH₃CH₂Br）里的溴原子在不同条件下走两条路。① 水解（取代）：在 NaOH 水溶液里加热，溴被羟基取代，生成乙醇和 NaBr——CH₃CH₂Br + NaOH →(水Δ) CH₃CH₂OH + NaBr。② 消去：在 NaOH 乙醇溶液里加热，分子内脱去 HBr 生成乙烯——CH₃CH₂Br + NaOH →(乙醇Δ) CH₂=CH₂↑ + NaBr + H₂O。检验水解生成的 Br⁻：水解液里有过量的 NaOH，直接滴 AgNO₃ 会先生成棕褐色 AgOH，必须先加稀硝酸中和，再滴 AgNO₃，看到淡黄色 AgBr 沉淀才算数。检验乙烯：把气体通入溴水，溴水褪色（CH₂=CH₂ + Br₂ → CH₂BrCH₂Br，加成反应）。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
+    '<div class="paper">' + "溴乙烷（CH₃CH₂Br）里的溴原子在不同条件下走两条路。① 水解（取代）：在 NaOH 水溶液里加热，溴被羟基取代，生成乙醇和 NaBr——CH₃CH₂Br + NaOH →(水Δ) CH₃CH₂OH + NaBr。② 消去：在 NaOH 乙醇溶液里加热，分子内脱去 HBr 生成乙烯——CH₃CH₂Br + NaOH →(乙醇Δ) CH₂=CH₂↑ + NaBr + H₂O。检验水解生成的 Br⁻：水解液里有过量的 NaOH，直接滴 AgNO₃ 会先生成白色 AgOH（随即分解成棕黑色 Ag₂O），必须先加稀硝酸中和，再滴 AgNO₃，看到淡黄色 AgBr 沉淀才算数。检验乙烯：把气体通入溴水，溴水褪色（CH₂=CH₂ + Br₂ → CH₂BrCH₂Br，加成反应）。" + '<br><span style="float:right;opacity:.7">—— 老张</span></div>' +
     '<button class="btn primary wide" data-close>知道了</button>'
   );
 }
@@ -687,7 +687,7 @@ function addAg(){
   if (!state.leftDilute){
     if (!has('x1')) grant('x1');
     beep('wrong'); shakeScene();
-    showToast('水解液里还泡着 NaOH——直接滴 AgNO₃ 会先生成棕褐色 AgOH。先加稀硝酸', 2600);
+    showToast('水解液里还泡着 NaOH——直接滴 AgNO₃ 会先生成白色 AgOH（随即变棕黑 Ag₂O）。先加稀硝酸', 2600);
     renderAll();
     return;
   }

@@ -577,7 +577,7 @@ var SECRETS = {
 var LABEL = {
   H: {
     name: 'Cl',
-    desc: '标签只剩右半截，残字「Cl」。瓶里是浑浊的液体。',
+    desc: '标签只剩右半截，残字「Cl」。瓶里是无色透明的液体，瓶身蒙着灰看着发浑。',
     parts:
       '<path d="M-3 -11 Q4 -12 10 -8 L8 -3 L12 1 L10 6 L12 10 Q4 12 -2 7 L0 2 L-5 -1 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
       '<path d="M-5 -1 L0 2 L-2 7 L-6 3 Z" fill="#c2ab6c"/>' +
@@ -587,7 +587,7 @@ var LABEL = {
   },
   N: {
     name: 'N…OH',
-    desc: '标签中间穿了个洞，两头剩「N」和「OH」。浑浊的液体。',
+    desc: '标签中间穿了个洞，两头剩「N」和「OH」。液体无色透明，只是瓶壁积灰看不真。',
     parts:
       '<path d="M-13 -8 Q-5 -10 1 -8 Q8 -10 13 -6 L12 0 L13 6 Q6 9 0 7 Q-7 10 -13 7 L-11 0 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
       '<ellipse cx="-0.8" cy="0.3" rx="2.2" ry="3" fill="#1d3b33"/>' +
@@ -962,7 +962,7 @@ function addToBeaker(k){
   var toast = $('#labToast');
   if (state.beaker.length === 1){
     setLiquid(54, '#3f7d70');
-    setLabText(k === 'nail' ? '铁钉“咚”地沉到杯底。液体晃了晃，暂时看不出什么。' : '倒进去了。浑浊的液体晃了晃，暂时看不出什么。');
+    setLabText(k === 'nail' ? '铁钉“咚”地沉到杯底。液体晃了晃，暂时看不出什么。' : '倒进去了。无色透明的液体晃了晃，暂时看不出什么。');
     toast.classList.remove('show');
     renderLab();
     return;
