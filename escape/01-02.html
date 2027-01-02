@@ -500,33 +500,33 @@ var SECRETS = {
 var LABEL = {
   NA: {
     name: 'Na',
-    desc: '标签被水汽泡得只剩左半张，残字勉强认出「Na」，后半截烂没了。瓶里是清亮的液体。',
+    desc: '标签被水汽泡得只剩左半张，残字只留个「…a」，前面全烂没了。瓶里是清亮的液体。',
     parts:
       '<path d="M-11 -8 Q-4 -10 2 -8 Q8 -10 12 -5 L11 1 L13 6 Q6 9 -2 7 L-6 9 L-9 2 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
       '<path d="M-9 2 L-12 6 L-8 5 Z" fill="#c2ab6c"/>' +
       '<circle cx="9.6" cy="-3" r="1.7" fill="#1d3b33"/>' +
       '<ellipse cx="2" cy="7.6" rx="4.4" ry="1.4" fill="#b09455" opacity=".45"/>' +
-      '<text x="-1" y="3.5" text-anchor="middle" font-size="14" font-weight="800" fill="#3f341c">Na</text>'
+      '<text x="-1" y="3.5" text-anchor="middle" font-size="12" font-weight="800" fill="#3f341c">…a</text>'
   },
   K: {
     name: 'K',
-    desc: '标签中间裂开一道口子，只剩一个「K」，旁边的字全烂了。瓶里是清亮的液体。',
+    desc: '标签中间裂开一道口子，只剩开头的「K…」，后面的字全烂了。瓶里是清亮的液体。',
     parts:
       '<path d="M-10 -8 Q-3 -11 5 -9 L9 -4 L12 2 L10 7 Q2 10 -6 8 L-8 3 L-11 0 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
       '<path d="M-11 0 L-14 4 L-9 5 Z" fill="#c2ab6c"/>' +
       '<circle cx="7.2" cy="-3.6" r="1.4" fill="#1d3b33"/>' +
       '<ellipse cx="5" cy="7.4" rx="4" ry="1.3" fill="#b09455" opacity=".45"/>' +
-      '<text x="-1" y="3.5" text-anchor="middle" font-size="14" font-weight="800" fill="#3f341c">K</text>'
+      '<text x="-1" y="3.5" text-anchor="middle" font-size="12" font-weight="800" fill="#3f341c">K…</text>'
   },
   CU: {
     name: 'Cu',
-    desc: '标签被撕掉一角，残字「Cu」还算完整，后面的字没了。瓶里是清亮的液体。',
+    desc: '标签被撕掉一角，只剩尾巴一个「…u」，前面全没了。瓶里是清亮的液体。',
     parts:
       '<path d="M-12 -7 Q-6 -9 0 -8 Q7 -10 13 -6 L12 0 L13 6 Q7 9 1 8 Q-6 10 -12 6 L-10 0 Z" fill="#d8c793" stroke="#9c8650" stroke-width=".8" stroke-linejoin="round"/>' +
       '<path d="M9 -8 L14 -6 L11 -2 Z" fill="#c2ab6c"/>' +
       '<circle cx="-9" cy="4" r="1.3" fill="#1d3b33"/>' +
       '<ellipse cx="4" cy="7.6" rx="4.2" ry="1.3" fill="#b09455" opacity=".45"/>' +
-      '<text x="1" y="3.6" text-anchor="middle" font-size="16" font-weight="800" fill="#3f341c">Cu</text>'
+      '<text x="1" y="3.6" text-anchor="middle" font-size="12" font-weight="800" fill="#3f341c">…u</text>'
   }
 };
 
@@ -603,13 +603,14 @@ function updateHud(){
 }
 function renderTray(){
   var html = '<span class="baglabel">焰色记录</span>';
-  SLOT_KEYS.forEach(function(k){
+  var POS = ['左瓶', '中间瓶', '右瓶'];
+  SLOT_KEYS.forEach(function(k, i){
     var salt = state.slots[k];
     var lb = LABEL[salt];
     if (state.burned[salt]){
-      html += '<span class="chip on">' + lb.name + ' 瓶 → ' + FLAME[salt].colorName + '</span>';
+      html += '<span class="chip on">' + POS[i] + ' → ' + FLAME[salt].colorName + '（' + lb.name + '）</span>';
     } else {
-      html += '<span class="chip">' + lb.name + ' 瓶 · 未试</span>';
+      html += '<span class="chip">' + POS[i] + ' · 未试</span>';
     }
   });
   $('#bag').innerHTML = html;

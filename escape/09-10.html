@@ -237,6 +237,18 @@ body{background:#060c18}
 .badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
 @media (min-width:760px){#stepHint{margin-top:6px}}
 
+/* ---------- B 批：难度★ / 拓展牌 / 二级提示 ---------- */
+.hardstar{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,107,107,.16);border:1px solid rgba(255,130,130,.55);color:#ffc0c0;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.exttag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(120,190,255,.14);border:1px solid rgba(130,196,255,.5);color:#a6d8ff;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.hpilltag{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.hpilltag .hardstar,.hpilltag .exttag{margin-left:0}
+.extnote{margin:0 0 12px;padding:9px 11px;border-radius:11px;font-size:13.5px;line-height:1.6;color:#cfe6f8;background:rgba(110,170,225,.10);border:1px dashed rgba(130,196,255,.5)}
+.extnote b{color:#a6d8ff}
+.hintbox{margin-top:2px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.65;color:#ffedc8;background:rgba(242,179,74,.10);border:1px solid rgba(242,179,74,.38)}
+.hintbox .hstep{display:block;font-size:12px;letter-spacing:1px;color:#e8bf82;margin-bottom:3px}
+.hintbox b{color:#ffd88a}
+#btnHint.hint-on{border-color:#f2b34a;color:#ffe0a3}
+
 </style>
 </head>
 <body>
@@ -250,6 +262,7 @@ body{background:#060c18}
       </div>
     </div>
     <div class="hright">
+      <div class="hpilltag"><span class="hardstar">★★ 硬门</span></div>
       <div id="timer">00:00</div>
       <div class="pill" id="pillFound">现象 0/6</div>
     </div>
@@ -326,8 +339,10 @@ body{background:#060c18}
 
   <footer id="bar">
     <div id="stepHint">四条工艺回路逐路校核，判据选对灯才亮</div>
+    <div id="hintBox" class="hintbox" style="display:none"></div>
     <div id="bag" class="bag"></div>
     <div class="actions">
+      <button id="btnHint" class="btn">💡 提示</button>
       <button id="btnReset" class="btn">↻ 重来</button>
       <button id="btnAlbum" class="btn">📒 现象 0/6</button>
     </div>
@@ -338,7 +353,7 @@ body{background:#060c18}
 
   <div id="introWrap" class="overlay center open">
     <div class="card" id="intro">
-      <div class="tagline">09 车间 · 第 10 门 · 终门</div>
+      <div class="tagline">09 车间 · 第 10 门 · 终门 <span class="hardstar">★★ 硬门</span></div>
       <div class="ctitle">废水站 · 废水站总控</div>
       <p class="story">废水站最里侧，四条工艺管线一齐汇进总控台：预处理浸出、净化除杂、结晶循环、三废总账，四盏指示灯全灭，读数「0/4」。台面上压着老张最后一张出厂单：<b style="color:#7ad7f0">「九道门练的全是同一件事：让锌走到成品，让杂质和三废各有去处。顺序别倒、杂质别添、母液别憋死、账别算歪——四路贯通，这条线才算能开工。」</b></p>
       <div class="tip">💡 <b>看工单上的问题，点底部三张判据卡里对的那张</b>，每校亮一条工艺回路，总控就亮一格。四路全通后启动总控，推门毕业。选错不扣分。</div>
@@ -992,6 +1007,31 @@ function miniHit(){
   }
 }
 window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+/* ---------- B 批：二级提示（第一级指方向，第二级点到具体部件/卡片） ---------- */
+(function(){
+  var hb = document.getElementById('btnHint'), hbox = document.getElementById('hintBox');
+  if (!hb || !hbox) return;
+  var HS = ["四张判据卡对应四道工单，每轮抓一个关键词：浸出「不添杂」、除铁「不丢锌」、结晶「母液怎么管」、收口「尾气与产率」。", "按顺序选：①细磨控酸 ②H₂O₂ 先氧化（Fe²⁺ 直沉要 pH≈9，会把 Zn²⁺ 一起沉掉）③晶膜＋开路（母液永不排会富集杂质）④两级碱吸、按 Zn 守恒。"], hl = 0;
+  hb.addEventListener('click', function(){
+    if (hl >= HS.length){
+      showToast('提示已经给到第二级啦，顺着它再试一次', 1800);
+      return;
+    }
+    var h = HS[hl]; hl++;
+    hbox.style.display = 'block';
+    hbox.innerHTML = '<span class="hstep">提示 ' + hl + ' / ' + HS.length + (hl === 1 ? ' · 先看方向' : ' · 再点到具体部件') + '</span>' + h;
+    hb.textContent = hl >= HS.length ? '💡 已到底' : '💡 再提示';
+    hb.classList.add('hint-on');
+    try { beep('tap'); } catch(e){}
+  });
+  var rb = document.getElementById('btnReset');
+  if (rb) rb.addEventListener('click', function(){
+    hl = 0;
+    hbox.style.display = 'none'; hbox.innerHTML = '';
+    hb.textContent = '💡 提示'; hb.classList.remove('hint-on');
+  });
+})();
 
 })();
 </script>

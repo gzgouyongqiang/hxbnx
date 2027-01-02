@@ -237,6 +237,18 @@ body{background:#06101a}
 .badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
 @media (min-width:760px){#stepHint{margin-top:6px}}
 
+/* ---------- B 批：难度★ / 拓展牌 / 二级提示 ---------- */
+.hardstar{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,107,107,.16);border:1px solid rgba(255,130,130,.55);color:#ffc0c0;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.exttag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(120,190,255,.14);border:1px solid rgba(130,196,255,.5);color:#a6d8ff;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.hpilltag{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.hpilltag .hardstar,.hpilltag .exttag{margin-left:0}
+.extnote{margin:0 0 12px;padding:9px 11px;border-radius:11px;font-size:13.5px;line-height:1.6;color:#cfe6f8;background:rgba(110,170,225,.10);border:1px dashed rgba(130,196,255,.5)}
+.extnote b{color:#a6d8ff}
+.hintbox{margin-top:2px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.65;color:#ffedc8;background:rgba(242,179,74,.10);border:1px solid rgba(242,179,74,.38)}
+.hintbox .hstep{display:block;font-size:12px;letter-spacing:1px;color:#e8bf82;margin-bottom:3px}
+.hintbox b{color:#ffd88a}
+#btnHint.hint-on{border-color:#f2b34a;color:#ffe0a3}
+
 </style>
 </head>
 <body>
@@ -250,6 +262,7 @@ body{background:#06101a}
       </div>
     </div>
     <div class="hright">
+      <div class="hpilltag"><span class="hardstar">★★ 硬门</span></div>
       <div id="timer">00:00</div>
       <div class="pill" id="pillFound">现象 0/6</div>
     </div>
@@ -358,8 +371,10 @@ body{background:#06101a}
 
   <footer id="bar">
     <div id="stepHint">试错不扣分，多点点画面里的部件</div>
+    <div id="hintBox" class="hintbox" style="display:none"></div>
     <div id="bag" class="bag"></div>
     <div class="actions">
+      <button id="btnHint" class="btn">💡 提示</button>
       <button id="btnReset" class="btn">↻ 重来</button>
       <button id="btnAlbum" class="btn">📒 现象 0/6</button>
     </div>
@@ -370,7 +385,7 @@ body{background:#06101a}
 
   <div id="introWrap" class="overlay center open">
     <div class="card" id="intro">
-      <div class="tagline">07 车间 · 第 8 门</div>
+      <div class="tagline">07 车间 · 第 8 门 <span class="hardstar">★★ 硬门</span></div>
       <div class="ctitle">热交换站 · 反应热与盖斯定律</div>
       <p class="story">门后墙上挂着三层石阶，石阶旁边钉着一本泛黄的热账本。顶层刻着「C + O₂」，底层刻着「CO₂」，中间还空着一级。一颗金球停在顶层，旁边压着老张的字条：<b style="color:#ffe0a3">「电解是把电存进产物里；现在反过来，把反应放出的热当成一笔账来算。一笔往下降，一笔得倒着爬——两笔相加，中间那级台阶自己就消掉了。」</b></p>
       <div class="tip">💡 <b>先点「走账①」让金球落到底层</b>；再点「⇄ 反向」把账②倒过来并「走账②」爬上中层；「合算」后选出目标反应的 ΔH₃，稳住热账推门。怎么试都不扣分。</div>
@@ -1080,6 +1095,31 @@ function miniHit(){
   }
 }
 window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+/* ---------- B 批：二级提示（第一级指方向，第二级点到具体部件/卡片） ---------- */
+(function(){
+  var hb = document.getElementById('btnHint'), hbox = document.getElementById('hintBox');
+  if (!hb || !hbox) return;
+  var HS = ["先看方向：账②原式放热，目标反应却要它倒着走——先点「⇄ 反向」，让 ΔH₂ 从 −283.0 变成 +283.0。", "顺序：走账① → ⇄ 反向 → 走账② → 合算。选 ΔH₃ 时盯住符号：中间产物 CO₂ 一正一负相消，总账 = −393.5 + 283.0。"], hl = 0;
+  hb.addEventListener('click', function(){
+    if (hl >= HS.length){
+      showToast('提示已经给到第二级啦，顺着它再试一次', 1800);
+      return;
+    }
+    var h = HS[hl]; hl++;
+    hbox.style.display = 'block';
+    hbox.innerHTML = '<span class="hstep">提示 ' + hl + ' / ' + HS.length + (hl === 1 ? ' · 先看方向' : ' · 再点到具体部件') + '</span>' + h;
+    hb.textContent = hl >= HS.length ? '💡 已到底' : '💡 再提示';
+    hb.classList.add('hint-on');
+    try { beep('tap'); } catch(e){}
+  });
+  var rb = document.getElementById('btnReset');
+  if (rb) rb.addEventListener('click', function(){
+    hl = 0;
+    hbox.style.display = 'none'; hbox.innerHTML = '';
+    hb.textContent = '💡 提示'; hb.classList.remove('hint-on');
+  });
+})();
 
 })();
 </script>

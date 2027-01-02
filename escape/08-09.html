@@ -237,6 +237,18 @@ body{background:#071614}
 .badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
 @media (min-width:760px){#stepHint{margin-top:6px}}
 
+/* ---------- B 批：难度★ / 拓展牌 / 二级提示 ---------- */
+.hardstar{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,107,107,.16);border:1px solid rgba(255,130,130,.55);color:#ffc0c0;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.exttag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(120,190,255,.14);border:1px solid rgba(130,196,255,.5);color:#a6d8ff;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.hpilltag{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.hpilltag .hardstar,.hpilltag .exttag{margin-left:0}
+.extnote{margin:0 0 12px;padding:9px 11px;border-radius:11px;font-size:13.5px;line-height:1.6;color:#cfe6f8;background:rgba(110,170,225,.10);border:1px dashed rgba(130,196,255,.5)}
+.extnote b{color:#a6d8ff}
+.hintbox{margin-top:2px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.65;color:#ffedc8;background:rgba(242,179,74,.10);border:1px solid rgba(242,179,74,.38)}
+.hintbox .hstep{display:block;font-size:12px;letter-spacing:1px;color:#e8bf82;margin-bottom:3px}
+.hintbox b{color:#ffd88a}
+#btnHint.hint-on{border-color:#f2b34a;color:#ffe0a3}
+
 </style>
 </head>
 <body>
@@ -250,6 +262,7 @@ body{background:#071614}
       </div>
     </div>
     <div class="hright">
+      <div class="hpilltag"><span class="hardstar">★★ 硬门</span></div>
       <div id="timer">00:00</div>
       <div class="pill" id="pillFound">现象 0/6</div>
     </div>
@@ -403,8 +416,10 @@ body{background:#071614}
 
   <footer id="bar">
     <div id="stepHint">补空白对照 → 驳回双变量 → 驳回单次结论 → 复审放行 → 推门</div>
+    <div id="hintBox" class="hintbox" style="display:none"></div>
     <div id="bag" class="bag"></div>
     <div class="actions">
+      <button id="btnHint" class="btn">💡 提示</button>
       <button id="btnReset" class="btn">↻ 重来</button>
       <button id="btnAlbum" class="btn">📒 现象 0/6</button>
     </div>
@@ -415,7 +430,7 @@ body{background:#071614}
 
   <div id="introWrap" class="overlay center open">
     <div class="card" id="intro">
-      <div class="tagline">08 车间 · 第 9 门</div>
+      <div class="tagline">08 车间 · 第 9 门 <span class="hardstar">★★ 硬门</span></div>
       <div class="ctitle">质检中心 · 方案评审室</div>
       <p class="story">氧化滴定台尽头是一间亮着白灯的评审室，大屏上轮番滚动着各班组送来的实验方案。老张把审核章拍在桌面上：<b style="color:#7fe6cc">「仪器会用了还不算完——一份方案少了空白对照、变量没控住、只做一次就下结论，数据再漂亮也得驳回。」</b></p>
       <div class="tip">💡 <b>按 ①→④ 审完四份方案</b>：补空白 → 驳回双变量 → 驳回单次结论 → 复审放行。试错不扣分。</div>
@@ -1123,6 +1138,31 @@ function miniHit(){
   }
 }
 window.__miniTest = {start: miniStart, hit: miniHit, cfg: MINI_CFG, state: miniState};
+
+/* ---------- B 批：二级提示（第一级指方向，第二级点到具体部件/卡片） ---------- */
+(function(){
+  var hb = document.getElementById('btnHint'), hbox = document.getElementById('hintBox');
+  if (!hb || !hbox) return;
+  var HS = ["四份方案各有一个漏洞：缺对照、双变量、只做一次，或其实没毛病。别急着盖章，先看每份方案「变了哪个条件」。", "①方案 A 选「补不加 FeCl₃ 的空白组」；②方案 B 浓度温度同时变，点「驳回」；③方案 C 只测一次，驳回要重复多组；④方案 D 四项齐备，准予放行。"], hl = 0;
+  hb.addEventListener('click', function(){
+    if (hl >= HS.length){
+      showToast('提示已经给到第二级啦，顺着它再试一次', 1800);
+      return;
+    }
+    var h = HS[hl]; hl++;
+    hbox.style.display = 'block';
+    hbox.innerHTML = '<span class="hstep">提示 ' + hl + ' / ' + HS.length + (hl === 1 ? ' · 先看方向' : ' · 再点到具体部件') + '</span>' + h;
+    hb.textContent = hl >= HS.length ? '💡 已到底' : '💡 再提示';
+    hb.classList.add('hint-on');
+    try { beep('tap'); } catch(e){}
+  });
+  var rb = document.getElementById('btnReset');
+  if (rb) rb.addEventListener('click', function(){
+    hl = 0;
+    hbox.style.display = 'none'; hbox.innerHTML = '';
+    hb.textContent = '💡 提示'; hb.classList.remove('hint-on');
+  });
+})();
 
 })();
 </script>

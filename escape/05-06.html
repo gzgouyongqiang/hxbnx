@@ -237,6 +237,18 @@ body{background:#120b09}
 .badge .new{display:inline-block;width:auto;margin-top:0;vertical-align:2px}
 @media (min-width:760px){#stepHint{margin-top:6px}}
 
+/* ---------- B 批：难度★ / 拓展牌 / 二级提示 ---------- */
+.hardstar{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,107,107,.16);border:1px solid rgba(255,130,130,.55);color:#ffc0c0;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.exttag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(120,190,255,.14);border:1px solid rgba(130,196,255,.5);color:#a6d8ff;font-size:12.5px;font-weight:600;letter-spacing:.5px;vertical-align:1px;white-space:nowrap}
+.hpilltag{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.hpilltag .hardstar,.hpilltag .exttag{margin-left:0}
+.extnote{margin:0 0 12px;padding:9px 11px;border-radius:11px;font-size:13.5px;line-height:1.6;color:#cfe6f8;background:rgba(110,170,225,.10);border:1px dashed rgba(130,196,255,.5)}
+.extnote b{color:#a6d8ff}
+.hintbox{margin-top:2px;padding:9px 11px;border-radius:12px;font-size:14px;line-height:1.65;color:#ffedc8;background:rgba(242,179,74,.10);border:1px solid rgba(242,179,74,.38)}
+.hintbox .hstep{display:block;font-size:12px;letter-spacing:1px;color:#e8bf82;margin-bottom:3px}
+.hintbox b{color:#ffd88a}
+#btnHint.hint-on{border-color:#f2b34a;color:#ffe0a3}
+
 </style>
 </head>
 <body>
@@ -250,6 +262,7 @@ body{background:#120b09}
       </div>
     </div>
     <div class="hright">
+      <div class="hpilltag"><span class="exttag">拓展</span></div>
       <div id="timer">00:00</div>
       <div class="pill" id="pillFound">现象 0/6</div>
     </div>
@@ -391,7 +404,7 @@ body{background:#120b09}
   </main>
 
   <footer id="bar">
-    <div id="stepHint">先看分层，再开塞</div>
+    <div id="stepHint">三味配齐 → 研匀 → 压实 → 点导火线</div>
     <div id="bag" class="bag"></div>
     <div class="actions">
       <button id="btnReset" class="btn">↻ 重来</button>
@@ -404,10 +417,11 @@ body{background:#120b09}
 
   <div id="introWrap" class="overlay center open">
     <div class="card" id="intro">
-      <div class="tagline">05 车间 · 第 6 门</div>
+      <div class="tagline">05 车间 · 第 6 门 <span class="exttag">拓展</span></div>
       <div class="ctitle">焙烧炉 · 火药槽</div>
       <p class="story">焰色窗后头是一道被两根石条封死的石门，门边凿着一只深石槽，槽里干干净净。架上摆着三只小碟：白的是硝石，淡黄的是硫磺，黑的是木炭，旁边搁着研杵和一截导火线。老张在槽沿刻了一行字：<b style="color:#ffe0a3">「三味齐，研得匀，压得实，门自己会响。」</b></p>
       <div class="tip">💡 <b>配齐硝石＋硫磺＋木炭 → 研匀 → 压实 → 点导火线 → 推门</b>。少一味或没压实会哑火／只冒烟，不扣分，重来就行。</div>
+      <div class="extnote">📎 <b>拓展内容</b> · 这扇门不在 65 分主干线上，时间紧的同学可以先记下门号跳过，学有余力再回来挑战。</div>
       <button class="btn primary big" id="btnStart">开始探索</button>
       <p class="fineprint">游戏效果经过夸张，请勿模仿；真实实验请在老师指导下进行。</p>
     </div>
