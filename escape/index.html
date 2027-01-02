@@ -181,7 +181,9 @@ body{
 .fragTop .ft1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .fragTop .ft1 b{font-size:14px;color:#f1f8f5}
 .fragTop .ft1 span{font-size:13.5px;color:#ffd27a;font-variant-numeric:tabular-nums}
-.cipher{display:flex;flex-wrap:wrap;gap:4px;margin-top:11px}
+.cipher{display:block;margin-top:11px}
+.crow{display:flex;gap:4px;margin-top:4px}
+.crow:first-child{margin-top:0}
 .cipher i{font-style:normal;width:21px;height:24px;border-radius:5px;border:1px dashed #2f5a4e;background:#0b1e19;color:#3b6155;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
 .cipher i.on{border-style:solid;border-color:#7a6032;background:linear-gradient(180deg,#f3d79b,#d9b26a);color:#3a2806;box-shadow:0 1px 0 #8a6a34}
 .cipherNote{font-size:13px;color:#bcd8cd;margin-top:9px;line-height:1.5}
@@ -473,7 +475,7 @@ body{
   });
   document.getElementById('btnIntro').addEventListener('click', showIntro);
 
-  /* ---------- 老张的记录：20 页碎片，每页一个残字 ---------- */
+  /* ---------- 老张的记录：100 页碎片，每页一个残字 ---------- */
   var FRAGS = [
     {id:'01-01', t:'登记板', m:'天', p:'我把自己的名字划掉了。天亮以后，值班表上不该有我。别怕，跟着我的记录走。'},
     {id:'01-02', t:'第 2 只柜子', m:'亮', p:'三瓶标签泡烂了，我懒得重写。能认出它们的人，比锁更可靠。'},
@@ -524,12 +526,66 @@ body{
     {id:'05-07', t:'硫磺窑', m:'说', p:'硫黄烧起来是蓝的，漂白却会退回去。'},
     {id:'05-08', t:'接触室', m:'完', p:'催化剂只催快慢，不催结果。'},
     {id:'05-09', t:'硅酸盐隧道', m:'的', p:'砂子加碱，烧到化，拉出丝来。'},
-    {id:'05-10', t:'炉心', m:'话', p:'炉心那页字，压了二十年，今天该说了。'}
+    {id:'05-10', t:'炉心', m:'话', p:'炉心那页字，压了二十年，今天该说了。'},
+    {id:'06-01', t:'果香', m:'合', p:'酸和醇在浓硫酸里慢慢熬，闻到一股果香，这锅就成了。'},
+    {id:'06-02', t:'170℃', m:'成', p:'170℃ 给烯，140℃ 给醚。差三十度，差一整条路。'},
+    {id:'06-03', t:'铜丝', m:'釜', p:'烧红的铜丝伸进去，一黑一亮，醛就出来了。呛眼睛。'},
+    {id:'06-04', t:'银镜', m:'里', p:'管壁亮成一面镜子，我照见了自己——胡子都白了一茬。'},
+    {id:'06-05', t:'紫色', m:'我', p:'苯酚碰上三氯化铁，紫得发亮。那颜色我在废液桶边都没见过。'},
+    {id:'06-06', t:'同一瓶', m:'守', p:'溴乙烷换 NaOH 的溶剂：水里走成醇，醇里走成烯。'},
+    {id:'06-07', t:'起皂', m:'了', p:'油脂加碱熬一宿，撒把盐就起了皂。日子也是这么熬成块的。'},
+    {id:'06-08', t:'多一个氢', m:'十', p:'乙醛加氢变乙醇，镍作媒，热一催。多一个氢，脾气就软了。'},
+    {id:'06-09', t:'砖红', m:'年', p:'葡萄糖和新制氢氧化铜一煮，砖红沉底。甜的，不一定都是糖水。'},
+    {id:'06-10', t:'一条链', m:'夜', p:'乙烯到乙酸乙酯，五步一条链。断了哪一步，前面都白走。'},
+    {id:'07-01', t:'冷热媒', m:'热', p:'放热的接热媒，吸热的接冷媒。厂里的热不浪费，人的冷没人管。'},
+    {id:'07-02', t:'催一催', m:'交', p:'升温、加浓、上催化剂，都是让它快。它快它的，我慢我的。'},
+    {id:'07-03', t:'限度', m:'换', p:'平衡就守在那儿，你左右不了，只能顺着它挪一挪。'},
+    {id:'07-04', t:'导线', m:'站', p:'一头失电子，一头得电子，中间走导线。电子不走溶液。'},
+    {id:'07-05', t:'镀层', m:'换', p:'铁在空气和水里一点点烂。我给它镀了层锌，让它替我挡。'},
+    {id:'07-06', t:'掉色', m:'不', p:'阳极掉色，阴极长铜。有人一层层被磨掉，有人一层层镀上去。'},
+    {id:'07-07', t:'隔膜', m:'来', p:'隔膜一隔：阳极氯，阴极氢，槽底碱。一桶盐水拆成三样宝。'},
+    {id:'07-08', t:'绕路', m:'一', p:'路怎么绕，总热变一样。像回家——绕远和抄近，累的数没差。'},
+    {id:'07-09', t:'量热计', m:'点', p:'量热计一搅，温度往上跳。厂里往上跳的东西不多，温度算一个。'},
+    {id:'07-10', t:'站心', m:'暖', p:'四路仪表都对了，站心才肯亮。让它替我在这页留个记号。'},
+    {id:'08-01', t:'规矩', m:'质', p:'量筒不是烧杯，容量瓶不能热。这些规矩我背了三十年。'},
+    {id:'08-02', t:'凹液面', m:'检', p:'定容要平视凹液面，歪一点，浓度就偏。'},
+    {id:'08-03', t:'白沉', m:'中', p:'氯离子加银离子出白沉，硫酸根加钡离子上白沉。沉淀不撒谎。'},
+    {id:'08-04', t:'水柱', m:'心', p:'捂热起泡，松手回水柱。气密这一关，急不得。'},
+    {id:'08-05', t:'分层', m:'验', p:'上层的下层的，清清楚楚。有些事放久了，自己就分层了。'},
+    {id:'08-06', t:'晶膜', m:'不', p:'趁热滤，冷却结，冰水洗。要的留，不要的走。'},
+    {id:'08-07', t:'半滴', m:'出', p:'酚酞一红我就收手。半滴，就差半滴的事。'},
+    {id:'08-08', t:'褪色', m:'我', p:'高锰酸钾自己就是指示剂，紫红一褪，滴完了。'},
+    {id:'08-09', t:'误差', m:'心', p:'偏大偏小，一条条对。找出原因，比换个结果要紧。'},
+    {id:'08-10', t:'合格', m:'事', p:'配液、检验、分离、滴定四路都对才放行。我签了一辈子合格，没给自己签过。'},
+    {id:'09-01', t:'细磨', m:'废', p:'先细磨、再控酸，别把新杂带进来。脏水交给我，我还厂子一池清。'},
+    {id:'09-02', t:'浸出槽', m:'水', p:'锌料泡进稀酸，慢慢化开。捞渣、留液，急不得。'},
+    {id:'09-03', t:'窄桥', m:'站', p:'先氧化，再调 pH 沉铁，锌还留在水里。3 到 4，是座窄桥。'},
+    {id:'09-04', t:'双氧水', m:'冲', p:'双氧水把二价铁拉成三价铁，只留一管清水。有些东西得拉一把。'},
+    {id:'09-05', t:'起晶', m:'走', p:'熬到液面起晶膜就停。再熬，杂就跟着进来了。'},
+    {id:'09-06', t:'回用', m:'了', p:'母液别倒，回家再用。可回得多了杂质会攒，得定期开个口。'},
+    {id:'09-07', t:'恒重', m:'我', p:'窑温慢慢升，逆流鼓风，防它变回硫化物。出料要匀，要恒重。'},
+    {id:'09-08', t:'烟囱', m:'半', p:'碱液吃下二氧化硫，废液调到不酸不碱。烟囱冒白气那些年，我不敢抬头。'},
+    {id:'09-09', t:'对账', m:'辈', p:'按锌守恒算产率，逐段追损失。水、钱、料，一样样都得对上。'},
+    {id:'09-10', t:'水清', m:'子', p:'十道门串成一条线。水清不清，天知道。'},
+    {id:'10-01', t:'锈梯', m:'天', p:'锈死用盐酸洗，泡久了铁要烂。防锈得靠锌，它肯替我挨。'},
+    {id:'10-02', t:'铜与锌', m:'台', p:'铜做负极只会烂，锌才肯失电子。电子走导线，不走溶液。'},
+    {id:'10-03', t:'三瓶气', m:'这', p:'二氧化硫碱吸，氯气能溶，氨气怕倒吸。这三瓶，我都试过。'},
+    {id:'10-04', t:'水箱', m:'扇', p:'明矾沉絮，二氧化氯杀菌，过滤再煮沸。验氯离子别用盐酸酸化。'},
+    {id:'10-05', t:'钴玻璃', m:'门', p:'钠黄、钾紫、铜绿。看钾要隔蓝色钴玻璃，不然黄光骗你。'},
+    {id:'10-06', t:'粗盐', m:'今', p:'粗盐提纯：溶解、过滤、蒸发、结晶。蒸到出晶膜就停，别蒸干。'},
+    {id:'10-07', t:'油布', m:'晚', p:'聚乙烯没双键，别拿溴水试；苯褪色是萃取，不是加成。'},
+    {id:'10-08', t:'风向标', m:'交', p:'升温往吸热走，加压往气少那边走，催化剂只改快慢。'},
+    {id:'10-09', t:'四个数', m:'给', p:'式量别漏结晶水，滴定别把体积乘反，产率看实际比理论。四个数：1、2、8、9。'},
+    {id:'10-10', t:'交班', m:'你', p:'这一百页你翻完了，我那一晚你也走完了。天亮了，这扇门交给你。'}
   ];
   var CIPHER1 = '天亮前别上顶楼先去蒸馏塔三层找我留的钥匙';
-  var CIPHER = CIPHER1 + '三层空着钥匙在塔顶拿';
   var CIPHER2 = '铁盒里是我没寄出的信';
   var CIPHER3 = '炉底压着我没说完的话';
+  var CIPHER4 = '合成釜里我守了十年夜';
+  var CIPHER5 = '热交换站换不来一点暖';
+  var CIPHER6 = '质检中心验不出我心事';
+  var CIPHER7 = '废水站冲走了我半辈子';
+  var CIPHER8 = '天台这扇门今晚交给你';
 
   /* ---------- 成就墙：全部从存档实时计算，兼容旧版 ach ---------- */
   var ACH_GROUPS = ['开门本事', '探查本事', '厂区进度'];
@@ -543,8 +599,9 @@ body{
       if (r.t < tBest) tBest = r.t;
       if (r.t <= 60) fast++;
       secrets += (r.secrets || 0);
-      if (r.found > bestFound) bestFound = r.found;
-      if (r.found >= 6){ cur++; if (cur > bestStreak) bestStreak = cur; }
+      var fnd = (r.found !== undefined ? r.found : (r.f !== undefined ? r.f : 0));
+      if (fnd > bestFound) bestFound = fnd;
+      if (fnd >= 6){ cur++; if (cur > bestStreak) bestStreak = cur; }
       else cur = 0;
     });
     var frags = FRAGS.filter(function(f){ return !!cl[f.id]; }).length;
@@ -578,6 +635,7 @@ body{
       {id:'ws9', g:2, icon:'💧', name:'废水站毕业', desc:'09 废水站 10 门全通', val:w9, goal:10, hint:w9 + '/10 门', done:w9 >= 10},
       {id:'ws10', g:2, icon:'🌅', name:'天台毕业', desc:'10 天台 10 门全通', val:w10, goal:10, hint:w10 + '/10 门', done:w10 >= 10},
       {id:'frag5', g:2, icon:'📓', name:'老张的影子', desc:'收集 5 页老张的记录', val:frags, goal:5, hint:frags + '/5 页', done:frags >= 5},
+      {id:'frag100', g:2, icon:'📜', name:'老张的一整夜', desc:'收集全部 100 页老张的记录', val:frags, goal:100, hint:frags + '/100 页', done:frags >= 100},
       {id:'final', g:2, icon:'🗝️', name:'天亮之前', desc:'10 个车间 100 门全通', val:n, goal:100, hint:n + '/100 门', done:n >= 100}
     ];
     list.forEach(function(a){ a.isNew = a.done && seen.indexOf(a.id) === -1; });
@@ -607,24 +665,36 @@ body{
   function renderFrag(focusId){
     var total = FRAGS.length;
     var got = FRAGS.filter(function(f){ return isCleared(f.id); }).length;
-    var cipherHtml = FRAGS.map(function(f){
-      return '<i class="' + (isCleared(f.id) ? 'on' : '') + '">' + (isCleared(f.id) ? f.m : '·') + '</i>';
-    }).join('');
+    var cipherHtml = '';
+    for (var cw = 1; cw <= Math.ceil(total / 10); cw++){
+      var cp = pad(cw);
+      cipherHtml += '<div class="crow">' + FRAGS.filter(function(f){ return f.id.slice(0, 2) === cp; }).map(function(f){
+        return '<i class="' + (isCleared(f.id) ? 'on' : '') + '">' + (isCleared(f.id) ? f.m : '·') + '</i>';
+      }).join('') + '</div>';
+    }
+    var seg = Math.floor(got / 10);
+    var note = got >= total ? (total + ' 个残字全拼齐了 ↓')
+      : (got < 20 ? '每页角落有一个残字，集齐 100 页拼出老张没写完的话。'
+      : ('前 ' + (seg * 10) + ' 字拼齐了，还有 10 页在' + WORKSHOPS[seg].name + ' ↓'));
     var html = '<div class="fragTop"><div class="ft1"><b>撕下来的记录纸</b><span>' + got + ' / ' + total + ' 页</span></div>' +
       '<div class="cipher">' + cipherHtml + '</div>' +
-      '<div class="cipherNote">' + (got >= total ? (total + ' 个残字全拼齐了 ↓') : (got >= 40 ? '前 40 字拼齐了，最后 10 页在焙烧炉 ↓' : (got >= 30 ? '前 30 字拼齐了，还有 10 页在晶体室 ↓' : (got >= 20 ? '前 20 字拼齐了，还有 10 页在蒸馏塔 ↓' : '每页角落有一个残字，集齐 20 页拼出老张没写完的话。')))) + '</div>';
-    if (got >= 20){
-      html += '<div class="secretCard"><b>🗝️ 拼出来了' + (got >= 40 ? ' · 全句 + 第二句' : (got >= 30 ? ' · 全句' : ' · 前半句')) + '</b><p>' + (got >= 30 ? CIPHER : CIPHER1) + '</p>' +
-        '<small>' + (got >= 30 ? '「三层是空的，钥匙在塔顶。顶楼那扇门别碰，天亮前先去晶体室。」—— 老张' : '「看到这儿，灯应该全亮了。我没骗你吧？<br>别上顶楼，先来蒸馏塔三层找我。天快亮了，动作快点。」—— 老张') + '</small></div>';
-    }
-    if (got >= 40){
-      html += '<div class="secretCard"><b>💌 第二句 · 晶体室的信</b><p>' + CIPHER2 + '</p>' +
-        '<small>「信在我口袋里揣了十年，没寄出去。现在给你了。」—— 老张</small></div>';
-    }
-    if (got >= total){
-      html += '<div class="secretCard"><b>🔥 第三句 · 焙烧炉的炉心</b><p>' + CIPHER3 + '</p>' +
-        '<small>「炉子别急着封，火要养。这句话我没敢写在信里——怕你真去点那把火。」—— 老张</small></div>';
-    }
+      '<div class="cipherNote">' + note + '</div>';
+    var UNLOCKS = [
+      {need:20, h:'🗝️ 拼出来了 · 前半句', p:CIPHER1, s:'「看到这儿，灯应该全亮了。我没骗你吧？<br>别上顶楼，先来蒸馏塔三层找我。天快亮了，动作快点。」—— 老张'},
+      {need:30, h:'🔑 补全 · 钥匙在塔顶', p:'三层空着钥匙在塔顶拿', s:'「三层是空的，钥匙在塔顶。顶楼那扇门别碰，天亮前先去晶体室。」—— 老张'},
+      {need:40, h:'💌 第二句 · 晶体室的信', p:CIPHER2, s:'「信在我口袋里揣了十年，没寄出去。现在给你了。」—— 老张'},
+      {need:50, h:'🔥 第三句 · 焙烧炉的炉心', p:CIPHER3, s:'「炉子别急着封，火要养。这句话我没敢写在信里——怕你真去点那把火。」—— 老张'},
+      {need:60, h:'⚗️ 第四句 · 合成釜的十年', p:CIPHER4, s:'「釜里那盏灯，我守了十年。反应一锅一锅过，人一晚一晚熬。」—— 老张'},
+      {need:70, h:'🌡️ 第五句 · 换不来的一点暖', p:CIPHER5, s:'「站里把热来回换，管子烫手，屋子还是冷。有些东西是换不回来的。」—— 老张'},
+      {need:80, h:'🔬 第六句 · 验不出的心事', p:CIPHER6, s:'「什么液我都验过，合格不合格，一张单子说了算。心里那点事，没有试剂肯显色。」—— 老张'},
+      {need:90, h:'💧 第七句 · 冲走的半辈子', p:CIPHER7, s:'「清水还给厂，渣埋进土里。我在这儿站了半辈子，也算被这水冲走了。」—— 老张'},
+      {need:100, h:'🌅 最后一句 · 交给你的门', p:CIPHER8, s:'「我在这扇门前站到了天亮，没敢推开。现在你来了——门归你，天快亮了。」—— 老张'}
+    ];
+    UNLOCKS.forEach(function(u){
+      if (got >= u.need){
+        html += '<div class="secretCard"><b>' + u.h + '</b><p>' + u.p + '</p><small>' + u.s + '</small></div>';
+      }
+    });
     html += '</div>';
     for (var w = 1; w <= Math.ceil(total / 10); w++){
       var p = pad(w), wn = 0;
